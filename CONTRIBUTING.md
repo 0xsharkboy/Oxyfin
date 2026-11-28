@@ -127,6 +127,15 @@ With a variable missing, the tests fail and name it instead of passing silently.
 
 `live_write` marks items played, toggles favorites, reports playback progress and signs out. It refuses to run unless `OXYFIN_TEST_DISPOSABLE=1`, which only the script sets. Never set it by hand and never point `live_write` at a personal server: it would alter your watch history and resume positions.
 
+### Demo server for screenshots
+
+`scripts/jellyfin-demo-server.sh` starts another disposable server ("Oxyfin Demo", port 18097, user `demo`, password `demo`) with a small library of well-known movies and shows, two collections and a watch state (partly played, watched and favorite items) for README and store screenshots. At `up` it downloads metadata and artwork from Jellyfin's online providers (TMDb), so it needs internet access; the media files are tiny placeholders with the real runtimes, and the movie meant for the player shows its backdrop with two audio languages and a subtitle track. Same requirements as the test server; the metadata wait defaults to 900 s (`OXYFIN_DEMO_SCAN_TIMEOUT`).
+
+```sh
+eval "$(scripts/jellyfin-demo-server.sh up)"   # exports OXYFIN_DEMO_SERVER, _USER and _PASSWORD
+scripts/jellyfin-demo-server.sh down           # removes the container and the media
+```
+
 ### Headless app
 
 `scripts/headless-app.sh` runs Oxyfin without a window, with Slint's embedded MCP server, so the interface can be driven and captured from the shell (mainly by coding agents checking the design against the reference). It builds into `target/headless` with `slint/mcp` and the software renderer, then runs the app with throwaway config, data and cache directories and tokens kept in memory, so nothing is left behind. It prints `OXYFIN_MCP_URL=...` once the server answers and stops the app when it is stopped.
