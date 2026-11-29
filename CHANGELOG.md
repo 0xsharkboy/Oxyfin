@@ -2,7 +2,7 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
-## 0.1.0 (2026-11-19)
+## 0.1.0 (2026-11-29)
 
 ### Features
 
@@ -66,6 +66,69 @@ All notable changes to Oxyfin. Generated from the commit messages with [git-clif
 - **ui**: read a scale factor from the environment
 - **ui**: advertise the application id to the compositor
 - **nix**: package the app in the flake
+- **ui**: show playback to the desktop over mpris on linux
+- **api**: fetch the media segments of an item
+- **core**: offer the skippable segment at the playback position
+- **ui**: offer to skip intros, recaps and credits in the player
+- **player**: set how plain-text subtitles look
+- **core**: save the subtitle style and apply it to the player
+- **ui**: pick the subtitle style in the settings
+- **api**: read trickplay info and fetch tile sheets
+- **core**: pick trickplay thumbnails and cache their sheets
+- **ui**: preview the seek bar time with its trickplay thumbnail
+- **api**: ask playback info with a device profile and a bitrate limit
+- **core**: play a server transcode under a quality limit
+- **core**: remember the chosen streaming quality
+- **ui**: offer a streaming quality in the player settings menu
+- **ui**: add subtitle and audio delays to the player
+- **ui**: add a fullscreen launch option
+- **ui**: keep the screen awake during playback on linux
+- **api**: read item chapters
+- **ui**: show chapters on the seek bar and in a menu
+- **ui**: show playback statistics with the I key
+- **ui**: add next episode and segment skipping options
+- **core**: remember audio and subtitle choices per series
+- **ui**: add more like this to detail pages
+- **ui**: add cast and crew pages
+- **ui**: add collection pages
+- **api**: let item listings leave images and user data out
+- **ui**: show detail pages as they were left on back
+- **api**: find jellyfin servers with udp discovery
+- **core**: discover servers and read their version
+- **ui**: list jellyfin servers found on the local network
+- **ui**: authorize another device with a quick connect code
+- **ui**: share what is playing on discord when enabled
+- **ui**: search and download subtitles from the player
+- **ui**: print the version with --version
+- **ui**: show what to resume in the home banner
+- **ui**: scroll rows with arrows, the wheel and the keyboard
+- **ui**: show details when hovering a poster
+- **api**: hide an item from continue watching
+- **core**: describe what a context menu acts on
+- **ui**: open a context menu on movies, series and episodes
+- **ui**: show skeletons while pages load
+- **ui**: open playback statistics from the player bar
+- **ui**: pause with a click on the video
+- **ui**: show the time remaining
+- **core**: remember the volume
+- **ui**: change the volume with the wheel over the video
+- **ui**: list keyboard shortcuts with the ? key
+- **core**: measure and clear the image cache
+- **ui**: add a diagnostics section to settings
+- **ui**: undo taking an item out of continue watching
+- **player**: report the libmpv version
+- **ui**: scroll the cast row with arrows, the wheel and the keyboard
+- **ui**: show a crossed-out speaker while muted
+- **core**: keep the last answers of the server
+- **ui**: show the last answer of a page while it is asked for anew
+- **ui**: load what is likely to be opened next in the background
+- **api**: ask the server to convert a file it would play as is
+- **core**: convert a file that cannot be played, retry a failed item
+- **api**: read the bitrate of a media source
+- **core**: show a spinner while the stream waits, offer a lower quality
+- **ui**: replace the logo with the bubble mark
+- **core**: remember the interface language
+- **ui**: choose the interface language in settings
 
 ### Bug fixes
 
@@ -136,7 +199,131 @@ All notable changes to Oxyfin. Generated from the commit messages with [git-clif
 - **ui**: keep the settings sections at their natural height
 - **ui**: keep search results right below the search field
 - **nix**: drop x86_64-darwin, which nixpkgs no longer supports
+- **api**: give each live test sign-in its own device id
+- **ui**: sign in once the server check ends when clicked during it
+- **ui**: say when the sign-in token is only kept in memory
+- **core**: give the playing item artwork that exists
+- **ui**: spread poster grid columns up to the right margin
+- **ui**: show the position after a seek made while paused
+- **core**: count trickplay thumbnails from the run time
+- **ui**: keep the player controls up while the pointer is on them
+- **api**: limit the transcode height to the chosen quality
+- **ui**: underline no tab on the settings page
+- **ui**: fit track details in the player menus
+- **core**: load server subtitle files without holding a transcode
+- **ui**: ask for fullscreen again once the window is shown
+- **core**: add up delay steps sent before their event
+- **ui**: release a screen inhibition granted after its timeout
+- **repo**: let the flatpak reach the screen saver service
+- **ui**: match the chapter mockups and fix chapter jumps
+- **ui**: leave the total bitrate out until each stream has one
+- **player**: word hdr tone mapping as in the design
+- **ui**: accept shift x for the subtitle delay too
+- **ui**: ask for statistics as soon as a new item is ready
+- **ui**: keep the screen awake through loads and the countdown
+- **ui**: stop asking for a screen inhibition after a failure
+- **ui**: word hdr and transcode reasons in the user's language
+- **ui**: let escape and f11 leave only the player's own fullscreen
+- **player**: report hdr as tone mapped with the render api
+- **ui**: keep the french skip choices inside the settings column
+- **ui**: keep the skip notice timer stopped while no notice shows
+- **core**: keep the track memory on picks without a language
+- **core**: keep track choices apart for each account
+- **core**: keep a queued next or previous across a track request
+- **core**: name the media source when asking for other streams
+- **core**: ask a transcode for the subtitle remembered for its series
+- **core**: leave a segment the user seeks into to them
+- **core**: hold the next episode countdown while paused
+- **ui**: fill the countdown line by the time the next episode starts
+- **ui**: hide the skip notice while a player menu is open
+- **core**: keep auto-skip after the skip button
+- **core**: keep the director of a long cast in one card per person
+- **core**: keep the box sets whose items list fine
+- **core**: list favorite box sets in favorites
+- **ui**: keep the favorite button on the line of the detail buttons
+- **ui**: play only the movies of a collection
+- **ui**: name series on person pages and write the 1st in french
+- **ui**: finish loading a series page restored on back
+- **ui**: scroll the sign-in card when the window is too short
+- **api**: bound discovery answers and ask versions anonymously
+- **ui**: list found servers before their version is known
+- **ui**: keep only the digits of a quick connect code
+- **repo**: grant every discord ipc socket to the flatpak
+- **api**: read a null user policy as no permission
+- **core**: tell subtitle files without a path apart
+- **ui**: show the discord activity again after discord restarts
+- **ui**: look for discord only in the runtime dir when there is one
+- **core**: answer a subtitle reload across a reload of the item
+- **core**: replace a subtitle downloaded again in the same language
+- **api**: request the overview of listed episodes
+- **ui**: align episode durations at the end of the row
+- **ui**: keep the volume next to the player buttons
+- **ui**: cut episode overviews after two lines
+- **ui**: make the top bar solid once the page scrolls under it
+- **ui**: give the top bar room under the window edge
+- **ui**: keep the pointer from cards under the top bar
+- **ui**: leave the filters out of the person bones
+- **player**: make the seek preview follow the pointer
+- **ui**: never pause on a slow double click
+- **ui**: keep the keyboard working around the context menu
+- **ui**: show the context menu before its rows are known
+- **ui**: keep every loaded page when an item changes
+- **ui**: go back with the mouse back button over the top bar
+- **ui**: polish rows, the hover card and the context menu
+- **ui**: keep skipping beside the playback statistics
+- **ui**: keep the playback statistics under the top bar
+- **ui**: pause at once on a click on the video
+- **ui**: keep writing the log file when a rotation fails
+- **ui**: redact whole quoted values in the log file
+- **ui**: keep the log file private and other crates at debug
+- **ui**: fit copied logs in a bug report
+- **ui**: say when the logs could not be copied
+- **ui**: keep the diagnostics buttons whole in french
+- **ui**: save the volume once it rests
+- **ui**: dim previous search results while new ones load
+- **ui**: show episode bones right after the header bones
+- **ui**: keep a double click when a skip button appears
+- **ui**: keep the toast on screen beside the statistics
+- **ui**: keep the logs row still once they are copied
+- **ui**: never scroll by dragging with the mouse
+- **ui**: draw names the bitmap fonts left blank
+- **ui**: hide every server from copied logs without blocking
+- **ui**: draw player icons without an extra texture
+- **ui**: give the focus back only to the element that had it
+- **ui**: keep what a menu changed and the season it asked for
+- **ui**: keep playing on a double click on a chosen option
+- **ui**: match the mockup of the home banner
+- **api**: play the file as is at the original quality
+- **core**: tell when the server answered a stop report
+- **ui**: load the next page while a new answer waits for the pointer
+- **ui**: hide more forms of a server address in the copied log
+- **ui**: bound the wait for the fallback fonts before the window shows
+- **ui**: keep the focus of a menu row through every rebuild
+- **ui**: reach a season that the last answer for a series lacks
+- **ui**: keep the stats panel still under a stacked skip notice
+- **ui**: go back with the mouse over everything a page shows
+- **ui**: word every duration the same way
+- **ui**: draw every icon in the color of its file
+- **player**: tell a failed audio or video output from a bad file
+- **core**: keep the pages of the next launch apart from the others
+- **ui**: reload only the screen shown when a stop is reported
+- **ui**: keep a loaded page when it is asked for again in the background
+- **core**: write the last pages outside the lock of the answers
+- **core**: account for the saved pages and the whole home
+- **ui**: reload the screen the player reveals once, on the settled stop
+- **ui**: let go of the pointed card when another page shows
+- **core**: convert a file only when the server can serve it
+- **ui**: drop the offer of a lower quality on a new item or a choice
+- **core**: sweep the pages left by every process on removal
+- **ui**: hide only the address last typed at the sign-in in copied logs
+- **ui**: keep a source line named like a short server in copied logs
+- **core**: settle a stop whose report the session refused
+- **deps**: update url for RUSTSEC-2026-0592
+- **api**: list only videos to resume
 
 ### Performance
 
 - **core**: trim the image disk cache only when over budget
+- **ui**: decode trickplay sheets faster and keep four
+- **core**: download at most six images at a time
+- **core**: download the images of the page shown first, 16 at a time
