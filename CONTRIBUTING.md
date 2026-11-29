@@ -24,7 +24,7 @@ Install:
 
 - the stable Rust toolchain with `rustfmt` and `clippy` (via [rustup](https://rustup.rs));
 - `pkg-config` and the libmpv development package (`libmpv-dev`, `mpv-devel` or equivalent);
-- on Linux, the Wayland, X11, xkbcommon, fontconfig and OpenGL development packages.
+- on Linux, the Wayland, X11, xkbcommon, fontconfig, D-Bus and OpenGL development packages, and CMake.
 
 Then activate the git hooks once:
 
