@@ -7,6 +7,22 @@ Oxyfin is a native Jellyfin desktop client written in Rust, with no web renderin
 
 What works today: sign in (password or Quick Connect), home, movie and show libraries, search, movie and series pages, playback, settings, in English and French. See [ROADMAP.md](ROADMAP.md) for what comes next.
 
+## Screenshots
+
+![Home screen with a featured movie, Continue Watching and Next Up](data/screenshots/home.png)
+
+<p align="center">
+  <img src="data/screenshots/movie-details.png" width="32%" alt="Movie page with cast and crew and similar titles">
+  <img src="data/screenshots/player.png" width="32%" alt="Player with the audio and subtitle menu open">
+  <img src="data/screenshots/movie-library.png" width="32%" alt="Movie library grid with filters and sorting">
+</p>
+<p align="center">
+  <img src="data/screenshots/hover-card.png" width="32%" alt="Details card shown when hovering a movie poster">
+  <img src="data/screenshots/context-menu.png" width="32%" alt="Context menu on a movie poster">
+</p>
+
+The artwork in these screenshots belongs to its respective owners and was fetched by Jellyfin from TMDb; the media files were placeholders on a demo server.
+
 ## Running with Nix
 
 On Linux, the flake builds and runs the app without cloning the repository:

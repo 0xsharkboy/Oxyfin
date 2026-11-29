@@ -29,6 +29,25 @@
 
   <launchable type="desktop-id">io.github._0xsharkboy.Oxyfin.desktop</launchable>
 
+  <screenshots>
+    <screenshot type="default">
+      <caption>Home screen with Continue Watching and Next Up</caption>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/main/data/screenshots/home.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Movie page with cast and similar titles</caption>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/main/data/screenshots/movie-details.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Player with the audio and subtitle menu</caption>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/main/data/screenshots/player.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Movie library with filters and sorting</caption>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/main/data/screenshots/movie-library.png</image>
+    </screenshot>
+  </screenshots>
+
   <url type="homepage">https://github.com/0xsharkboy/Oxyfin</url>
   <url type="bugtracker">https://github.com/0xsharkboy/Oxyfin/issues</url>
   <url type="vcs-browser">https://github.com/0xsharkboy/Oxyfin</url>
