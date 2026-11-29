@@ -46,12 +46,14 @@ impl Session {
         self.get_items("Items/Latest", &params).await
     }
 
-    /// Lists items the user can resume (`GET UserItems/Resume`), with their overview.
+    /// Lists the videos the user can resume (`GET UserItems/Resume`), with their overview.
     pub async fn resume(&self, limit: u32) -> Result<QueryResult<BaseItemDto>> {
+        // Jellyfin 12 also lists the series and season of an episode in progress.
         let params = [
             self.user_param(),
             ("limit", limit.to_string()),
             ("fields", ItemFields::Overview.as_str().to_owned()),
+            ("mediaTypes", "Video".to_owned()),
         ];
         self.get_items("UserItems/Resume", &params).await
     }
