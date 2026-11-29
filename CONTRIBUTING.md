@@ -215,8 +215,9 @@ Publishing to the AUR is done by the maintainer.
 
 ## Releases
 
-- Versions follow [SemVer](https://semver.org) and stay in `0.x` until the first milestone is complete.
-- Each release is a `vX.Y.Z` tag on `main`.
+- Versions follow [SemVer](https://semver.org). They stay in `0.x` while Oxyfin is an early pre-release, where a minor version may break things; `1.0` will mark the first release meant for everyday use.
+- Each release is an annotated `vX.Y.Z` tag on `main`, with a GitHub release marked as a pre-release while the version is `0.x`.
+- Before tagging, add the release to `<releases>` in `data/io.github._0xsharkboy.Oxyfin.metainfo.xml`, with the tag date, and validate it with `appstreamcli validate --no-net`.
 - `CHANGELOG.md` is generated from commit messages with `git-cliff` (configured in `cliff.toml`; `nix shell nixpkgs#git-cliff` provides it). Before tagging, run `git cliff --tag vX.Y.Z -o CHANGELOG.md`, commit the result, then tag that commit. Only `feat`, `fix` and `perf` commits are listed, and `spike` commits are left out.
 
 ## Before opening a pull request
