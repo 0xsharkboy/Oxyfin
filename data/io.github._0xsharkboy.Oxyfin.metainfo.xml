@@ -78,9 +78,24 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
-    <release version="0.1.0" date="2026-11-19">
+    <release version="0.1.0" date="2026-11-29">
       <description>
-        <p>First release: sign in, browse and search the libraries, and play media.</p>
+        <p>
+          First release, for Linux. Oxyfin signs in to a Jellyfin server, browses and searches
+          movie and show libraries and plays them with mpv. It is an early version: expect
+          missing features and bugs.
+        </p>
+        <ul>
+          <li>Sign in with a password or Quick Connect, with servers found on the local network</li>
+          <li>Home screen with Continue Watching, Next Up and recently added media</li>
+          <li>Movie and show libraries with filters and sorting, search, favorites and collections</li>
+          <li>Movie, series, cast and crew pages, with similar titles</li>
+          <li>Playback with resume and progress sync, audio and subtitle choice, and chapters</li>
+          <li>Trickplay thumbnails, intro and credits skipping, and next episode autoplay</li>
+          <li>Streaming quality selection, subtitle search and subtitle settings</li>
+          <li>Media keys through MPRIS and optional Discord Rich Presence</li>
+          <li>English and French interface</li>
+        </ul>
       </description>
     </release>
   </releases>
