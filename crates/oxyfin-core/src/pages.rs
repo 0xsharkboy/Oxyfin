@@ -235,14 +235,11 @@ struct Saved<'a> {
     answers: Vec<(&'a PageKey, &'a PageValue)>,
 }
 
-#[derive(Deserialize)]
-struct Head {
-    version: u32,
-    account: String,
-}
-
+/// A saved file read in one pass: answers of another version or account fail or are dropped.
 #[derive(Deserialize)]
 struct Answers {
+    version: u32,
+    account: String,
     answers: Vec<(PageKey, PageValue)>,
 }
 
@@ -481,11 +478,10 @@ impl Disk {
             return None;
         }
         let bytes = fs::read(&self.file).ok()?;
-        let head: Head = serde_json::from_slice(&bytes).ok()?;
-        if head.version != VERSION || head.account != self.account {
+        let saved: Answers = serde_json::from_slice(&bytes).ok()?;
+        if saved.version != VERSION || saved.account != self.account {
             return None;
         }
-        let saved: Answers = serde_json::from_slice(&bytes).ok()?;
         Some(saved.answers)
     }
 
