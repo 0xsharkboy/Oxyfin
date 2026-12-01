@@ -12,7 +12,7 @@ use crate::back_cache::Parked;
 use crate::images::{PageLoads, load_artwork};
 use crate::present::{clock, core_error_message, image_size};
 use crate::screens::cast::{cast_cards, load_photos};
-use crate::screens::home::{banner_artwork, banner_box};
+use crate::screens::home::{backdrop_size, banner_artwork};
 use crate::screens::library::open_detail;
 use crate::screens::similar::{ParkedRow, SimilarRow};
 use crate::state::{GenerationId, Msg, Screen};
@@ -346,9 +346,7 @@ impl MovieController {
                 }));
         }
         if let Some(image) = banner_artwork(&details.summary).filter(|_| backdrop) {
-            let width = window.window().size().width as f32 / scale;
-            let (width, height) = banner_box(width);
-            let size = image_size(width, height, scale);
+            let size = backdrop_size(window.window().size().width as f32 / scale, scale);
             let (target, current) = (window.as_weak(), Rc::clone(&self.instance));
             self.loads
                 .track(load_artwork(app, id, &images, image, size, move |image| {
