@@ -1,24 +1,99 @@
 //! Image loading: bytes from the cache decoded off the Slint thread, then shown as a `slint::Image`.
 
 use std::cell::RefCell;
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::app::App;
 use crate::state::{GenerationId, Msg};
+use image::{ColorType, DynamicImage, ImageDecoder};
 use oxyfin_core::{CoreError, ImageCache, ImagePriority, ImageRef, ImageSize, TrickplaySheet};
-use slint::{Rgba8Pixel, SharedPixelBuffer};
+use slint::{Rgb8Pixel, Rgba8Pixel, SharedPixelBuffer};
+use std::io::Cursor;
+use tokio::sync::Semaphore;
 use tokio::task::AbortHandle;
 
-/// Decodes JPEG, PNG or WebP bytes into RGBA pixels; `None` for anything else.
-pub fn decode(bytes: &[u8]) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
-    let image = image::load_from_memory(bytes).ok()?.into_rgba8();
-    Some(SharedPixelBuffer::clone_from_slice(
-        image.as_raw(),
-        image.width(),
-        image.height(),
-    ))
+/// Decoded pixels, without an alpha channel when the image has none.
+pub enum Pixels {
+    /// An opaque image.
+    Rgb(SharedPixelBuffer<Rgb8Pixel>),
+    /// An image with transparency.
+    Rgba(SharedPixelBuffer<Rgba8Pixel>),
+}
+
+impl Pixels {
+    /// Width and height, in pixels.
+    pub fn size(&self) -> (u32, u32) {
+        match self {
+            Self::Rgb(pixels) => (pixels.width(), pixels.height()),
+            Self::Rgba(pixels) => (pixels.width(), pixels.height()),
+        }
+    }
+
+    /// The pixels as an image Slint can show.
+    pub fn into_image(self) -> slint::Image {
+        match self {
+            Self::Rgb(pixels) => slint::Image::from_rgb8(pixels),
+            Self::Rgba(pixels) => slint::Image::from_rgba8(pixels),
+        }
+    }
+}
+
+/// Decodes JPEG, PNG or WebP bytes; `None` for anything else.
+///
+/// 8-bit RGB and RGBA images are decoded straight into the buffer Slint keeps.
+pub fn decode(bytes: &[u8]) -> Option<Pixels> {
+    let decoder = image::ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?
+        .into_decoder()
+        .ok()?;
+    let (width, height) = decoder.dimensions();
+    match decoder.color_type() {
+        ColorType::Rgb8 => {
+            let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(width, height);
+            decoder.read_image(pixels.make_mut_bytes()).ok()?;
+            Some(Pixels::Rgb(pixels))
+        }
+        ColorType::Rgba8 => {
+            let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(width, height);
+            decoder.read_image(pixels.make_mut_bytes()).ok()?;
+            Some(Pixels::Rgba(pixels))
+        }
+        _ => {
+            let image = DynamicImage::from_decoder(decoder).ok()?;
+            Some(if image.color().has_alpha() {
+                let image = image.into_rgba8();
+                Pixels::Rgba(SharedPixelBuffer::clone_from_slice(
+                    image.as_raw(),
+                    width,
+                    height,
+                ))
+            } else {
+                let image = image.into_rgb8();
+                Pixels::Rgb(SharedPixelBuffer::clone_from_slice(
+                    image.as_raw(),
+                    width,
+                    height,
+                ))
+            })
+        }
+    }
+}
+
+/// Decodes at most this many images at once, to bound the memory of buffers being filled.
+const DECODES: usize = 3;
+
+static DECODING: Semaphore = Semaphore::const_new(DECODES);
+
+/// Decodes `bytes` on the blocking pool once a decode slot is free.
+async fn decode_off_thread(bytes: Arc<[u8]>) -> Option<Pixels> {
+    let _permit = DECODING.acquire().await.ok()?;
+    tokio::task::spawn_blocking(move || decode(&bytes))
+        .await
+        .ok()
+        .flatten()
 }
 
 /// Fetches `image` at `size` and decodes it on the runtime, then calls `apply`
@@ -74,8 +149,8 @@ fn load(
                     return Loaded::Failed;
                 }
             };
-            match tokio::task::spawn_blocking(move || decode(&bytes)).await {
-                Ok(Some(pixels)) => Loaded::Pixels(pixels),
+            match decode_off_thread(bytes).await {
+                Some(pixels) => Loaded::Pixels(pixels),
                 _ => {
                     log::debug!(
                         "cannot decode image {:?} of {}",
@@ -87,7 +162,7 @@ fn load(
             }
         },
         move |app, loaded| match loaded {
-            Loaded::Pixels(pixels) => apply(slint::Image::from_rgba8(pixels)),
+            Loaded::Pixels(pixels) => apply(pixels.into_image()),
             Loaded::Expired => app.dispatch(Msg::Expired(id)),
             Loaded::Failed => {}
         },
@@ -96,12 +171,28 @@ fn load(
 
 /// The image loads of one page, aborted together when the page shows something else.
 #[derive(Default)]
-pub(crate) struct PageLoads(RefCell<Vec<(Option<String>, AbortHandle)>>);
+pub(crate) struct PageLoads(RefCell<Loads>);
+
+#[derive(Default)]
+struct Loads {
+    /// Loads started by [`PageLoads::once`], by key.
+    keyed: HashMap<String, AbortHandle>,
+    /// Loads kept by [`PageLoads::track`].
+    other: Vec<AbortHandle>,
+    /// Length of `other` after its last pruning.
+    pruned: usize,
+}
 
 impl PageLoads {
     /// Keeps `load` to abort it with the others.
     pub(crate) fn track(&self, load: AbortHandle) {
-        self.push(None, load);
+        let mut loads = self.0.borrow_mut();
+        // Pruned once the list doubles, so that tracking stays cheap on a long page.
+        if loads.other.len() >= 2 * loads.pruned.max(16) {
+            loads.other.retain(|kept| !kept.is_finished());
+            loads.pruned = loads.other.len();
+        }
+        loads.other.push(load);
     }
 
     /// Starts the load of `key` with `load` unless it is already running, and keeps it.
@@ -109,24 +200,31 @@ impl PageLoads {
         let running = self
             .0
             .borrow()
-            .iter()
-            .any(|(kept, load)| !load.is_finished() && kept.as_ref() == Some(&key));
+            .keyed
+            .get(&key)
+            .is_some_and(|kept| !kept.is_finished());
         if !running {
-            self.push(Some(key), load());
+            let load = load();
+            self.0.borrow_mut().keyed.insert(key, load);
         }
-    }
-
-    fn push(&self, key: Option<String>, load: AbortHandle) {
-        let mut loads = self.0.borrow_mut();
-        loads.retain(|(_, kept)| !kept.is_finished());
-        loads.push((key, load));
     }
 
     /// Aborts every load still running.
     pub(crate) fn abort(&self) {
-        for (_, load) in self.0.borrow_mut().drain(..) {
+        let mut loads = self.0.borrow_mut();
+        for (_, load) in loads.keyed.drain() {
             load.abort();
         }
+        for load in loads.other.drain(..) {
+            load.abort();
+        }
+        loads.pruned = 0;
+    }
+
+    #[cfg(test)]
+    fn is_empty(&self) -> bool {
+        let loads = self.0.borrow();
+        loads.keyed.is_empty() && loads.other.is_empty()
     }
 }
 
@@ -179,8 +277,8 @@ pub fn load_sheet(
                     return Loaded::Failed;
                 }
             };
-            match tokio::task::spawn_blocking(move || decode(&bytes)).await {
-                Ok(Some(pixels)) => Loaded::Pixels(pixels),
+            match decode_off_thread(bytes).await {
+                Some(pixels) => Loaded::Pixels(pixels),
                 _ => {
                     log::debug!("cannot decode trickplay sheet {sheet:?}");
                     Loaded::Failed
@@ -188,7 +286,7 @@ pub fn load_sheet(
             }
         },
         move |app, loaded| match loaded {
-            Loaded::Pixels(pixels) => apply(app, Some(slint::Image::from_rgba8(pixels))),
+            Loaded::Pixels(pixels) => apply(app, Some(pixels.into_image())),
             Loaded::Expired => {
                 apply(app, None);
                 app.dispatch(Msg::Expired(id));
@@ -246,7 +344,7 @@ impl SheetCache {
 }
 
 enum Loaded {
-    Pixels(SharedPixelBuffer<Rgba8Pixel>),
+    Pixels(Pixels),
     Expired,
     Failed,
 }
@@ -255,7 +353,6 @@ enum Loaded {
 mod tests {
     use super::*;
     use image::{ImageFormat, Rgba, RgbaImage};
-    use std::io::Cursor;
 
     #[test]
     fn page_loads_abort_every_running_load() {
@@ -275,7 +372,7 @@ mod tests {
             let error = runtime.block_on(task).unwrap_err();
             assert!(error.is_cancelled());
         }
-        assert!(loads.0.borrow().is_empty());
+        assert!(loads.is_empty());
     }
 
     #[test]
@@ -322,9 +419,35 @@ mod tests {
 
     #[test]
     fn decodes_a_png_with_its_size() {
-        let buffer = decode(&png(3, 2)).unwrap();
+        let Some(Pixels::Rgba(buffer)) = decode(&png(3, 2)) else {
+            panic!("a PNG with alpha decodes as RGBA");
+        };
         assert_eq!((buffer.width(), buffer.height()), (3, 2));
         assert_eq!(buffer.as_slice()[0], Rgba8Pixel::new(10, 20, 30, 255));
+    }
+
+    #[test]
+    fn decodes_an_opaque_jpeg_without_alpha() {
+        let image = image::RgbImage::from_pixel(8, 4, image::Rgb([200, 100, 50]));
+        let mut bytes = Cursor::new(Vec::new());
+        image.write_to(&mut bytes, ImageFormat::Jpeg).unwrap();
+        let Some(Pixels::Rgb(buffer)) = decode(&bytes.into_inner()) else {
+            panic!("a JPEG decodes as RGB");
+        };
+        assert_eq!((buffer.width(), buffer.height()), (8, 4));
+        let pixel = buffer.as_slice()[0];
+        assert!(pixel.r.abs_diff(200) < 8 && pixel.g.abs_diff(100) < 8 && pixel.b.abs_diff(50) < 8);
+    }
+
+    #[test]
+    fn decodes_a_grey_png_as_rgb() {
+        let image = image::GrayImage::from_pixel(2, 2, image::Luma([90]));
+        let mut bytes = Cursor::new(Vec::new());
+        image.write_to(&mut bytes, ImageFormat::Png).unwrap();
+        let Some(Pixels::Rgb(buffer)) = decode(&bytes.into_inner()) else {
+            panic!("a grey PNG decodes as RGB");
+        };
+        assert_eq!(buffer.as_slice()[3], Rgb8Pixel::new(90, 90, 90));
     }
 
     #[test]
@@ -381,10 +504,10 @@ mod tests {
             .unwrap();
         let bytes = bytes.into_inner();
         let start = std::time::Instant::now();
-        let buffer = decode(&bytes).unwrap();
+        let pixels = decode(&bytes).unwrap();
         let took = start.elapsed();
         eprintln!("decoded a 3200x1800 sheet in {took:?}");
-        assert_eq!((buffer.width(), buffer.height()), (3200, 1800));
+        assert_eq!(pixels.size(), (3200, 1800));
         assert!(took < std::time::Duration::from_millis(400), "{took:?}");
     }
 
