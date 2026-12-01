@@ -1,7 +1,7 @@
 //! Library pages (movies, shows, favorites): filters, sort, genre and paged loading.
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use oxyfin_api::ItemId;
@@ -630,11 +630,12 @@ pub(crate) fn patch_card(
     user: &UserState,
 ) {
     let mut items = items.borrow_mut();
-    let Some(item) = items.iter_mut().find(|item| item.id == *id) else {
+    let Some(hint) = items.iter().position(|item| item.id == *id) else {
         return;
     };
+    let item = &mut items[hint];
     item.user = user.clone();
-    let Some(index) = cards.iter().position(|card| card.id == item.id.as_str()) else {
+    let Some(index) = card_index(cards, item.id.as_str(), Some(hint)) else {
         return;
     };
     if let Some(old) = cards.row_data(index) {
@@ -643,6 +644,16 @@ pub(crate) fn patch_card(
         data.has_image = old.has_image;
         cards.set_row_data(index, data);
     }
+}
+
+/// Index of the card of item `id` in `cards`, tried first at `hint`.
+fn card_index(cards: &VecModel<CardData>, id: &str, hint: Option<usize>) -> Option<usize> {
+    if let Some(hint) = hint
+        && cards.row_data(hint).is_some_and(|card| card.id == id)
+    {
+        return Some(hint);
+    }
+    cards.iter().position(|card| card.id == id)
 }
 
 /// Detail page opened by the item `id` among `items`.
@@ -704,15 +715,25 @@ pub(crate) fn load_posters(
         POSTER_ARTWORK.1,
         window.window().scale_factor(),
     );
+    let mut hints: HashMap<SharedString, usize> = HashMap::with_capacity(items.len());
+    if !items.is_empty() {
+        let wanted: HashSet<&str> = items.iter().map(|item| item.id.as_str()).collect();
+        for (index, card) in cards.iter().enumerate() {
+            if wanted.contains(card.id.as_str()) {
+                hints.insert(card.id, index);
+            }
+        }
+    }
     for item in items {
         let Some(poster) = item.poster.clone() else {
             continue;
         };
         let cards = Rc::clone(cards);
         let item_id: SharedString = item.id.as_str().into();
+        let hint = hints.get(&item_id).copied();
         loads.once(format!("{item_id} {}", poster.tag), || {
             load_into(app, id, &images, poster, size, move |image| {
-                let Some(index) = cards.iter().position(|card| card.id == item_id) else {
+                let Some(index) = card_index(&cards, &item_id, hint) else {
                     return;
                 };
                 if let Some(mut data) = cards.row_data(index) {
