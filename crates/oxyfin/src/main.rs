@@ -44,7 +44,10 @@ fn run(paths: Paths) -> Result<(), Box<dyn std::error::Error>> {
             .select()?;
     }
 
+    // The runtime mostly waits on the network; decoding and disk work go to its blocking pool.
+    let workers = std::thread::available_parallelism().map_or(2, |count| count.get().clamp(2, 4));
     let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(workers)
         .enable_all()
         .build()?;
 

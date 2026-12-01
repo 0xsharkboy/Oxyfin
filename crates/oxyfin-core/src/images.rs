@@ -1,6 +1,6 @@
 //! Image cache: an in-memory LRU bounded in bytes, backed by a bounded disk cache.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -56,10 +56,14 @@ impl Default for CacheBudgets {
 /// Temporary files younger than this may belong to a write in progress.
 const STALE_TMP_AGE: Duration = Duration::from_secs(60);
 
+/// Least recently used images, bounded in bytes.
 #[derive(Default)]
 struct Memory {
-    entries: HashMap<String, Arc<[u8]>>,
-    order: VecDeque<String>,
+    /// Bytes and use stamp of each image.
+    entries: HashMap<String, (Arc<[u8]>, u64)>,
+    /// Images by use stamp, the least recent first.
+    order: BTreeMap<u64, String>,
+    next: u64,
     used: usize,
 }
 
@@ -70,32 +74,42 @@ impl Memory {
         self.used = 0;
     }
 
+    fn stamp(&mut self) -> u64 {
+        self.next += 1;
+        self.next
+    }
+
     fn get(&mut self, key: &str) -> Option<Arc<[u8]>> {
-        let bytes = self.entries.get(key)?.clone();
-        self.order.retain(|other| other != key);
-        self.order.push_back(key.to_owned());
+        let stamp = self.stamp();
+        let (bytes, used) = self.entries.get_mut(key)?;
+        let old = std::mem::replace(used, stamp);
+        let bytes = bytes.clone();
+        if let Some(name) = self.order.remove(&old) {
+            self.order.insert(stamp, name);
+        }
         Some(bytes)
     }
 
     fn insert(&mut self, key: String, bytes: Arc<[u8]>, budget: usize) {
-        if let Some(old) = self.entries.remove(&key) {
+        if let Some((old, stamp)) = self.entries.remove(&key) {
             self.used -= old.len();
-            self.order.retain(|other| *other != key);
+            self.order.remove(&stamp);
         }
         if bytes.len() > budget {
             return;
         }
         while self.used + bytes.len() > budget {
-            let Some(oldest) = self.order.pop_front() else {
+            let Some((_, oldest)) = self.order.pop_first() else {
                 break;
             };
-            if let Some(evicted) = self.entries.remove(&oldest) {
+            if let Some((evicted, _)) = self.entries.remove(&oldest) {
                 self.used -= evicted.len();
             }
         }
+        let stamp = self.stamp();
         self.used += bytes.len();
-        self.order.push_back(key.clone());
-        self.entries.insert(key, bytes);
+        self.order.insert(stamp, key.clone());
+        self.entries.insert(key, (bytes, stamp));
     }
 }
 
@@ -255,8 +269,28 @@ pub struct ImageCache {
     dir: PathBuf,
     budget: usize,
     memory: Mutex<Memory>,
+    /// One gate per image being read or downloaded, so that callers asking for the same
+    /// image at once share one download.
+    loading: Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
     trimmer: Arc<Trimmer>,
     fetches: Arc<FetchQueue>,
+}
+
+/// Removes the gate of an image from [`ImageCache::loading`] once nobody waits on it.
+struct Gate {
+    loading: Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
+    name: String,
+    gate: Arc<tokio::sync::Mutex<()>>,
+}
+
+impl Drop for Gate {
+    fn drop(&mut self) {
+        let mut loading = self.loading.lock().unwrap_or_else(PoisonError::into_inner);
+        // The map and this handle are the last two.
+        if Arc::strong_count(&self.gate) <= 2 {
+            loading.remove(&self.name);
+        }
+    }
 }
 
 impl ImageCache {
@@ -282,6 +316,7 @@ impl ImageCache {
             dir,
             budget: usize::try_from(budgets.memory_bytes).unwrap_or(usize::MAX),
             memory: Mutex::new(Memory::default()),
+            loading: Arc::default(),
             trimmer,
             fetches: FetchQueue::new(Slots {
                 all: IMAGE_FETCHES,
@@ -389,6 +424,18 @@ impl ImageCache {
         fetch: impl Future<Output = oxyfin_api::Result<Vec<u8>>>,
     ) -> Result<Arc<[u8]>> {
         self.trimmer.ensure_ran();
+        if let Some(bytes) = self.lock().get(&name) {
+            return Ok(bytes);
+        }
+        let gate = {
+            let mut loading = self.loading.lock().unwrap_or_else(PoisonError::into_inner);
+            Gate {
+                loading: Arc::clone(&self.loading),
+                gate: Arc::clone(loading.entry(name.clone()).or_default()),
+                name: name.clone(),
+            }
+        };
+        let _loading = gate.gate.lock().await;
         if let Some(bytes) = self.lock().get(&name) {
             return Ok(bytes);
         }

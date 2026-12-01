@@ -199,7 +199,7 @@ pub async fn discovered_version(server: &DiscoveredServer, timeout: Duration) ->
         url.set_path(&path);
     }
     let url = url.join("System/Info/Public").ok()?;
-    let client = reqwest::Client::builder()
+    let client = crate::http::client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(timeout)
         .build()

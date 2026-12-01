@@ -12,7 +12,7 @@ use crate::back_cache::Parked;
 use crate::images::{PageLoads, load_artwork};
 use crate::present::{core_error_message, image_size};
 use crate::rows;
-use crate::screens::home::{banner_artwork, banner_box};
+use crate::screens::home::{backdrop_size, banner_artwork};
 use crate::screens::library::{cards_with_posters, load_posters, open_detail, target_of};
 use crate::state::{GenerationId, Msg, Screen};
 use crate::{AppWindow, CardData, CollectionData, Messages};
@@ -340,9 +340,7 @@ impl CollectionController {
                 }));
         }
         if let Some(backdrop) = banner_artwork(&details.summary) {
-            let width = window.window().size().width as f32 / scale;
-            let (width, height) = banner_box(width);
-            let size = image_size(width, height, scale);
+            let size = backdrop_size(window.window().size().width as f32 / scale, scale);
             let (target, current) = (window.as_weak(), Rc::clone(&self.instance));
             self.loads.track(load_artwork(
                 app,
