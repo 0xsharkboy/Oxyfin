@@ -1,7 +1,7 @@
 //! Home screen: banner and rows, each loaded on its own, with their images.
 
 use oxyfin_api::ItemId;
-use oxyfin_core::{Catalog, CoreError, ImageRef, ItemSummary, Library};
+use oxyfin_core::{Catalog, CoreError, ImageRef, ImageSize, ItemSummary, Library};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -683,9 +683,7 @@ impl HomeController {
             return;
         };
         let scale = window.window().scale_factor();
-        let width = window.window().size().width as f32 / scale;
-        let (width, height) = banner_box(width);
-        let size = image_size(width, height, scale);
+        let size = backdrop_size(window.window().size().width as f32 / scale, scale);
         let target = window.as_weak();
         let load = format!("banner {item_id} {}", artwork.tag);
         self.loads.once(load, || {
@@ -712,6 +710,27 @@ pub(crate) fn banner_box(width: f32) -> (f32, f32) {
     )
 }
 
+/// Widths, in pixels, backdrops are requested at: a window resized by a few pixels finds the
+/// backdrop it already downloaded.
+const BACKDROP_WIDTHS: [u32; 6] = [1280, 1600, 1920, 2560, 3200, 3840];
+
+/// Size to request the backdrop of a banner at, for a window `width` logical pixels wide.
+pub(crate) fn backdrop_size(width: f32, scale: f32) -> ImageSize {
+    let (width, height) = banner_box(width);
+    let exact = image_size(width, height, scale);
+    let Some(&wide) = BACKDROP_WIDTHS
+        .iter()
+        .find(|&&wide| wide >= exact.max_width)
+    else {
+        return exact;
+    };
+    // The banner box is always as wide as the backdrop aspect.
+    ImageSize {
+        max_width: wide,
+        max_height: (wide as f32 / BACKDROP_ASPECT).ceil() as u32,
+    }
+}
+
 pub(crate) fn banner_artwork(item: &ItemSummary) -> Option<ImageRef> {
     item.backdrop.clone().or_else(|| item.thumb.clone())
 }
@@ -734,6 +753,16 @@ fn set_card_image(window: &AppWindow, row_title: &str, item_id: &str, image: sli
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn backdrop_size_rounds_up_to_a_common_width() {
+        let small = backdrop_size(1400.0, 1.0);
+        let large = backdrop_size(1440.0, 1.0);
+        assert_eq!(small, large, "close window sizes share one backdrop");
+        assert_eq!((large.max_width, large.max_height), (1600, 900));
+        assert_eq!(backdrop_size(1920.0, 2.0).max_width, 3840);
+        assert_eq!(backdrop_size(2560.0, 2.0).max_width, 5120);
+    }
 
     #[test]
     fn banner_box_covers_a_wide_window() {
