@@ -9,7 +9,9 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-reqwest = { version = "0.13", features = ["json"] }
+# ring instead of the default aws-lc-rs provider: a lighter binary and no C build to configure.
+reqwest = { version = "0.13", default-features = false, features = ["json", "charset", "http2", "system-proxy", "rustls-no-provider", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

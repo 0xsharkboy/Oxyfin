@@ -27,7 +27,7 @@ pub(crate) struct Http {
 impl Http {
     /// Builds the transport; `base_url` must already be validated and end with `/`.
     pub(crate) fn new(base_url: Url, info: ClientInfo) -> Result<Self> {
-        let client = Client::builder()
+        let client = client_builder()
             .connect_timeout(CONNECT_TIMEOUT)
             .timeout(REQUEST_TIMEOUT)
             .build()
@@ -197,6 +197,13 @@ impl Http {
         let bytes = response.bytes().await.map_err(transport)?;
         Ok(bytes.to_vec())
     }
+}
+
+/// A client builder, with the TLS crypto provider installed for the whole process.
+pub(crate) fn client_builder() -> reqwest::ClientBuilder {
+    // Fails only when a provider is already installed, which serves as well.
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    Client::builder()
 }
 
 fn decode<T: DeserializeOwned>(route: &str, bytes: &[u8]) -> Result<T> {
