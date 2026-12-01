@@ -33,3 +33,9 @@ opt-level = 3
 
 [profile.dev.package.zune-core]
 opt-level = 3
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+# Symbols stay so that panic backtraces in bug reports remain readable.
+strip = "debuginfo"
