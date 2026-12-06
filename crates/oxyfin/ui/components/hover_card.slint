@@ -114,6 +114,7 @@ component GenreTag inherits Rectangle {
         CaptionText {
             text: root.label;
             color: Theme.text-secondary;
+            overflow: elide;
         }
     }
 }
@@ -206,12 +207,29 @@ export component HoverCardOverlay inherits Rectangle {
                 }
             }
 
-            if card.details.genres.length > 0: HorizontalLayout {
-                spacing: Theme.hover-tag-gap;
-                alignment: start;
+            // One row, as in the design: the genres that do not fit are left out.
+            if card.details.genres.length > 0: genre-row := Rectangle {
+                height: first-tag.preferred-height;
 
-                for genre in card.details.genres: GenreTag {
-                    label: genre;
+                first-tag := GenreTag {
+                    x: 0;
+                    y: 0;
+                    width: min(self.preferred-width, genre-row.width);
+                    label: card.details.genres[0];
+                }
+                second-tag := GenreTag {
+                    x: first-tag.width + Theme.hover-tag-gap;
+                    y: 0;
+                    width: self.preferred-width;
+                    visible: card.details.genres.length > 1 && self.x + self.width <= genre-row.width;
+                    label: card.details.genres[1];
+                }
+                GenreTag {
+                    x: second-tag.x + second-tag.width + Theme.hover-tag-gap;
+                    y: 0;
+                    width: self.preferred-width;
+                    visible: second-tag.visible && card.details.genres.length > 2 && self.x + self.width <= genre-row.width;
+                    label: card.details.genres[2];
                 }
             }
 
