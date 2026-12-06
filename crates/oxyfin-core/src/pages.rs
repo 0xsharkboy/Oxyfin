@@ -129,6 +129,24 @@ pub(crate) enum PageValue {
     Collection(Box<CollectionDetails>),
 }
 
+impl PageValue {
+    /// The summaries of the items the answer lists or describes.
+    pub(crate) fn summaries(&self) -> Vec<&ItemSummary> {
+        match self {
+            Self::Items(items) => items.iter().collect(),
+            Self::Page(page) => page.items.iter().collect(),
+            Self::Movie(movie) => vec![&movie.summary],
+            Self::Titles(titles) => titles.iter().map(|title| &title.summary).collect(),
+            Self::Collection(collection) => collection.items.iter().collect(),
+            Self::Libraries(_)
+            | Self::Names(_)
+            | Self::Series(_)
+            | Self::Episodes(_)
+            | Self::Person(_) => Vec::new(),
+        }
+    }
+}
+
 /// A type of answer that can be kept.
 pub(crate) trait Kept: Clone + Sized {
     fn keep(&self) -> PageValue;
@@ -338,6 +356,16 @@ impl PageCache {
         if on_disk {
             self.plan_save();
         }
+    }
+
+    /// The first answer for which `found` finds something, the latest answered first: an item
+    /// kept in several answers is told as the server last described it.
+    pub(crate) fn find<T>(&self, mut found: impl FnMut(&PageValue) -> Option<T>) -> Option<T> {
+        let state = self.lock();
+        let mut entries: Vec<&Entry> = state.entries.values().collect();
+        // Answers read from the disk are older than any answered since the launch.
+        entries.sort_by_key(|entry| std::cmp::Reverse(entry.answered));
+        entries.into_iter().find_map(|entry| found(&entry.value))
     }
 
     /// Forgets every answer, in memory and on disk: what the user did made them wrong.
@@ -575,6 +603,19 @@ mod tests {
 
     fn last(cache: &PageCache) -> Option<Vec<String>> {
         cache.last(&genres())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_latest_answer_is_looked_in_first() {
+        let cache = Arc::new(PageCache::in_memory());
+        cache.store(cache.revision(), genres(), &names("older"));
+        tokio::time::advance(Duration::from_secs(1)).await;
+        cache.store(cache.revision(), PageKey::Libraries, &names("newer"));
+        let first = cache.find(|value| match value {
+            PageValue::Names(names) => names.first().cloned(),
+            _ => None,
+        });
+        assert_eq!(first.as_deref(), Some("newer"));
     }
 
     #[test]

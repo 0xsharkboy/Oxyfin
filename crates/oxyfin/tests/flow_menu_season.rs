@@ -42,6 +42,25 @@ impl Respond for Season {
     }
 }
 
+/// The seasons of the series, season 2 played once marked: the menu shows what the page lists.
+struct Seasons {
+    played: Arc<AtomicBool>,
+}
+
+impl Respond for Seasons {
+    fn respond(&self, _: &Request) -> ResponseTemplate {
+        let mut seasons: serde_json::Value =
+            serde_json::from_str(&fixture("seasons")).unwrap_or_default();
+        if let Some(season) = seasons["Items"]
+            .as_array_mut()
+            .and_then(|items| items.iter_mut().find(|item| item["Id"] == SEASON_2))
+        {
+            season["UserData"]["Played"] = self.played.load(Ordering::SeqCst).into();
+        }
+        json(seasons.to_string())
+    }
+}
+
 struct MarkPlayed {
     played: Arc<AtomicBool>,
 }
@@ -78,7 +97,11 @@ async fn mount(mock: MockServer, played: Arc<AtomicBool>, calls: Arc<AtomicUsize
     get(format!("/Items/{SERIES}"), fixture("item_series"))
         .mount(&mock)
         .await;
-    get(format!("/Shows/{SERIES}/Seasons"), fixture("seasons"))
+    Mock::given(method("GET"))
+        .and(path(format!("/Shows/{SERIES}/Seasons")))
+        .respond_with(Seasons {
+            played: Arc::clone(&played),
+        })
         .mount(&mock)
         .await;
     Mock::given(method("GET"))

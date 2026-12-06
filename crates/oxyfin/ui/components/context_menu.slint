@@ -2,7 +2,7 @@ import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { BodyText, CaptionText, LabelText } from "text.slint";
 import { HoverCard } from "hover_card.slint";
-import { Bone, LineBone, Skeleton } from "skeleton.slint";
+import { Bone, Skeleton } from "skeleton.slint";
 
 // What a row of the context menu does, mirroring the Rust `MenuAction`.
 export enum MenuAction {
@@ -25,11 +25,13 @@ export enum MenuAction {
 }
 
 // A row of the context menu. `detail` fills the label: a resume time, an episode label or a
-// season number; `divider-before` draws a line above the row.
+// season number; `divider-before` draws a line above the row, and a `pending` row shows bones
+// until the server tells it.
 export struct MenuEntry {
     action: MenuAction,
     detail: string,
     divider-before: bool,
+    pending: bool,
 }
 
 // Whether a key event opens the context menu: Shift+F10 or the Menu key.
@@ -61,6 +63,10 @@ export global ContextMenu {
     in-out property <string> title;
     in-out property <string> subtitle;
     in-out property <[MenuEntry]> entries;
+    // Rows are still asked for: the whole menu until it is ready, else its pending rows.
+    in-out property <bool> pending;
+    // The server could not tell the rows still asked for.
+    in-out property <bool> failed;
     // Row under the pointer or picked with the arrows, -1 for none.
     in-out property <int> highlighted: -1;
     // Item whose element takes the focus back after a row chosen from the keyboard, also when
@@ -92,6 +98,8 @@ export global ContextMenu {
         self.title = title;
         self.subtitle = subtitle;
         self.entries = [];
+        self.pending = true;
+        self.failed = false;
         self.highlighted = -1;
         self.serial += 1;
         self.open = true;
@@ -120,8 +128,15 @@ export global ContextMenu {
     function step(by: int) {
         let count = self.entries.length;
         if count > 0 {
-            self.highlighted = self.highlighted < 0 ? (by > 0 ? 0 : count - 1) : mod(self.highlighted + by + count, count);
+            let next = self.highlighted < 0 ? (by > 0 ? 0 : count - 1) : mod(self.highlighted + by + count, count);
+            // Pending rows are never next to each other, so one more step passes one.
+            self.highlighted = self.entries[next].pending ? mod(next + by + count, count) : next;
         }
+    }
+
+    // The first row that can be chosen, -1 for none.
+    public pure function first-row() -> int {
+        self.entries.length == 0 ? -1 : (self.entries[0].pending ? (self.entries.length > 1 ? 1 : -1) : 0)
     }
 
     // Handles a key pressed while the menu is open. The window calls it before the focused
@@ -136,10 +151,10 @@ export global ContextMenu {
         } else if event.text == Key.UpArrow || event.text == Key.Backtab || (event.text == Key.Tab && event.modifiers.shift) {
             self.step(-1);
         } else if event.text == Key.Home {
-            self.highlighted = 0;
+            self.highlighted = self.first-row();
         } else if event.text == Key.End {
-            self.highlighted = count - 1;
-        } else if (event.text == Key.Return || event.text == " ") && self.highlighted >= 0 && self.highlighted < count {
+            self.highlighted = count > 0 && self.entries[count - 1].pending ? count - 2 : count - 1;
+        } else if (event.text == Key.Return || event.text == " ") && self.highlighted >= 0 && self.highlighted < count && !self.entries[self.highlighted].pending {
             self.choose(self.entries[self.highlighted].action);
         }
     }
@@ -256,6 +271,37 @@ component MenuRow inherits Rectangle {
     }
 }
 
+// Bones of a row of the menu, lighter than the panel they lie on.
+component RowBones inherits Rectangle {
+    height: 2 * Theme.space-sm + Theme.body-line-height;
+
+    HorizontalLayout {
+        padding-left: Theme.space-md;
+        padding-right: Theme.space-md;
+        spacing: Theme.context-menu-icon-gap;
+        alignment: start;
+
+        VerticalLayout {
+            alignment: center;
+
+            Bone {
+                width: Theme.link-icon-size;
+                height: Theme.link-icon-size;
+                background: Theme.bg-hover;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+
+            Bone {
+                width: Theme.context-menu-width / 2;
+                height: Theme.bone-text;
+                background: Theme.bg-hover;
+            }
+        }
+    }
+}
+
 // Covers the window while the context menu is open: a press outside the menu or a scroll closes
 // it. Keys reach the menu through `ContextMenu.key`, which the window calls.
 export component ContextMenuOverlay inherits Rectangle {
@@ -338,8 +384,24 @@ export component ContextMenuOverlay inherits Rectangle {
         Icons.play
     }
 
+    // The rows of this opening are taking long to come.
+    property <bool> slow;
+    property <int> opening: ContextMenu.serial;
+    property <string> notice: ContextMenu.failed ? (ContextMenu.entries.length > 0 ? @tr("Some actions could not be loaded") : @tr("This item could not be loaded")) : (root.slow && ContextMenu.pending ? @tr("The server is slow to answer") : "");
+
+    changed opening => {
+        root.slow = false;
+    }
     changed ready => {
-        ContextMenu.highlighted = root.ready && ContextMenu.by-keyboard ? 0 : -1;
+        ContextMenu.highlighted = root.ready && ContextMenu.by-keyboard ? ContextMenu.first-row() : -1;
+    }
+
+    Timer {
+        interval: Theme.menu-slow-delay;
+        running: ContextMenu.open && ContextMenu.pending && !ContextMenu.failed && !root.slow;
+        triggered => {
+            root.slow = true;
+        }
     }
 
     if ContextMenu.open: Rectangle {
@@ -405,32 +467,13 @@ export component ContextMenuOverlay inherits Rectangle {
                     }
                 }
 
-                // Rows standing in for the entries until Rust tells them.
-                if !root.ready: Skeleton {
+                // Rows standing in for the entries until Rust tells them, shown at once so that
+                // the menu is never empty.
+                if !root.ready && !ContextMenu.failed: Skeleton {
                     accessible-role: none;
+                    delayed: false;
 
-                    for placeholder in 3: Rectangle {
-                        height: 2 * Theme.space-sm + Theme.body-line-height;
-
-                        HorizontalLayout {
-                            padding-left: Theme.space-md;
-                            padding-right: Theme.space-md;
-                            spacing: Theme.context-menu-icon-gap;
-                            alignment: start;
-
-                            VerticalLayout {
-                                alignment: center;
-
-                                Bone {
-                                    width: Theme.link-icon-size;
-                                    height: Theme.link-icon-size;
-                                }
-                            }
-                            LineBone {
-                                bone-width: Theme.context-menu-width / 2;
-                            }
-                        }
-                    }
+                    for placeholder in 3: RowBones { }
                 }
 
                 for entry[index] in ContextMenu.entries: VerticalLayout {
@@ -439,7 +482,13 @@ export component ContextMenuOverlay inherits Rectangle {
                         background: Theme.border-default;
                     }
 
-                    MenuRow {
+                    if entry.pending: Skeleton {
+                        accessible-role: none;
+                        delayed: false;
+
+                        RowBones { }
+                    }
+                    if !entry.pending: MenuRow {
                         icon: root.icon(entry.action);
                         label: root.label(entry);
                         highlighted: index == ContextMenu.highlighted;
@@ -449,6 +498,18 @@ export component ContextMenuOverlay inherits Rectangle {
                         activated => {
                             ContextMenu.choose(entry.action);
                         }
+                    }
+                }
+
+                if root.notice != "": HorizontalLayout {
+                    padding-left: Theme.space-md;
+                    padding-right: Theme.space-md;
+                    padding-top: Theme.space-sm;
+                    padding-bottom: Theme.space-sm;
+
+                    CaptionText {
+                        text: root.notice;
+                        wrap: word-wrap;
                     }
                 }
             }

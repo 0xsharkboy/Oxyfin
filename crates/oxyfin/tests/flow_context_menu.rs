@@ -82,6 +82,7 @@ fn entry(action: MenuAction, detail: &str, divider_before: bool) -> MenuEntry {
         action,
         detail: detail.into(),
         divider_before,
+        pending: false,
     }
 }
 

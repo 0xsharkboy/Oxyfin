@@ -760,6 +760,8 @@ mod tests {
             series_id: None,
             series_name: None,
             episode_label: None,
+            season_id: None,
+            season_number: None,
             poster: None,
             backdrop: None,
             thumb: None,

@@ -12,11 +12,11 @@ use oxyfin_api::{
 };
 
 use crate::models::{
-    CollectionDetails, CollectionLink, Episode, ItemBrief, ItemKind, ItemSummary, Library,
-    LibraryKind, MenuTarget, MovieDetails, Page, PersonDetails, PersonTitle, Season, SeriesDetails,
-    UserState,
+    CollectionDetails, CollectionLink, Episode, ItemBrief, ItemKind, ItemSummary, KnownTarget,
+    Library, LibraryKind, MenuTarget, MovieDetails, Page, PersonDetails, PersonTitle, Season,
+    SeriesDetails, UserState,
 };
-use crate::pages::{Kept, Listing, PageCache, PageKey};
+use crate::pages::{Kept, Listing, PageCache, PageKey, PageValue};
 use crate::{CoreError, Paths, Result, account_key};
 
 /// Kind of content the Movies and Shows tabs list across all libraries.
@@ -810,6 +810,53 @@ impl Catalog {
         let position = Ticks::from_duration(position);
         self.change(self.session.set_resume_position(id, position))
             .await
+    }
+
+    /// What the context menu of `id` can show at once from the answers kept, without asking the
+    /// server. A listed summary comes first, as the card shows it; the details of a series or
+    /// the episodes of a season tell what a summary leaves to the server.
+    pub fn known_menu_target(&self, id: &ItemId) -> Option<KnownTarget> {
+        let complete = |target| KnownTarget {
+            target,
+            complete: true,
+        };
+        let listed = |complete_only: bool| {
+            self.pages.find(|value| {
+                value
+                    .summaries()
+                    .into_iter()
+                    .filter(|summary| summary.id == *id)
+                    .find_map(KnownTarget::from_summary)
+                    .filter(|known| known.complete || !complete_only)
+            })
+        };
+        let detailed = || {
+            self.pages.find(|value| match value {
+                PageValue::Series(series) if series.summary.id == *id => {
+                    Some(complete(MenuTarget::Series {
+                        summary: series.summary.clone(),
+                        next_episode: series.next_episode.clone().map(Box::new),
+                    }))
+                }
+                PageValue::Series(series) => series
+                    .seasons
+                    .iter()
+                    .find(|season| season.id == *id)
+                    .map(|season| {
+                        complete(MenuTarget::Season {
+                            season: season.clone(),
+                            series_id: series.summary.id.clone(),
+                            series_name: Some(series.summary.title.clone()),
+                        })
+                    }),
+                PageValue::Episodes(episodes) => episodes
+                    .iter()
+                    .find(|episode| episode.id == *id)
+                    .map(|episode| complete(MenuTarget::Episode(episode.clone()))),
+                _ => None,
+            })
+        };
+        listed(true).or_else(detailed).or_else(|| listed(false))
     }
 
     /// Fetches what the context menu of an item acts on; `None` for kinds it has no menu for.

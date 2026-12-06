@@ -1913,3 +1913,49 @@ async fn in_progress_lists_a_series_started_many_times_once() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn the_menu_of_a_listed_item_is_known_without_asking() {
+    let mock = MockServer::start().await;
+    let body = json!({"Items": [
+        resumable("movie1", None, None),
+        {"Id": "ep1", "Name": "Weird", "Type": "Episode", "SeriesId": "lain",
+            "SeriesName": "Lain", "SeasonId": "lain-s1", "ParentIndexNumber": 1,
+            "IndexNumber": 1, "UserData": {"PlaybackPositionTicks": 600_000_000, "IsFavorite": true}},
+        resumable("note1", Some("note"), None),
+        {"Id": "show", "Name": "Show", "Type": "Series"}
+    ], "TotalRecordCount": 4, "StartIndex": 0});
+    mount(&mock, "GET", "/UserItems/Resume", body).await;
+    let catalog = catalog(&mock);
+    assert!(catalog.known_menu_target(&ItemId::from("movie1")).is_none());
+    catalog.continue_watching(12).await.unwrap();
+
+    let known = |id: &str| catalog.known_menu_target(&ItemId::from(id));
+    let movie = known("movie1").unwrap();
+    assert!(movie.complete);
+    assert!(matches!(movie.target, MenuTarget::Movie(_)));
+
+    let episode = known("ep1").unwrap();
+    assert!(episode.complete, "the season of the episode was listed");
+    let MenuTarget::Episode(episode) = episode.target else {
+        panic!("not an episode");
+    };
+    assert_eq!(episode.series_id.as_str(), "lain");
+    assert_eq!(
+        episode.season_id.as_ref().map(ItemId::as_str),
+        Some("lain-s1")
+    );
+    assert_eq!(episode.season_number, Some(1));
+    assert!(episode.user.favorite);
+
+    assert!(
+        !known("note1").unwrap().complete,
+        "its season was not listed"
+    );
+    let series = known("show").unwrap();
+    assert!(!series.complete, "its next episode needs the server");
+    assert!(known("unknown").is_none());
+
+    catalog.forget_answers();
+    assert!(known("ep1").is_none(), "forgotten answers tell nothing");
+}
