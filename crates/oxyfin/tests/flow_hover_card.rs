@@ -412,3 +412,90 @@ fn a_long_meta_line_stays_inside_the_card() {
         texts(&shown)
     );
 }
+
+/// A series whose genres, as a French server names them, are too long for one row.
+fn long_genres(id: &str) -> HoverDetails {
+    HoverDetails {
+        id: id.into(),
+        title: format!("Details {id}").into(),
+        kind: HoverKind::Series,
+        genres: ModelRc::new(VecModel::from(vec![
+            SharedString::from("Animation"),
+            SharedString::from("Action & Adventure"),
+            SharedString::from("Science-Fiction & Fantastique"),
+        ])),
+        ..HoverDetails::default()
+    }
+}
+
+/// Three genres short enough to share the row.
+fn short_genres(id: &str) -> HoverDetails {
+    HoverDetails {
+        id: id.into(),
+        title: format!("Details {id}").into(),
+        kind: HoverKind::Movie,
+        genres: ModelRc::new(VecModel::from(vec![
+            SharedString::from("War"),
+            SharedString::from("Crime"),
+            SharedString::from("Drama"),
+        ])),
+        ..HoverDetails::default()
+    }
+}
+
+/// The genre chips shown in `card`, left to right, with their left and right edges.
+fn chips(card: &ElementHandle) -> Vec<(f32, f32)> {
+    let mut chips: Vec<(f32, f32)> = card
+        .query_descendants()
+        .match_type_name("GenreTag")
+        .find_all()
+        .into_iter()
+        .filter(|chip| chip.size().width > 0.)
+        .map(|chip| {
+            let x = chip.absolute_position().x;
+            (x, x + chip.size().width)
+        })
+        .collect();
+    chips.sort_by(|a, b| a.0.total_cmp(&b.0));
+    chips
+}
+
+#[test]
+fn genre_chips_that_do_not_fit_are_left_out() {
+    let (page, _) = hover_page(long_genres);
+    hover(&page, 2);
+    elapse(450);
+    let shown = hover_card(&page, "id2").unwrap_or_else(|| panic!("no hover card"));
+    let right = shown.absolute_position().x + shown.size().width - page.get_card_padding();
+    let chips = chips(&shown);
+    assert!(!chips.is_empty(), "the first genre always shows");
+    for (left, end) in &chips {
+        assert!(
+            *end <= right + 0.5,
+            "a chip spans {left}..{end}, past the padding of the card at {right}"
+        );
+    }
+    for pair in chips.windows(2) {
+        assert!(pair[0].1 <= pair[1].0, "chips overlap: {chips:?}");
+    }
+    let labels = texts(&shown);
+    assert!(
+        labels.iter().any(|text| text == "Animation"),
+        "the first genre shows: {labels:?}"
+    );
+    assert!(
+        !labels
+            .iter()
+            .any(|text| text == "Science-Fiction & Fantastique"),
+        "the genre that does not fit is left out: {labels:?}"
+    );
+}
+
+#[test]
+fn short_genre_chips_all_show() {
+    let (page, _) = hover_page(short_genres);
+    hover(&page, 2);
+    elapse(450);
+    let shown = hover_card(&page, "id2").unwrap_or_else(|| panic!("no hover card"));
+    assert_eq!(chips(&shown).len(), 3, "three short genres share the row");
+}
