@@ -146,6 +146,10 @@ pub struct ItemSummary {
     pub series_name: Option<String>,
     /// Label such as `S01E02`, for episodes.
     pub episode_label: Option<String>,
+    /// Season the item belongs to, for episodes.
+    pub season_id: Option<ItemId>,
+    /// Number of that season, for episodes.
+    pub season_number: Option<u32>,
     /// Poster image.
     pub poster: Option<ImageRef>,
     /// Backdrop image.
@@ -190,6 +194,16 @@ impl ItemSummary {
             series_id: dto.series_id.clone(),
             series_name: dto.series_name.clone(),
             episode_label: if is_episode { episode_label(dto) } else { None },
+            season_id: if is_episode {
+                dto.season_id.clone()
+            } else {
+                None
+            },
+            season_number: if is_episode {
+                dto.parent_index_number
+            } else {
+                None
+            },
             poster,
             backdrop: backdrop(dto),
             thumb,
@@ -609,6 +623,53 @@ pub enum MenuTarget {
         /// Name of that series, when the server reports it.
         series_name: Option<String>,
     },
+}
+
+/// What a context menu can show of an item before the server answers, from what was listed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct KnownTarget {
+    /// The item and its state.
+    pub target: MenuTarget,
+    /// False when some rows still need the server: the next episode of a series, or the season
+    /// of an episode listed without it.
+    pub complete: bool,
+}
+
+impl KnownTarget {
+    /// What a summary of a movie, video, episode or series tells the menu; `None` for other
+    /// kinds and for an episode without its series.
+    pub fn from_summary(summary: &ItemSummary) -> Option<Self> {
+        let (target, complete) = match summary.kind {
+            ItemKind::Movie | ItemKind::Video => (MenuTarget::Movie(summary.clone()), true),
+            ItemKind::Episode => {
+                let episode = Episode {
+                    id: summary.id.clone(),
+                    series_id: summary.series_id.clone()?,
+                    series_name: summary.series_name.clone(),
+                    season_id: summary.season_id.clone(),
+                    title: summary.title.clone(),
+                    season_number: summary.season_number,
+                    number: None,
+                    label: summary.episode_label.clone(),
+                    overview: summary.overview.clone(),
+                    thumb: summary.thumb.clone(),
+                    duration: summary.duration,
+                    user: summary.user.clone(),
+                };
+                let complete = episode.season_id.is_some() && episode.season_number.is_some();
+                (MenuTarget::Episode(episode), complete)
+            }
+            ItemKind::Series => (
+                MenuTarget::Series {
+                    summary: summary.clone(),
+                    next_episode: None,
+                },
+                false,
+            ),
+            ItemKind::BoxSet => return None,
+        };
+        Some(Self { target, complete })
+    }
 }
 
 /// A box set an item belongs to.

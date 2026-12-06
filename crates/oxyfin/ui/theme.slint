@@ -73,6 +73,8 @@ export global Theme {
     out property <length> context-menu-width: 290px;
     out property <length> context-menu-padding-y: 6px;
     out property <length> context-menu-icon-gap: 10px;
+    // Wait before a context menu tells that the server is slow to give its rows.
+    out property <duration> menu-slow-delay: 4s;
     // How often the window checks that the element given the focus back after a menu row still shows.
     out property <duration> focus-check-interval: 250ms;
     // How many times it does: a row is rebuilt by then, or it never is.

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use oxyfin_api::ItemId;
-use oxyfin_core::{CoreError, ItemBrief, ItemKind};
+use oxyfin_core::{CoreError, ItemBrief, ItemKind, KnownTarget};
 use slint::ComponentHandle;
 
 use crate::app::App;
@@ -56,6 +56,31 @@ impl HoverController {
             async move { catalog.item_brief(&asked).await },
             move |app, result| app.hover.answered(app, generation, &item, result),
         );
+    }
+
+    /// What the details fetched for the hover card of `id` tell its context menu.
+    pub(crate) fn known_target(&self, generation: GenerationId, id: &str) -> Option<KnownTarget> {
+        let cache = self.cache.borrow();
+        let (kept, entries) = cache.as_ref()?;
+        if *kept != generation {
+            return None;
+        }
+        match entries.get(id)? {
+            Entry::Ready(brief) => KnownTarget::from_summary(&brief.summary),
+            Entry::Pending | Entry::Unavailable => None,
+        }
+    }
+
+    /// What the user did may have changed any item, such as the position of what played.
+    pub(crate) fn forget_all(&self) {
+        self.cache.borrow_mut().take();
+    }
+
+    /// The user changed item `id`: its details are fetched again when needed.
+    pub(crate) fn forget(&self, id: &str) {
+        if let Some((_, entries)) = self.cache.borrow_mut().as_mut() {
+            entries.remove(id);
+        }
     }
 
     fn answered(

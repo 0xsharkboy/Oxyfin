@@ -5,9 +5,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use oxyfin_api::ItemId;
-use oxyfin_core::{CoreError, Episode, MenuTarget, PlayMode, UserState};
+use oxyfin_core::{CoreError, Episode, KnownTarget, MenuTarget, PlayMode, UserState};
 use slint::platform::WindowEvent;
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::app::App;
 use crate::present::{clock, core_error_message};
@@ -50,6 +50,7 @@ fn entries(groups: Vec<Vec<(MenuAction, SharedString)>>) -> Vec<MenuEntry> {
                     action,
                     detail,
                     divider_before: index == 0,
+                    pending: false,
                 })
         })
         .collect()
@@ -186,6 +187,46 @@ pub(crate) fn rows(
     }
 }
 
+/// Rows of the menu of `known`: those it leaves to the server are pending, in their place.
+pub(crate) fn draft_rows(
+    known: &KnownTarget,
+    from_resume: bool,
+    shown_series: Option<&str>,
+) -> Vec<MenuEntry> {
+    let mut entries = rows(&known.target, from_resume, shown_series);
+    if known.complete {
+        return entries;
+    }
+    match &known.target {
+        MenuTarget::Series { .. } => {
+            if let Some(play) = entries.first_mut() {
+                play.pending = true;
+            }
+        }
+        MenuTarget::Episode(_) => {
+            let series = entries
+                .iter()
+                .position(|entry| entry.action == MenuAction::GoToSeries);
+            let season = entries
+                .iter()
+                .any(|entry| entry.action == MenuAction::GoToSeason);
+            if let (Some(series), false) = (series, season) {
+                entries.insert(
+                    series + 1,
+                    MenuEntry {
+                        action: MenuAction::GoToSeason,
+                        detail: SharedString::default(),
+                        divider_before: false,
+                        pending: true,
+                    },
+                );
+            }
+        }
+        MenuTarget::Movie(_) | MenuTarget::Season { .. } => {}
+    }
+    entries
+}
+
 /// A change of the user state of an item, asked from the menu.
 #[derive(Clone, Copy)]
 enum Change {
@@ -207,23 +248,76 @@ fn close(window: &crate::AppWindow) {
 }
 
 impl MenuController {
-    /// Fetches the item `id` the menu opening `serial` is about, then shows its rows.
+    /// Shows at once the rows of item `id` that what the app already holds decides, then asks
+    /// the server for the others, if any, for the menu opening `serial`.
     pub(crate) fn request(&self, app: &Rc<App>, serial: i32, id: &str, from_resume: bool) {
         self.opened.borrow_mut().take();
+        let Some(window) = app.window() else { return };
         let Some((generation, catalog, _)) = app.services() else {
-            if let Some(window) = app.window() {
-                close(&window);
-            }
-            return;
+            return close(&window);
         };
         let item = ItemId::from(id);
+        let known = catalog
+            .known_menu_target(&item)
+            .or_else(|| app.hover.known_target(generation, id));
+        if let Some(known) = &known
+            && !self.show(app, serial, generation, from_resume, known)
+        {
+            return;
+        }
+        let series = match known.map(|known| known.target) {
+            Some(MenuTarget::Series { summary, .. }) => Some(summary),
+            _ => None,
+        };
         app.spawn(
-            async move { catalog.menu_target(&item).await },
+            async move {
+                match series {
+                    // Only the next episode is missing.
+                    Some(summary) => catalog.next_episode_to_watch(&item).await.map(|next| {
+                        Some(MenuTarget::Series {
+                            summary,
+                            next_episode: next.map(Box::new),
+                        })
+                    }),
+                    None => catalog.menu_target(&item).await,
+                }
+            },
             move |app, result| {
                 app.menu
                     .answered(app, serial, generation, from_resume, result)
             },
         );
+    }
+
+    /// Shows the rows of `known` in the menu opening `serial`; tells whether some wait for the
+    /// server.
+    fn show(
+        &self,
+        app: &Rc<App>,
+        serial: i32,
+        generation: GenerationId,
+        from_resume: bool,
+        known: &KnownTarget,
+    ) -> bool {
+        let Some(window) = app.window() else {
+            return false;
+        };
+        let menu = window.global::<ContextMenu>();
+        let (title, subtitle) = header(&known.target);
+        let shown = shown_series(app);
+        menu.set_title(title.into());
+        menu.set_subtitle(subtitle.into());
+        let entries = draft_rows(known, from_resume, shown.as_deref());
+        let pending = entries.iter().any(|entry| entry.pending);
+        menu.set_entries(ModelRc::new(VecModel::from(entries)));
+        menu.set_pending(pending);
+        menu.set_ready_serial(serial);
+        *self.opened.borrow_mut() = Some(Opened {
+            serial,
+            generation,
+            target: known.target.clone(),
+        });
+        pending
     }
 
     fn answered(
@@ -244,34 +338,36 @@ impl MenuController {
         {
             return;
         }
+        let shown_rows = self.opened.borrow().is_some();
         let target = match result {
             Ok(Some(target)) => target,
-            Ok(None) => return close(&window),
+            Ok(None) if !shown_rows => return close(&window),
             Err(CoreError::SessionExpired) => {
                 close(&window);
                 return app.dispatch(Msg::Expired(generation));
             }
-            Err(error) => {
-                log::warn!("cannot open the menu of the item: {error}");
-                close(&window);
-                return app.notify(core_error_message(&error).0);
+            Ok(None) | Err(_) => {
+                if let Err(error) = result {
+                    log::warn!("cannot fetch the menu of the item: {error}");
+                }
+                // The rows already decided stay usable; those that waited are told missing.
+                let kept: Vec<MenuEntry> = menu
+                    .get_entries()
+                    .iter()
+                    .filter(|entry| !entry.pending)
+                    .collect();
+                menu.set_entries(ModelRc::new(VecModel::from(kept)));
+                menu.set_failed(true);
+                menu.set_pending(false);
+                menu.set_ready_serial(serial);
+                return;
             }
         };
-        let (title, subtitle) = header(&target);
-        let shown = shown_series(app);
-        menu.set_title(title.into());
-        menu.set_subtitle(subtitle.into());
-        menu.set_entries(ModelRc::new(VecModel::from(rows(
-            &target,
-            from_resume,
-            shown.as_deref(),
-        ))));
-        menu.set_ready_serial(serial);
-        *self.opened.borrow_mut() = Some(Opened {
-            serial,
-            generation,
+        let known = KnownTarget {
             target,
-        });
+            complete: true,
+        };
+        self.show(app, serial, generation, from_resume, &known);
     }
 
     /// Performs `action` on the item of the menu opening `serial`.
@@ -522,6 +618,8 @@ mod tests {
             series_id: None,
             series_name: None,
             episode_label: None,
+            season_id: None,
+            season_number: None,
             poster: None,
             backdrop: None,
             thumb: None,
@@ -632,6 +730,56 @@ mod tests {
                 (MenuAction::PlayNext, String::new(), true),
                 (MenuAction::MarkUnwatched, String::new(), true),
             ]
+        );
+    }
+
+    #[test]
+    fn rows_a_listed_item_leaves_to_the_server_wait_in_their_place() {
+        let series = KnownTarget {
+            target: MenuTarget::Series {
+                summary: summary(ItemKind::Series, user(false, false, 0)),
+                next_episode: None,
+            },
+            complete: false,
+        };
+        let pending: Vec<(MenuAction, bool)> = draft_rows(&series, false, None)
+            .iter()
+            .map(|row| (row.action, row.pending))
+            .collect();
+        assert_eq!(
+            pending,
+            [
+                (MenuAction::PlayNext, true),
+                (MenuAction::MarkWatched, false),
+                (MenuAction::AddFavorite, false),
+                (MenuAction::Details, false),
+            ]
+        );
+
+        let mut listed = episode(user(false, false, 60));
+        listed.season_id = None;
+        let episode = KnownTarget {
+            target: MenuTarget::Episode(listed),
+            complete: false,
+        };
+        let rows = draft_rows(&episode, true, None);
+        let pending: Vec<(MenuAction, bool, bool)> = rows
+            .iter()
+            .map(|row| (row.action, row.divider_before, row.pending))
+            .collect();
+        assert_eq!(
+            pending[4..],
+            [
+                (MenuAction::GoToSeries, true, false),
+                (MenuAction::GoToSeason, false, true),
+                (MenuAction::RemoveFromResume, true, false),
+            ]
+        );
+        assert!(
+            draft_rows(&episode, false, Some("series"))
+                .iter()
+                .all(|row| !row.pending),
+            "on its series page an episode goes nowhere, so nothing waits"
         );
     }
 

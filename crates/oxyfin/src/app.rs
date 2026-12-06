@@ -276,6 +276,7 @@ impl App {
     /// The user state of item `id` changed to `user` on the current screen: a grid shows it on
     /// its card, other screens reload, and the screens below reload when they show again.
     pub(crate) fn item_changed(self: &Rc<Self>, id: &ItemId, user: &UserState) {
+        self.hover.forget(id.as_str());
         let screen = self.screen();
         match &screen {
             Screen::Library(_) => self.library.patch(self, id, user),
@@ -362,6 +363,7 @@ impl App {
         if let Some((_, catalog, _)) = self.services() {
             catalog.forget_answers();
         }
+        self.hover.forget_all();
     }
 
     /// Identifier, catalog and image cache of the current generation.

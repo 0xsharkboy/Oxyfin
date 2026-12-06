@@ -8,6 +8,7 @@ pub mod home_banner;
 pub mod menu;
 pub mod person;
 pub mod playback_settings;
+pub mod series_menu;
 
 use std::cell::RefCell;
 use std::future::Future;

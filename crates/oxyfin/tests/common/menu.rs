@@ -33,8 +33,10 @@ pub async fn wait_menu(window: &AppWindow, title: &str) -> Result<Vec<String>, S
     let start = std::time::Instant::now();
     let menu = window.global::<ContextMenu>();
     loop {
-        // The panel shows at once with the header of the opener; its rows come with the answer.
-        let ready = menu.get_open() && menu.get_ready_serial() == menu.get_serial();
+        // The panel shows at once with the header of the opener; its rows come at once when the
+        // app knows the item, else with the answer, and pending ones with the answer too.
+        let ready =
+            menu.get_open() && menu.get_ready_serial() == menu.get_serial() && !menu.get_pending();
         let panel = ElementHandle::find_by_accessible_label(window, title).find(|element| {
             element.accessible_role() == Some(AccessibleRole::List) && element.size().width > 0.
         });
