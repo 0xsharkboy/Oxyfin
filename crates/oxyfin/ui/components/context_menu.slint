@@ -91,6 +91,9 @@ export global ContextMenu {
     callback chosen(serial: int, action: MenuAction);
     // A right press outside the menu closed it; Rust presses there again for what lies below.
     callback right-pressed-outside(x: length, y: length);
+    // The menu closed with the pointer at a known point: Rust moves it there again, so the element
+    // below gets its hover back without waiting for the pointer to move.
+    callback closed-under(x: length, y: length);
 
     // Opens the menu of `id` at a point of the window, headed with what the opener shows until
     // the entries come; returns the number of this opening.
@@ -117,11 +120,20 @@ export global ContextMenu {
         self.serial
     }
 
+    // Whether the menu of `opening`, a number `show` returned, is still open: its opener keeps
+    // its hover outline meanwhile, as the menu takes the pointer.
+    public pure function holds(opening: int) -> bool {
+        self.open && self.serial == opening
+    }
+
     public function close() {
         if self.open {
             self.open = false;
             HoverCard.suppressed = false;
             HoverCard.hold(self.pointer-x, self.pointer-y);
+            if self.pointer-x >= 0px && self.pointer-y >= 0px {
+                self.closed-under(self.pointer-x, self.pointer-y);
+            }
         }
     }
 
@@ -231,6 +243,11 @@ component MenuRow inherits Rectangle {
 
     touch := TouchArea {
         mouse-cursor: pointer;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.move {
+                ContextMenu.pointer-moved(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
         moved => {
             root.hovered();
         }
@@ -441,7 +458,13 @@ export component ContextMenuOverlay inherits Rectangle {
             drop-shadow-color: Theme.menu-shadow;
 
             // Presses between the rows must not close the menu.
-            TouchArea { }
+            TouchArea {
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.move {
+                        ContextMenu.pointer-moved(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                    }
+                }
+            }
 
             content := VerticalLayout {
                 padding: Theme.border-thin;

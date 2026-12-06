@@ -561,6 +561,14 @@ impl MenuController {
     }
 }
 
+/// Moves the pointer to `(x, y)`, in window coordinates.
+pub(crate) fn move_pointer(window: &crate::AppWindow, x: f32, y: f32) {
+    let position = slint::LogicalPosition::new(x, y);
+    window
+        .window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+}
+
 /// Presses and releases the right button at `(x, y)`, in window coordinates.
 pub(crate) fn press_right(window: &crate::AppWindow, x: f32, y: f32) {
     let position = slint::LogicalPosition::new(x, y);
