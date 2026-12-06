@@ -1621,6 +1621,16 @@ impl App {
             }
         });
         let weak = window.as_weak();
+        menu.on_closed_under(move |x, y| {
+            let weak = weak.clone();
+            // Once the overlay is gone, the element under the pointer gets its hover back.
+            Timer::single_shot(Duration::ZERO, move || {
+                if let Some(window) = weak.upgrade() {
+                    crate::menu::move_pointer(&window, x, y);
+                }
+            });
+        });
+        let weak = window.as_weak();
         menu.on_right_pressed_outside(move |x, y| {
             let weak = weak.clone();
             // Once the overlay is gone, the card under the pointer gets the press and opens its menu.

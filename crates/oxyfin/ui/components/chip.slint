@@ -10,7 +10,12 @@ export component Chip inherits Rectangle {
     in property <bool> enabled: true;
     // Item whose context menu a right click or the menu keys open; empty for none.
     in property <string> menu-id;
+    // Shows the hover background.
+    out property <bool> highlighted: (touch.has-hover && root.enabled) || ContextMenu.holds(root.menu-opening);
     callback clicked();
+
+    // Number of the last opening of the context menu of this element.
+    property <int> menu-opening;
 
     // Takes the focus back after a row of its menu chosen from the keyboard, also once rebuilt.
     property <bool> focus-return: root.menu-id != "" && ContextMenu.focus-id == root.menu-id && ContextMenu.focus-row == "";
@@ -39,7 +44,7 @@ export component Chip inherits Rectangle {
     forward-focus: focus;
 
     border-radius: Theme.radius-full;
-    background: selected ? Theme.accent : (touch.has-hover && enabled ? Theme.bg-hover : Theme.bg-elevated);
+    background: selected ? Theme.accent : (root.highlighted ? Theme.bg-hover : Theme.bg-elevated);
     border-width: focus.has-focus ? Theme.border-focus : (selected ? 0 : Theme.border-thin);
     border-color: focus.has-focus ? (selected ? Theme.text-primary : Theme.accent) : Theme.border-default;
     opacity: enabled ? 1 : Theme.disabled-opacity;
@@ -56,7 +61,7 @@ export component Chip inherits Rectangle {
         pointer-event(event) => {
             MouseBack.handle(event);
             if event.button == PointerEventButton.right && event.kind == PointerEventKind.down && root.menu-id != "" {
-                ContextMenu.show(root.menu-id, false, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, false, root.label, "");
+                root.menu-opening = ContextMenu.show(root.menu-id, false, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y, false, root.label, "");
             }
         }
         clicked => {
@@ -85,7 +90,7 @@ export component Chip inherits Rectangle {
                 return accept;
             }
             if MenuKeys.opens(event) && root.menu-id != "" {
-                ContextMenu.show(root.menu-id, false, root.absolute-position.x + Theme.space-lg, root.absolute-position.y + Theme.space-lg, true, root.label, "");
+                root.menu-opening = ContextMenu.show(root.menu-id, false, root.absolute-position.x + Theme.space-lg, root.absolute-position.y + Theme.space-lg, true, root.label, "");
                 return accept;
             }
             reject
