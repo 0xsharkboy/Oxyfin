@@ -156,6 +156,44 @@ fn summaries(items: &[BaseItemDto]) -> Vec<ItemSummary> {
     items.iter().filter_map(ItemSummary::from_dto).collect()
 }
 
+/// When the user last played `dto`, as a key that sorts in time. Jellyfin writes UTC dates
+/// whose fraction of a second may be shortened or left out, so the fraction is padded.
+fn played_at(dto: &BaseItemDto) -> Option<(String, String)> {
+    let date = dto.user_data.as_ref()?.last_played_date.as_deref()?;
+    let date = date.trim_end_matches('Z');
+    let (seconds, fraction) = date.split_once('.').unwrap_or((date, ""));
+    Some((seconds.to_owned(), format!("{fraction:0<9}")))
+}
+
+/// Summaries of `items` keeping, of the episodes of each series, the one played last, or the
+/// first listed when the dates do not tell; the rest keeps the order of the server.
+fn last_played_per_series(items: &[BaseItemDto]) -> Vec<ItemSummary> {
+    let series_of = |dto: &BaseItemDto| match dto.r#type {
+        BaseItemKind::Episode => dto.series_id.clone(),
+        _ => None,
+    };
+    let mut kept: Vec<(ItemId, usize)> = Vec::new();
+    for (index, dto) in items.iter().enumerate() {
+        let Some(series) = series_of(dto) else {
+            continue;
+        };
+        match kept.iter_mut().find(|(id, _)| *id == series) {
+            Some((_, best)) => {
+                if played_at(dto) > played_at(&items[*best]) {
+                    *best = index;
+                }
+            }
+            None => kept.push((series, index)),
+        }
+    }
+    items
+        .iter()
+        .enumerate()
+        .filter(|(index, dto)| series_of(dto).is_none_or(|series| kept.contains(&(series, *index))))
+        .filter_map(|(_, dto)| ItemSummary::from_dto(dto))
+        .collect()
+}
+
 fn episodes_of(items: &[BaseItemDto]) -> Vec<Episode> {
     items.iter().filter_map(Episode::from_dto).collect()
 }
@@ -294,12 +332,16 @@ impl Catalog {
         self.last(PageKey::Libraries)
     }
 
-    /// Lists the items the user can resume.
+    /// Lists at most `limit` items the user can resume, with one episode per series: the one
+    /// played last.
     pub async fn continue_watching(&self, limit: u32) -> Result<Vec<ItemSummary>> {
         self.pages
             .keep(PageKey::Resume(limit), async {
-                let result = self.session.resume(limit).await?;
-                Ok(summaries(&result.items))
+                // The other episodes of a series are left out: asking for more fills the row.
+                let result = self.session.resume(limit.saturating_mul(2)).await?;
+                let mut items = last_played_per_series(&result.items);
+                items.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
+                Ok(items)
             })
             .await
     }

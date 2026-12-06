@@ -112,7 +112,7 @@ async fn continue_watching_skips_unknown_kinds() {
     let mock = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/UserItems/Resume"))
-        .and(query_param("limit", "12"))
+        .and(query_param("limit", "24"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture("user_items_resume")))
         .mount(&mock)
         .await;
@@ -1817,4 +1817,99 @@ async fn the_home_is_fresh_only_once_every_list_of_it_answered() {
     catalog.forget_answers();
     catalog.libraries().await.unwrap();
     assert!(!fresh(&catalog), "the libraries alone");
+}
+
+/// An item of the resume list: an episode of `series` when given, else a movie.
+fn resumable(id: &str, series: Option<&str>, last_played: Option<&str>) -> Value {
+    let mut user = json!({"PlaybackPositionTicks": 6_000_000_000_i64, "Played": false});
+    if let Some(date) = last_played {
+        user["LastPlayedDate"] = json!(date);
+    }
+    match series {
+        Some(series) => json!({
+            "Id": id, "Name": id, "Type": "Episode", "SeriesId": series,
+            "SeriesName": series, "UserData": user
+        }),
+        None => json!({"Id": id, "Name": id, "Type": "Movie", "UserData": user}),
+    }
+}
+
+/// Several started episodes of one series between movies, in the order of the server.
+fn resume_with_one_series_started_many_times() -> Value {
+    let items = [
+        resumable("movie1", None, Some("2026-12-01T20:00:00.0000000Z")),
+        resumable("note1", Some("note"), Some("2026-12-05T10:00:00.0000000Z")),
+        resumable("note3", Some("note"), Some("2026-12-05T12:00:05.5Z")),
+        resumable("movie2", None, None),
+        resumable("note2", Some("note"), Some("2026-12-05T12:00:05Z")),
+        resumable("lain1", Some("lain"), Some("2026-11-30T08:00:00Z")),
+        resumable("note4", Some("note"), None),
+    ];
+    json!({"Items": items, "TotalRecordCount": items.len(), "StartIndex": 0})
+}
+
+#[tokio::test]
+async fn continue_watching_keeps_the_last_played_episode_of_each_series() {
+    let mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/UserItems/Resume"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(resume_with_one_series_started_many_times()),
+        )
+        .mount(&mock)
+        .await;
+    let catalog = catalog(&mock);
+    let items = catalog.continue_watching(12).await.unwrap();
+    let ids: Vec<&str> = items.iter().map(|item| item.id.as_str()).collect();
+    assert_eq!(ids, ["movie1", "note3", "movie2", "lain1"]);
+
+    let kept = catalog.last_continue_watching(12).unwrap();
+    assert_eq!(kept, items, "the kept answer is the one shown");
+    let featured = Catalog::featured(&items, &[]).unwrap();
+    assert_eq!(featured.id.as_str(), "movie1");
+}
+
+#[tokio::test]
+async fn continue_watching_asks_for_more_and_fills_the_row() {
+    let mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/UserItems/Resume"))
+        .and(query_param("limit", "6"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(resume_with_one_series_started_many_times()),
+        )
+        .expect(1)
+        .mount(&mock)
+        .await;
+    let items = catalog(&mock).continue_watching(3).await.unwrap();
+    let ids: Vec<&str> = items.iter().map(|item| item.id.as_str()).collect();
+    assert_eq!(ids, ["movie1", "note3", "movie2"]);
+}
+
+#[tokio::test]
+async fn in_progress_lists_a_series_started_many_times_once() {
+    let mock = MockServer::start().await;
+    mount(
+        &mock,
+        "GET",
+        "/UserItems/Resume",
+        resume_with_one_series_started_many_times(),
+    )
+    .await;
+    let next_up = json!({"Items": [
+        {"Id": "note5", "Name": "note5", "Type": "Episode", "SeriesId": "note"},
+        {"Id": "lain2", "Name": "lain2", "Type": "Episode", "SeriesId": "lain"}
+    ], "TotalRecordCount": 2, "StartIndex": 0});
+    mount(&mock, "GET", "/Shows/NextUp", next_up).await;
+    Mock::given(method("GET"))
+        .and(path("/Items"))
+        .and(query_param("ids", "movie1,movie2,note,lain"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("items_search")))
+        .expect(1)
+        .mount(&mock)
+        .await;
+    catalog(&mock)
+        .browse(&in_progress(BrowseSource::Favorites))
+        .await
+        .unwrap();
 }

@@ -35,7 +35,7 @@ const LONGEST_LIST: usize = 300;
 pub(crate) const FIRST_PAGE: usize = 60;
 
 /// Format of the file; a file of another format is ignored.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 /// Largest file written or read, in bytes.
 const LARGEST_FILE: u64 = 4 * 1024 * 1024;
@@ -682,7 +682,10 @@ mod tests {
         cache.store(cache.revision(), genres(), &names("Drama"));
         cache.save();
         let good = fs::read_to_string(file(&dir)).unwrap();
-        let newer = good.replace("\"version\":1", "\"version\":2");
+        let newer = good.replace(
+            &format!("\"version\":{VERSION}"),
+            &format!("\"version\":{}", VERSION + 1),
+        );
         assert_ne!(good, newer);
         for text in [newer.as_str(), &good[..good.len() / 2], "", "[]"] {
             fs::write(file(&dir), text).unwrap();

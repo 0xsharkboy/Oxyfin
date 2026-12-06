@@ -43,6 +43,8 @@ pub struct UserItemDataDto {
     pub unplayed_item_count: Option<u32>,
     /// Number of times the item was played.
     pub play_count: u32,
+    /// When the user last played the item, as an ISO 8601 date.
+    pub last_played_date: Option<String>,
 }
 
 /// A person credited on an item.
