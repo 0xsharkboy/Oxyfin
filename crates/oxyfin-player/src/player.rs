@@ -81,6 +81,9 @@ impl Player {
                 }
             }
             init.set_option("hwdec", "auto-safe")?;
+            // mpv keeps up to 150 MiB ahead and 50 MiB behind for network streams by default.
+            init.set_option("demuxer-max-bytes", DEMUXER_MAX_BYTES)?;
+            init.set_option("demuxer-max-back-bytes", DEMUXER_MAX_BACK_BYTES)?;
             // Otherwise rendering blocks the interface thread until each frame's display time.
             init.set_option("video-timing-offset", "0")?;
             if let Some(volume) = options.volume {
@@ -536,6 +539,10 @@ impl Drop for Player {
 const BOX_COLOR: &str = "#AF000000";
 /// Fully transparent, as `#AARRGGBB`.
 const NO_COLOR: &str = "#00000000";
+/// Demuxer cache kept ahead of the playback position: close to a minute of a 1080p stream.
+const DEMUXER_MAX_BYTES: &str = "64MiB";
+/// Demuxer cache kept behind the playback position, so short seeks back need no new request.
+const DEMUXER_MAX_BACK_BYTES: &str = "16MiB";
 
 fn is_not_found(code: libmpv2::MpvError) -> bool {
     use libmpv2::mpv_error;
@@ -621,6 +628,16 @@ mod tests {
 
     fn number(player: &Player, name: &str) -> f64 {
         read(player, name).unwrap().parse().unwrap()
+    }
+
+    #[test]
+    fn the_demuxer_cache_is_capped() {
+        let player = headless();
+        assert_eq!(number(&player, "demuxer-max-bytes"), 64.0 * 1024.0 * 1024.0);
+        assert_eq!(
+            number(&player, "demuxer-max-back-bytes"),
+            16.0 * 1024.0 * 1024.0
+        );
     }
 
     #[test]
