@@ -1,0 +1,23 @@
+name: libmpv for Windows
+description: Fetches the pinned libmpv build, links against it through LIB and puts its DLL on PATH.
+
+outputs:
+  dir:
+    description: Directory holding libmpv-2.dll, mpv.lib and the headers.
+    value: ${{ steps.fetch.outputs.dir }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/mpv
+        key: windows-mpv-${{ hashFiles('packaging/windows/fetch-mpv.ps1') }}
+    - id: fetch
+      shell: pwsh
+      run: |
+        $dir = Join-Path $env:RUNNER_TEMP 'mpv'
+        ./packaging/windows/fetch-mpv.ps1 -Destination $dir
+        "dir=$dir" >> $env:GITHUB_OUTPUT
+        "LIB=$dir;$env:LIB" >> $env:GITHUB_ENV
+        $dir >> $env:GITHUB_PATH
