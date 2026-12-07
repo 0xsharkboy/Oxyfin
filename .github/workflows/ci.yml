@@ -68,6 +68,161 @@ jobs:
       - if: always() && matrix.os == 'ubuntu-latest'
         run: df -h /
 
+  package:
+    name: Package (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows x86_64
+            os: windows-latest
+          - name: macos arm64
+            os: macos-15
+          - name: macos x86_64
+            os: macos-15-intel
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+      - if: runner.os == 'Windows'
+        id: mpv
+        uses: ./.github/actions/windows-mpv
+      - if: runner.os == 'macOS'
+        name: Install mpv and the bundling tools
+        run: |
+          brew install mpv dylibbundler librsvg
+          echo "LIBRARY_PATH=$(brew --prefix)/lib" >> "$GITHUB_ENV"
+      - id: version
+        shell: bash
+        run: echo "version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "oxyfin") | .version')" >> "$GITHUB_OUTPUT"
+      - if: runner.os == 'Windows'
+        name: Build
+        env:
+          # The static C runtime spares users the Visual C++ redistributable.
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --locked -p oxyfin --target x86_64-pc-windows-msvc
+      - if: runner.os == 'Windows'
+        name: Package
+        shell: pwsh
+        run: >-
+          ./packaging/windows/package.ps1
+          -Binary target/x86_64-pc-windows-msvc/release/oxyfin.exe
+          -MpvDir '${{ steps.mpv.outputs.dir }}'
+          -Version '${{ steps.version.outputs.version }}'
+          -OutDir dist
+      - if: runner.os == 'macOS'
+        name: Build
+        run: cargo build --release --locked -p oxyfin
+      - if: runner.os == 'macOS'
+        name: Package
+        run: packaging/macos/bundle.sh target/release/oxyfin '${{ steps.version.outputs.version }}' dist
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/oxyfin-*.${{ runner.os == 'Windows' && 'zip' || 'dmg' }}
+          archive: false
+          if-no-files-found: error
+
+  smoke:
+    name: Smoke test (${{ matrix.name }})
+    needs: package
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows x86_64
+            os: windows-latest
+            pattern: oxyfin-*-windows-x86_64.zip
+          - name: macos arm64
+            os: macos-15
+            pattern: oxyfin-*-macos-arm64.dmg
+          - name: macos x86_64
+            os: macos-15-intel
+            pattern: oxyfin-*-macos-x86_64.dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      OXYFIN_MEMORY_TOKENS: "1"
+    steps:
+      # No checkout and no libmpv here: the package must run with what it holds.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ matrix.pattern }}
+          path: dist
+          merge-multiple: true
+      - if: runner.os == 'Windows'
+        name: Run --version
+        shell: pwsh
+        run: |
+          # download-artifact unpacks a zip artifact even when it was uploaded without archiving.
+          $zip = Get-ChildItem dist -Filter *.zip | Select-Object -First 1
+          if ($zip) { Expand-Archive $zip.FullName -DestinationPath smoke } else { Copy-Item dist smoke -Recurse }
+          $dir = Get-ChildItem smoke -Directory -Filter 'oxyfin-*-windows-x86_64' | Select-Object -First 1
+          if (-not $dir) { throw 'no package downloaded' }
+          $expected = $dir.Name -replace '^oxyfin-(.+)-windows-x86_64$', 'oxyfin $1'
+          Get-ChildItem $dir.FullName
+          if (Get-Command libmpv-2.dll -ErrorAction SilentlyContinue) { throw 'libmpv is on PATH outside the package' }
+          $out = (& (Join-Path $dir.FullName 'oxyfin.exe') --version | Out-String).Trim()
+          Write-Output "exit $LASTEXITCODE, output: $out"
+          if ($LASTEXITCODE -ne 0 -or $out -ne $expected) { throw "expected '$expected'" }
+      - if: runner.os == 'Windows'
+        name: Launch for a few seconds
+        # Hosted Windows runners have no OpenGL 2 driver: Mesa's software one is put beside the app for this test only.
+        shell: pwsh
+        run: |
+          $dir = Get-ChildItem smoke -Directory -Filter 'oxyfin-*-windows-x86_64' | Select-Object -First 1
+          $mesa = Join-Path $env:RUNNER_TEMP 'mesa.7z'
+          $url = 'https://github.com/pal1000/mesa-dist-win/releases/download/26.3.1/mesa3d-26.3.1-release-msvc.7z'
+          curl.exe --fail --silent --show-error --location --retry 5 --retry-all-errors --output $mesa $url
+          if ((Get-FileHash -Algorithm SHA256 $mesa).Hash -ne '64E84CF13D67DD354640BF443ED0445E6A83AFD06A5729F0750B3744D633B3F1') { throw 'Mesa SHA-256 mismatch' }
+          7z e -y "-o$($dir.FullName)" $mesa 'x64\*.dll' | Out-Null
+          $process = Start-Process (Join-Path $dir.FullName 'oxyfin.exe') -PassThru
+          Start-Sleep -Seconds 15
+          $log = Join-Path $env:APPDATA 'Oxyfin\oxyfin\data\logs\oxyfin.log'
+          if (Test-Path $log) { Get-Content $log }
+          if ($process.HasExited) { throw "oxyfin exited with $($process.ExitCode)" }
+          Stop-Process -Id $process.Id
+      - if: runner.os == 'macOS'
+        name: Run --version
+        run: |
+          dmg=$(ls dist/*.dmg)
+          expected=$(basename "$dmg" | sed -E 's/^oxyfin-(.+)-macos-[a-z0-9_]+\.dmg$/oxyfin \1/')
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$dmg"
+          cp -R "$RUNNER_TEMP/dmg/Oxyfin.app" "$RUNNER_TEMP/"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          app=$RUNNER_TEMP/Oxyfin.app
+          codesign --verify --deep --strict --verbose=2 "$app"
+          plutil -p "$app/Contents/Info.plist"
+          file "$app/Contents/MacOS/oxyfin"
+          out=$(DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/oxyfin" --version 2>"$RUNNER_TEMP/libs.txt") || {
+            tail -n 40 "$RUNNER_TEMP/libs.txt"
+            exit 1
+          }
+          echo "output: $out"
+          grep -i mpv "$RUNNER_TEMP/libs.txt"
+          if grep -E '/usr/local|/opt/homebrew' "$RUNNER_TEMP/libs.txt"; then
+            echo "error: a library was loaded from outside the bundle" >&2
+            exit 1
+          fi
+          test "$out" = "$expected"
+      - if: runner.os == 'macOS'
+        name: Launch for a few seconds
+        run: |
+          "$RUNNER_TEMP/Oxyfin.app/Contents/MacOS/oxyfin" &
+          pid=$!
+          sleep 15
+          log="$HOME/Library/Application Support/org.Oxyfin.oxyfin/logs/oxyfin.log"
+          if [ -f "$log" ]; then cat "$log"; fi
+          if ! kill -0 "$pid"; then
+            wait "$pid" || echo "oxyfin exited with $?" >&2
+            exit 1
+          fi
+          kill "$pid"
+
   hygiene:
     name: Repository hygiene
     runs-on: ubuntu-latest
