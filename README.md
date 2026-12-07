@@ -96,6 +96,13 @@ It needs `flatpak-builder` and `appstream`; see [CONTRIBUTING.md](CONTRIBUTING.m
 
 A `PKGBUILD` for `oxyfin-git` lives in [`packaging/aur/oxyfin-git/`](packaging/aur/oxyfin-git/), but the package is not published on the AUR yet. You can build it locally with `makepkg -si` from that directory.
 
+### Windows and macOS (experimental)
+
+There is no release for these systems yet. Each CI run builds packages: open a recent run of the [CI workflow](https://github.com/0xsharkboy/Oxyfin/actions/workflows/ci.yml) on `main` and download, from its Artifacts section (a GitHub account is needed):
+
+- `oxyfin-VERSION-windows-x86_64.zip`: extract the folder and run `oxyfin.exe`, keeping `libmpv-2.dll` next to it. The build is not signed: if SmartScreen warns, choose "More info", then "Run anyway".
+- `oxyfin-VERSION-macos-arm64.dmg` (Apple Silicon) or `oxyfin-VERSION-macos-x86_64.dmg` (Intel): open it and drag Oxyfin to Applications. The app is signed ad hoc but not notarized, so the first time, right-click (or Control-click) Oxyfin in Applications and choose Open, then Open again in the dialog. On recent macOS versions, if no Open button shows, go to System Settings › Privacy & Security and choose "Open Anyway". The oldest macOS it runs on is the one of the CI runner its libraries come from (`LSMinimumSystemVersion` in the app's `Info.plist`).
+
 ### From source
 
 You need:
@@ -120,7 +127,7 @@ The desktop entry, icon and AppStream metainfo are in [`data/`](data/). The Nix 
 |---|---|
 | **Jellyfin server** | 10.10 or later. Tested against 10.10, 10.11 and 12.4. Older servers are refused when connecting. |
 | **Linux** | Supported. Wayland, including HiDPI; X11 works, in copy mode (no direct VAAPI yet). |
-| **Windows, macOS** | Not supported yet. CI builds and tests the code on both without libmpv; playback is untested there and there are no packages. Packages are planned in [Milestone 3](ROADMAP.md#milestone-3-robustness-and-reach). |
+| **Windows, macOS** | Experimental. CI builds, tests and packages the app with libmpv on Windows 10 or later (x86_64) and macOS (Apple Silicon and Intel), but it is not tested on real machines yet. MPRIS and the screen inhibition are Linux only. |
 
 ## Usage
 
@@ -152,7 +159,7 @@ Oxyfin follows the XDG base directories on Linux:
 | Logs (`logs/oxyfin.log`), token file fallback | `~/.local/share/oxyfin/` |
 | Image cache, last answers of the server | `~/.cache/oxyfin/` |
 
-The Flatpak keeps them under `~/.var/app/io.github._0xsharkboy.Oxyfin/`. Settings › Diagnostics shows the cache size, clears it, opens the log folder and copies recent logs for a bug report.
+The Flatpak keeps them under `~/.var/app/io.github._0xsharkboy.Oxyfin/`. On Windows, settings and logs are under `%APPDATA%\Oxyfin\oxyfin\` and the cache under `%LOCALAPPDATA%\Oxyfin\oxyfin\`; on macOS, under `~/Library/Application Support/org.Oxyfin.oxyfin/` and `~/Library/Caches/org.Oxyfin.oxyfin/`. The access token goes to the Windows Credential Manager or the macOS Keychain. Settings › Diagnostics shows the cache size, clears it, opens the log folder and copies recent logs for a bug report.
 
 ## Privacy and security
 

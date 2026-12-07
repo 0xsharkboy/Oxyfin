@@ -26,6 +26,27 @@ Install:
 - `pkg-config` and the libmpv development package (`libmpv-dev`, `mpv-devel` or equivalent);
 - on Linux, the Wayland, X11, xkbcommon, fontconfig, D-Bus and OpenGL development packages.
 
+On macOS, install mpv with [Homebrew](https://brew.sh) and point the linker at Homebrew's libraries (`/opt/homebrew/lib` on Apple Silicon, `/usr/local/lib` on Intel):
+
+```sh
+brew install mpv
+export LIBRARY_PATH="$(brew --prefix)/lib"
+cargo run -p oxyfin
+```
+
+On Windows, install the Visual Studio C++ build tools (rustup offers them) and [7-Zip](https://www.7-zip.org), then fetch the libmpv build CI uses, in PowerShell:
+
+```powershell
+./packaging/windows/fetch-mpv.ps1 -Destination C:\mpv
+$env:LIB = "C:\mpv;$env:LIB"   # mpv.lib, for the linker
+$env:PATH = "C:\mpv;$env:PATH" # libmpv-2.dll, to run the app and the tests
+cargo run -p oxyfin
+```
+
+The script downloads a pinned build, checks its SHA-256 and makes the `mpv.lib` import library the MSVC linker needs. `cargo build --no-default-features` builds the app without libmpv on any system, with playback disabled.
+
+The packages CI attaches to each run are made by `packaging/windows/package.ps1` (a zip of `oxyfin.exe`, `libmpv-2.dll` and a README, built with `RUSTFLAGS="-C target-feature=+crt-static"`) and `packaging/macos/bundle.sh` (`Oxyfin.app` in a `.dmg`, with libmpv and its Homebrew libraries inside; it also needs `brew install dylibbundler librsvg`). See the `package` job of `.github/workflows/ci.yml` for how they are called.
+
 Then activate the git hooks once:
 
 ```sh
