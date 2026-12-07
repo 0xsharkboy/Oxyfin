@@ -13,19 +13,29 @@ env:
 
 jobs:
   rust:
-    name: Rust (${{ matrix.os }})
+    name: Rust (${{ matrix.name }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - name: ubuntu-latest
+            os: ubuntu-latest
             cargo_flags: ""
-          # libmpv is not provided on these systems.
-          - os: windows-latest
+          # The only build of the code paths without libmpv.
+          - name: ubuntu-latest, no mpv
+            os: ubuntu-latest
             cargo_flags: "--no-default-features"
-          - os: macos-latest
-            cargo_flags: "--no-default-features"
+          - name: windows-latest
+            os: windows-latest
+            cargo_flags: ""
+          - name: macos-15 arm64
+            os: macos-15
+            cargo_flags: ""
+          - name: macos-15-intel x86_64
+            os: macos-15-intel
+            cargo_flags: ""
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     env:
       # Each UI flow test is its own binary linking the app and Slint: with debug info they fill the disk.
       CARGO_PROFILE_DEV_DEBUG: 0
@@ -40,11 +50,21 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.cargo_flags }}
       - if: matrix.os == 'ubuntu-latest'
         run: sudo apt-get update && sudo apt-get install -y libmpv-dev libfontconfig-dev libxkbcommon-dev libdbus-1-dev
+      - if: runner.os == 'Windows'
+        uses: ./.github/actions/windows-mpv
+      - if: runner.os == 'macOS'
+        name: Install mpv
+        run: |
+          brew install mpv
+          echo "LIBRARY_PATH=$(brew --prefix)/lib" >> "$GITHUB_ENV"
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets ${{ matrix.cargo_flags }} -- -D warnings
-      - run: cargo test --workspace --no-fail-fast ${{ matrix.cargo_flags }}
+      - run: cargo clippy --workspace --all-targets --keep-going ${{ matrix.cargo_flags }} -- -D warnings
+      - if: ${{ !cancelled() }}
+        run: cargo test --workspace --no-fail-fast ${{ matrix.cargo_flags }}
       - if: always() && matrix.os == 'ubuntu-latest'
         run: df -h /
 
