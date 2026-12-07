@@ -1,6 +1,6 @@
 pkgbase = oxyfin-git
 	pkgdesc = Native client for Jellyfin media servers
-	pkgver = r286.dda5b26
+	pkgver = 0.1.0.r20.g6ae9630
 	pkgrel = 1
 	url = https://github.com/0xsharkboy/Oxyfin
 	arch = x86_64
@@ -8,7 +8,6 @@ pkgbase = oxyfin-git
 	license = GPL-3.0-only
 	makedepends = git
 	makedepends = cargo
-	makedepends = cmake
 	depends = dbus
 	depends = fontconfig
 	depends = glibc

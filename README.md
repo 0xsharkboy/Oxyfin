@@ -100,14 +100,14 @@ A `PKGBUILD` for `oxyfin-git` lives in [`packaging/aur/oxyfin-git/`](packaging/a
 
 You need:
 - the stable Rust toolchain (edition 2024), via [rustup](https://rustup.rs);
-- `pkg-config`, a C compiler and CMake;
+- `pkg-config` and a C compiler;
 - the development packages of libmpv, fontconfig, xkbcommon and D-Bus;
 - at runtime, the Wayland or X11 and OpenGL libraries, which the window loads dynamically.
 
 On Debian or Ubuntu, for example:
 
 ```sh
-sudo apt install build-essential cmake pkg-config libmpv-dev libfontconfig-dev libxkbcommon-dev libdbus-1-dev
+sudo apt install build-essential pkg-config libmpv-dev libfontconfig-dev libxkbcommon-dev libdbus-1-dev
 cargo build --release -p oxyfin
 ./target/release/oxyfin
 ```
