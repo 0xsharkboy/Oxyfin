@@ -2,10 +2,9 @@
 
 mod common;
 
-use common::answers::{Answers, open_tab, titles, visit_movies, watched};
+use common::answers::{Answers, open_tab, titles, visit_movies, visit_shows, watched};
 use common::{run, save_session, start_with, wait_role, wait_until};
 use i_slint_backend_testing::AccessibleRole;
-use oxyfin::Screen;
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, LogicalPosition};
 
@@ -20,11 +19,7 @@ fn a_new_answer_waits_for_the_pointer_to_leave_the_cards() {
     run(&flow, async move {
         let window = window.upgrade().ok_or("window dropped")?;
         visit_movies(&window).await?;
-        open_tab(&window, "Shows").await?;
-        wait_until("the shows", || {
-            window.get_screen() == Screen::Library && titles(&window).is_empty()
-        })
-        .await?;
+        visit_shows(&window).await?;
         answers.hold();
         answers.held().movies = vec![9, 1, 2, 3];
         open_tab(&window, "Movies").await?;

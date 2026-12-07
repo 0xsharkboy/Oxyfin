@@ -256,3 +256,15 @@ pub async fn visit_movies(window: &AppWindow) -> Result<(), String> {
     open_tab(window, "Movies").await?;
     wait_until("the movies", || !titles(window).is_empty()).await
 }
+
+/// Opens Shows and waits for its answer: a listing still on its way would be caught by
+/// [`Answers::hold`], and the server answers nothing else while it waits.
+pub async fn visit_shows(window: &AppWindow) -> Result<(), String> {
+    open_tab(window, "Shows").await?;
+    wait_until("the shows", || {
+        window.get_screen() == Screen::Library
+            && !window.get_library_loading()
+            && titles(window).is_empty()
+    })
+    .await
+}

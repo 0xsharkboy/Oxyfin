@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::answers::{Answers, open_tab, titles, visit_movies};
+use common::answers::{Answers, open_tab, titles, visit_movies, visit_shows};
 use common::{run, save_session, start_with, wait_role, wait_until};
 use i_slint_backend_testing::AccessibleRole;
 use slint::platform::WindowEvent;
@@ -23,8 +23,7 @@ fn scrolling_asks_for_the_next_page_while_a_new_answer_waits() {
         let window = window.upgrade().ok_or("window dropped")?;
         window.window().set_size(LogicalSize::new(1280., 720.));
         visit_movies(&window).await?;
-        open_tab(&window, "Shows").await?;
-        wait_until("the shows", || titles(&window).is_empty()).await?;
+        visit_shows(&window).await?;
         answers.hold();
         answers.held().movies.insert(0, 999);
         open_tab(&window, "Movies").await?;
