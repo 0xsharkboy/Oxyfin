@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::answers::{Answers, SLOW, open_tab, titles, visit_movies, watched};
+use common::answers::{Answers, SLOW, open_tab, visit_movies, visit_shows, watched};
 use common::menu::{choose, right_click, wait_menu};
 use common::{pause, run, save_session, start_with, wait_role, wait_until};
 use i_slint_backend_testing::AccessibleRole;
@@ -20,8 +20,7 @@ fn a_movie_marked_watched_stays_so_whatever_was_asked_before() {
     run(&flow, async move {
         let window = window.upgrade().ok_or("window dropped")?;
         visit_movies(&window).await?;
-        open_tab(&window, "Shows").await?;
-        wait_until("the shows", || titles(&window).is_empty()).await?;
+        visit_shows(&window).await?;
         // The last answer shows, with another on its way that holds the movie unwatched.
         answers.held().slow = true;
         open_tab(&window, "Movies").await?;

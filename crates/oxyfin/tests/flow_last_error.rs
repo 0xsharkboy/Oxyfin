@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::answers::{Answers, open_tab, titles, visit_movies};
+use common::answers::{Answers, open_tab, titles, visit_movies, visit_shows};
 use common::{run, save_session, start_with, wait_until};
 use oxyfin::Message;
 use slint::ComponentHandle;
@@ -17,8 +17,7 @@ fn a_failed_answer_keeps_the_last_one_and_shows_a_notice() {
     run(&flow, async move {
         let window = window.upgrade().ok_or("window dropped")?;
         visit_movies(&window).await?;
-        open_tab(&window, "Shows").await?;
-        wait_until("the shows", || titles(&window).is_empty()).await?;
+        visit_shows(&window).await?;
         answers.held().failing = true;
         open_tab(&window, "Movies").await?;
         wait_until("the notice", || {
