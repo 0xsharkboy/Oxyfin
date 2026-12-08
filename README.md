@@ -174,7 +174,7 @@ Power users can tune playback with an `mpv.conf` in the settings directory, read
 | Windows | `%APPDATA%\Oxyfin\oxyfin\config\mpv.conf` |
 | macOS | `~/Library/Application Support/org.Oxyfin.oxyfin/mpv.conf` |
 
-It uses the [mpv option syntax](https://mpv.io/manual/stable/#configuration-files), one `option=value` per line, and its options override Oxyfin's defaults, such as `hwdec`, `video-sync` or `tone-mapping`. The video output and `keep-open` stay as Oxyfin needs them. Without the file, Oxyfin reads no mpv configuration at all, not even the one of a standalone mpv. The log says when the file is used.
+It uses the [mpv option syntax](https://mpv.io/manual/stable/#configuration-files), one `option=value` per line, and its options override Oxyfin's defaults, such as `hwdec`, `video-sync` or `tone-mapping`. The video output and `keep-open` stay as Oxyfin needs them. Without the file, Oxyfin reads no mpv configuration at all, not even the one of a standalone mpv. The log says when the file is used. On Windows, Oxyfin sets `correct-downscaling=no`, because video decoded there is copied back to memory and the full downscaling pass then drops frames on integrated GPUs; `correct-downscaling=yes` restores it.
 
 ## Privacy and security
 

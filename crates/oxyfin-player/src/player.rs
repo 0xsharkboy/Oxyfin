@@ -96,6 +96,10 @@ impl Player {
             init.set_option("demuxer-max-back-bytes", DEMUXER_MAX_BACK_BYTES)?;
             // Otherwise rendering blocks the interface thread until each frame's display time.
             init.set_option("video-timing-offset", "0")?;
+            // Windows decodes with a copy back to RAM, which leaves an integrated GPU no room
+            // for the full downscaling kernel: 4K content then drops frames on a 1080p display.
+            #[cfg(target_os = "windows")]
+            init.set_option("correct-downscaling", "no")?;
             if let Some(volume) = options.volume {
                 init.set_option("volume", volume.clamp(0.0, 100.0))?;
             }
@@ -686,6 +690,19 @@ mod tests {
 
     fn number(player: &Player, name: &str) -> f64 {
         read(player, name).unwrap().parse().unwrap()
+    }
+
+    #[test]
+    fn downscaling_is_lighter_on_windows_only() {
+        let expected = if cfg!(target_os = "windows") {
+            "no"
+        } else {
+            "yes"
+        };
+        assert_eq!(
+            read(&headless(), "correct-downscaling").as_deref(),
+            Some(expected)
+        );
     }
 
     #[test]
