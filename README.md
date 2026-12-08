@@ -161,6 +161,19 @@ Oxyfin follows the XDG base directories on Linux:
 
 The Flatpak keeps them under `~/.var/app/io.github._0xsharkboy.Oxyfin/`. On Windows, settings and logs are under `%APPDATA%\Oxyfin\oxyfin\` and the cache under `%LOCALAPPDATA%\Oxyfin\oxyfin\`; on macOS, under `~/Library/Application Support/org.Oxyfin.oxyfin/` and `~/Library/Caches/org.Oxyfin.oxyfin/`. The access token goes to the Windows Credential Manager or the macOS Keychain. Settings › Diagnostics shows the cache size, clears it, opens the log folder and copies recent logs for a bug report.
 
+### mpv options
+
+Power users can tune playback with an `mpv.conf` in the settings directory, read each time playback starts:
+
+| System | File |
+|---|---|
+| Linux | `~/.config/oxyfin/mpv.conf` |
+| Flatpak | `~/.var/app/io.github._0xsharkboy.Oxyfin/config/oxyfin/mpv.conf` |
+| Windows | `%APPDATA%\Oxyfin\oxyfin\config\mpv.conf` |
+| macOS | `~/Library/Application Support/org.Oxyfin.oxyfin/mpv.conf` |
+
+It uses the [mpv option syntax](https://mpv.io/manual/stable/#configuration-files), one `option=value` per line, and its options override Oxyfin's defaults, such as `hwdec`, `video-sync` or `tone-mapping`. The video output and `keep-open` stay as Oxyfin needs them. Without the file, Oxyfin reads no mpv configuration at all, not even the one of a standalone mpv. The log says when the file is used.
+
 ## Privacy and security
 
 - **Credentials.** Oxyfin keeps the access token issued by the server, never your password. The token goes to the system keyring (Secret Service on Linux). Without a keyring, it falls back to `tokens.json` in the data directory, readable by your user only, and the settings say where it is stored.

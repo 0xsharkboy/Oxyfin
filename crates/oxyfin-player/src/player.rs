@@ -1,5 +1,6 @@
 //! The mpv-backed player.
 
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::thread::{self, JoinHandle};
@@ -24,13 +25,21 @@ pub enum VideoOutput {
     None,
 }
 
+/// Name of the user's mpv configuration file, looked up in [`PlayerOptions::config_dir`].
+pub const MPV_CONFIG_FILE: &str = "mpv.conf";
+
 /// Options used to create a [`Player`].
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct PlayerOptions {
     /// Where mpv sends decoded video.
     pub video_output: VideoOutput,
     /// Volume to start at, in percent; mpv starts at full volume without one.
     pub volume: Option<f64>,
+    /// Directory that may hold a [`MPV_CONFIG_FILE`]. When it does, mpv uses the directory
+    /// as its configuration directory, and the options of the file override the player's
+    /// defaults, except the outputs and `keep-open`, which the embedding relies on. Without
+    /// the file, mpv reads no configuration at all.
+    pub config_dir: Option<PathBuf>,
 }
 
 /// A libmpv player instance.
@@ -72,13 +81,14 @@ impl Player {
         options: PlayerOptions,
         on_event: impl Fn(PlayerEvent) + Send + 'static,
     ) -> Result<Self, PlayerError> {
+        let user_config = options
+            .config_dir
+            .as_deref()
+            .filter(|dir| dir.join(MPV_CONFIG_FILE).is_file())
+            .and_then(Path::to_str);
         let mpv = Mpv::with_initializer(|init| {
-            match options.video_output {
-                VideoOutput::Embedded => init.set_option("vo", "libmpv")?,
-                VideoOutput::None => {
-                    init.set_option("vo", "null")?;
-                    init.set_option("ao", "null")?;
-                }
+            for (name, value) in embedding_options(options.video_output) {
+                init.set_option(name, value)?;
             }
             init.set_option("hwdec", "auto-safe")?;
             // mpv keeps up to 150 MiB ahead and 50 MiB behind for network streams by default.
@@ -89,11 +99,20 @@ impl Player {
             if let Some(volume) = options.volume {
                 init.set_option("volume", volume.clamp(0.0, 100.0))?;
             }
-            init.set_option("keep-open", "yes")?;
-            init.set_option("keep-open-pause", "no")?;
+            if let Some(dir) = user_config {
+                // mpv reads the file during initialization, after these options, so it wins.
+                init.set_option("config-dir", dir)?;
+                init.set_option("config", "yes")?;
+            }
             Ok(())
         })
         .map_err(|e| PlayerError::Create(describe(&e)))?;
+        if user_config.is_some() {
+            for (name, value) in embedding_options(options.video_output) {
+                mpv.set_property(name, value)
+                    .map_err(|e| PlayerError::Create(describe(&e)))?;
+            }
+        }
         events::observe(&mpv).map_err(|e| PlayerError::Create(describe(&e)))?;
 
         let mpv = Arc::new(mpv);
@@ -535,6 +554,16 @@ impl Drop for Player {
     }
 }
 
+/// Options the embedding cannot work without, which a user `mpv.conf` must not change.
+fn embedding_options(video_output: VideoOutput) -> Vec<(&'static str, &'static str)> {
+    let mut options = match video_output {
+        VideoOutput::Embedded => vec![("vo", "libmpv")],
+        VideoOutput::None => vec![("vo", "null"), ("ao", "null")],
+    };
+    options.extend([("keep-open", "yes"), ("keep-open-pause", "no")]);
+    options
+}
+
 /// Dark translucent box behind subtitles, as `#AARRGGBB`.
 const BOX_COLOR: &str = "#AF000000";
 /// Fully transparent, as `#AARRGGBB`.
@@ -645,6 +674,50 @@ mod tests {
         assert_eq!(number(&headless(), "video-timing-offset"), 0.0);
     }
 
+    /// A player configured from a fresh directory named after `test`, holding `conf` as its
+    /// `mpv.conf` when given.
+    fn configured(test: &str, conf: Option<&str>) -> Player {
+        let dir = std::env::temp_dir().join(format!("oxyfin-{test}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        if let Some(conf) = conf {
+            std::fs::write(dir.join(MPV_CONFIG_FILE), conf).unwrap();
+        }
+        let options = PlayerOptions {
+            video_output: VideoOutput::None,
+            config_dir: Some(dir.clone()),
+            ..PlayerOptions::default()
+        };
+        let player = Player::new(options, |_| {}).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        player
+    }
+
+    #[test]
+    fn a_user_mpv_conf_overrides_the_defaults() {
+        let player = configured(
+            "mpv-conf",
+            Some(
+                "hwdec=no\nvideo-sync=display-resample\nvideo-timing-offset=0.05\nvo=gpu\nkeep-open=no\n",
+            ),
+        );
+        assert_eq!(read(&player, "config").unwrap(), "yes");
+        assert_eq!(read(&player, "hwdec").unwrap(), "no");
+        assert_eq!(read(&player, "video-sync").unwrap(), "display-resample");
+        assert_eq!(number(&player, "video-timing-offset"), 0.05);
+        assert_eq!(number(&player, "demuxer-max-bytes"), 64.0 * 1024.0 * 1024.0);
+        assert_eq!(read(&player, "vo").unwrap(), "null");
+        assert_eq!(read(&player, "keep-open").unwrap(), "yes");
+    }
+
+    #[test]
+    fn no_mpv_configuration_is_read_without_the_file() {
+        let player = configured("no-mpv-conf", None);
+        assert_eq!(read(&player, "config").unwrap(), "no");
+        assert_eq!(read(&player, "hwdec").unwrap(), "auto-safe");
+        assert_eq!(read(&player, "video-sync").unwrap(), "audio");
+    }
+
     #[test]
     fn the_mpv_version_names_the_library() {
         let version = mpv_version().unwrap();
@@ -657,6 +730,7 @@ mod tests {
         let options = PlayerOptions {
             video_output: VideoOutput::None,
             volume: Some(40.0),
+            ..PlayerOptions::default()
         };
         let player = Player::new(options, |_| {}).unwrap();
         assert_eq!(number(&player, "volume"), 40.0);

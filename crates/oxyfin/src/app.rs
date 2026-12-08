@@ -564,12 +564,17 @@ impl App {
     fn create_player(&self, id: GenerationId, item: ItemId, mode: PlayMode) {
         let from = self.state.borrow().screen();
         use oxyfin_core::player_events;
-        use oxyfin_player::{Player, PlayerOptions};
+        use oxyfin_player::{MPV_CONFIG_FILE, Player, PlayerOptions};
 
         self.creating_player.set(Some(id));
         let runtime = self.runtime.clone();
+        let user_config = self.paths.config_dir.join(MPV_CONFIG_FILE);
+        if user_config.is_file() {
+            log::info!("mpv options from {}", user_config.display());
+        }
         let options = PlayerOptions {
             volume: Some(self.manager.volume()),
+            config_dir: Some(self.paths.config_dir.clone()),
             ..PlayerOptions::default()
         };
         self.spawn(
