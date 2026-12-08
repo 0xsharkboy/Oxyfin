@@ -157,6 +157,23 @@ impl VideoRenderer {
             .map_err(|e| PlayerError::Render(describe(&e)))
     }
 
+    /// Describes the OpenGL implementation the video is drawn with, such as
+    /// `NVIDIA Corporation, NVIDIA GeForce RTX 3060/PCIe/SSE2, 4.6.0 NVIDIA 560.94`.
+    pub fn gl_description(&self) -> String {
+        let read = |name| {
+            // SAFETY: the OpenGL context `gl` was loaded from is current on
+            // this thread (type contract), and reading a string has no other
+            // requirement.
+            unsafe { self.gl.get_parameter_string(name) }
+        };
+        format!(
+            "{}, {}, {}",
+            read(glow::VENDOR),
+            read(glow::RENDERER),
+            read(glow::VERSION)
+        )
+    }
+
     /// Tells mpv that the frame was presented. Call it after the buffers are
     /// swapped.
     pub fn report_swap(&self) {

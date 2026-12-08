@@ -514,6 +514,8 @@ pub trait StatWords {
     fn frame_rate(&self) -> String;
     /// Label of the dropped frames.
     fn dropped_frames(&self) -> String;
+    /// Label of the refresh rate of the display.
+    fn display(&self) -> String;
     /// Label of the HDR format.
     fn hdr(&self) -> String;
     /// Label of the audio output.
@@ -546,9 +548,13 @@ pub trait StatWords {
 }
 
 /// The sections of the playback statistics panel, in the order of the
-/// reference design. Values the report lacks get no row, and a section with
-/// no row is left out.
-pub fn stat_sections(report: &StatsReport, words: &dyn StatWords) -> Vec<StatSection> {
+/// reference design, with the refresh rate of the display in hertz when known.
+/// Values the report lacks get no row, and a section with no row is left out.
+pub fn stat_sections(
+    report: &StatsReport,
+    display_hz: Option<f64>,
+    words: &dyn StatWords,
+) -> Vec<StatSection> {
     let stats = &report.player;
     let row = |label: String, value: String| StatRow {
         label: label.into(),
@@ -611,6 +617,7 @@ pub fn stat_sections(report: &StatsReport, words: &dyn StatWords) -> Vec<StatSec
         stats
             .fps
             .map(|fps| row(words.frame_rate(), format!("{} fps", trim_number(fps, 3)))),
+        display_hz.map(|hz| row(words.display(), format!("{} Hz", trim_number(hz, 3)))),
         dropped.map(|(decoder, output)| StatRow {
             warn: decoder > 0 || output > 0,
             ..row(

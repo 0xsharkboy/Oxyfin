@@ -406,6 +406,35 @@ impl Player {
         }
     }
 
+    /// A one-line summary of how video reaches the screen, for logs: the
+    /// decoder in use and the one asked for, the timing mode, the display rate
+    /// mpv knows of, and the frames dropped or shown late. The format is not
+    /// stable.
+    pub fn video_pipeline(&self) -> String {
+        let text = |name: &str| self.text(name).unwrap_or_else(|| "-".to_owned());
+        let rate = |name: &str| {
+            self.float(name)
+                .filter(|fps| *fps > 0.0 && fps.is_finite())
+                .map_or_else(|| "-".to_owned(), |fps| format!("{fps:.3}"))
+        };
+        let count = |name: &str| {
+            self.count(name)
+                .map_or_else(|| "-".to_owned(), |n| n.to_string())
+        };
+        format!(
+            "hwdec={} (asked {}) video-sync={} display-fps={} estimated-display-fps={} \
+             dropped={} decoder/{} output delayed={}",
+            text("hwdec-current"),
+            text("hwdec"),
+            text("video-sync"),
+            rate("display-fps"),
+            rate("estimated-display-fps"),
+            count("decoder-frame-drop-count"),
+            count("frame-drop-count"),
+            count("vo-delayed-frame-count"),
+        )
+    }
+
     fn hdr(&self) -> Option<HdrInfo> {
         let format = match self.text("video-params/gamma")?.as_str() {
             "pq" => HdrFormat::Hdr10,
@@ -812,6 +841,14 @@ mod tests {
             Some("bt.2390".to_owned()),
             "the default curve"
         );
+    }
+
+    #[test]
+    fn the_video_pipeline_names_the_decoder_and_the_timing() {
+        let line = headless().video_pipeline();
+        assert!(line.contains("(asked auto-safe)"), "{line}");
+        assert!(line.contains("video-sync=audio"), "{line}");
+        assert!(line.contains("display-fps=-"), "{line}");
     }
 
     #[test]
