@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: oxyfin VERSION\n"
-"POT-Creation-Date: 2026-12-06 11:33+0000\n"
+"POT-Creation-Date: 2026-12-08 13:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -67,98 +67,98 @@ msgctxt "ChapterMenu"
 msgid "CHAPTERS"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:312
-#: crates/oxyfin/ui/components/context_menu.slint:312
+#: crates/oxyfin/ui/components/context_menu.slint:329
+#: crates/oxyfin/ui/components/context_menu.slint:329
 msgctxt "ContextMenuOverlay"
 msgid "Play"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:315
+#: crates/oxyfin/ui/components/context_menu.slint:332
 msgctxt "ContextMenuOverlay"
 msgid "Resume from {}"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:318
+#: crates/oxyfin/ui/components/context_menu.slint:335
 msgctxt "ContextMenuOverlay"
 msgid "Play from the beginning"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:321
+#: crates/oxyfin/ui/components/context_menu.slint:338
 msgctxt "ContextMenuOverlay"
 msgid "Play {}"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:324
+#: crates/oxyfin/ui/components/context_menu.slint:341
 msgctxt "ContextMenuOverlay"
 msgid "Resume {}"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:327
+#: crates/oxyfin/ui/components/context_menu.slint:344
 msgctxt "ContextMenuOverlay"
 msgid "Play season"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:330
+#: crates/oxyfin/ui/components/context_menu.slint:347
 msgctxt "ContextMenuOverlay"
 msgid "Mark as watched"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:333
+#: crates/oxyfin/ui/components/context_menu.slint:350
 msgctxt "ContextMenuOverlay"
 msgid "Mark as unwatched"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:336
+#: crates/oxyfin/ui/components/context_menu.slint:353
 msgctxt "ContextMenuOverlay"
 msgid "Mark season as watched"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:339
+#: crates/oxyfin/ui/components/context_menu.slint:356
 msgctxt "ContextMenuOverlay"
 msgid "Mark season as unwatched"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:342
+#: crates/oxyfin/ui/components/context_menu.slint:359
 msgctxt "ContextMenuOverlay"
 msgid "Add to favorites"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:345
+#: crates/oxyfin/ui/components/context_menu.slint:362
 msgctxt "ContextMenuOverlay"
 msgid "Remove from favorites"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:348
+#: crates/oxyfin/ui/components/context_menu.slint:365
 msgctxt "ContextMenuOverlay"
 msgid "Go to series"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:351
+#: crates/oxyfin/ui/components/context_menu.slint:368
 msgctxt "ContextMenuOverlay"
 msgid "Go to season {}"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:354
+#: crates/oxyfin/ui/components/context_menu.slint:371
 msgctxt "ContextMenuOverlay"
 msgid "Details"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:356
+#: crates/oxyfin/ui/components/context_menu.slint:373
 msgctxt "ContextMenuOverlay"
 msgid "Remove from Continue Watching"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:390
+#: crates/oxyfin/ui/components/context_menu.slint:407
 msgctxt "ContextMenuOverlay"
 msgid "Some actions could not be loaded"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:390
+#: crates/oxyfin/ui/components/context_menu.slint:407
 msgctxt "ContextMenuOverlay"
 msgid "This item could not be loaded"
 msgstr ""
 
-#: crates/oxyfin/ui/components/context_menu.slint:390
+#: crates/oxyfin/ui/components/context_menu.slint:407
 msgctxt "ContextMenuOverlay"
 msgid "The server is slow to answer"
 msgstr ""
@@ -735,216 +735,221 @@ msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:40
 msgctxt "StatsTitles"
-msgid "HDR"
+msgid "Display"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:43
 msgctxt "StatsTitles"
-msgid "Output"
+msgid "HDR"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:46
 msgctxt "StatsTitles"
-msgid "Buffer"
+msgid "Output"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:49
 msgctxt "StatsTitles"
-msgid "Speed"
+msgid "Buffer"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:52
 msgctxt "StatsTitles"
-msgid "Direct play"
+msgid "Speed"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:55
 msgctxt "StatsTitles"
-msgid "Direct stream"
+msgid "Direct play"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:58
 msgctxt "StatsTitles"
-msgid "Transcode"
+msgid "Direct stream"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:61
 msgctxt "StatsTitles"
-msgid "software"
+msgid "Transcode"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:64
 msgctxt "StatsTitles"
-msgid "hardware: {}"
+msgid "software"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:67
 msgctxt "StatsTitles"
-msgid "{} decoder · {} output"
+msgid "hardware: {}"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:70
 msgctxt "StatsTitles"
-msgid "{} s ahead"
+msgid "{} decoder · {} output"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:73
 msgctxt "StatsTitles"
-msgid "{}, tone mapped"
+msgid "{} s ahead"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:76
 msgctxt "StatsTitles"
-msgid "{}, tone mapped ({})"
+msgid "{}, tone mapped"
 msgstr ""
 
-#: crates/oxyfin/ui/components/stats_panel.slint:82
+#: crates/oxyfin/ui/components/stats_panel.slint:79
 msgctxt "StatsTitles"
-msgid "container not supported"
+msgid "{}, tone mapped ({})"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:85
 msgctxt "StatsTitles"
-msgid "video codec not supported"
+msgid "container not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:88
 msgctxt "StatsTitles"
-msgid "audio codec not supported"
+msgid "video codec not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:91
 msgctxt "StatsTitles"
-msgid "subtitle format not supported"
+msgid "audio codec not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:94
 msgctxt "StatsTitles"
-msgid "external audio"
+msgid "subtitle format not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:97
 msgctxt "StatsTitles"
-msgid "secondary audio not supported"
+msgid "external audio"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:100
 msgctxt "StatsTitles"
-msgid "too many streams"
+msgid "secondary audio not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:103
 msgctxt "StatsTitles"
-msgid "video profile not supported"
+msgid "too many streams"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:106
 msgctxt "StatsTitles"
-msgid "HDR type not supported"
+msgid "video profile not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:109
 msgctxt "StatsTitles"
-msgid "video codec tag not supported"
+msgid "HDR type not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:112
 msgctxt "StatsTitles"
-msgid "video level not supported"
+msgid "video codec tag not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:115
 msgctxt "StatsTitles"
-msgid "resolution not supported"
+msgid "video level not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:118
 msgctxt "StatsTitles"
-msgid "video bit depth not supported"
+msgid "resolution not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:121
 msgctxt "StatsTitles"
-msgid "frame rate not supported"
+msgid "video bit depth not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:124
 msgctxt "StatsTitles"
-msgid "video rotation not supported"
+msgid "frame rate not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:127
 msgctxt "StatsTitles"
-msgid "reference frames not supported"
+msgid "video rotation not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:130
 msgctxt "StatsTitles"
-msgid "anamorphic video not supported"
+msgid "reference frames not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:133
 msgctxt "StatsTitles"
-msgid "interlaced video not supported"
+msgid "anamorphic video not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:136
 msgctxt "StatsTitles"
-msgid "audio channels not supported"
+msgid "interlaced video not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:139
 msgctxt "StatsTitles"
-msgid "audio profile not supported"
+msgid "audio channels not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:142
 msgctxt "StatsTitles"
-msgid "audio sample rate not supported"
+msgid "audio profile not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:145
 msgctxt "StatsTitles"
-msgid "audio bit depth not supported"
+msgid "audio sample rate not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:148
 msgctxt "StatsTitles"
-msgid "bitrate over the limit"
+msgid "audio bit depth not supported"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:151
 msgctxt "StatsTitles"
-msgid "video bitrate over the limit"
+msgid "bitrate over the limit"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:154
 msgctxt "StatsTitles"
-msgid "audio bitrate over the limit"
+msgid "video bitrate over the limit"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:157
 msgctxt "StatsTitles"
-msgid "unknown video stream"
+msgid "audio bitrate over the limit"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:160
 msgctxt "StatsTitles"
-msgid "unknown audio stream"
+msgid "unknown video stream"
 msgstr ""
 
 #: crates/oxyfin/ui/components/stats_panel.slint:163
 msgctxt "StatsTitles"
+msgid "unknown audio stream"
+msgstr ""
+
+#: crates/oxyfin/ui/components/stats_panel.slint:166
+msgctxt "StatsTitles"
 msgid "direct play failed"
 msgstr ""
 
-#: crates/oxyfin/ui/components/stats_panel.slint:176
-#: crates/oxyfin/ui/components/stats_panel.slint:176
+#: crates/oxyfin/ui/components/stats_panel.slint:179
+#: crates/oxyfin/ui/components/stats_panel.slint:179
 msgctxt "StatsPanel"
 msgid "Playback statistics"
 msgstr ""
 
-#: crates/oxyfin/ui/components/stats_panel.slint:217
+#: crates/oxyfin/ui/components/stats_panel.slint:220
 msgctxt "StatsPanel"
 msgid "I to close"
 msgstr ""

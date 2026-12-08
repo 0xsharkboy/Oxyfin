@@ -345,7 +345,9 @@ pub fn apply(window: &AppWindow, event: PlaybackEvent) -> Option<Message> {
         PlaybackEvent::Chapters(chapters) => show_chapters(window, &chapters),
         PlaybackEvent::Stats(report) => {
             let words = Words(window.global::<StatsTitles>());
-            window.set_player_stats(ModelRc::new(VecModel::from(stat_sections(&report, &words))));
+            let display_hz = display_refresh(window.window());
+            let sections = stat_sections(&report, display_hz, &words);
+            window.set_player_stats(ModelRc::new(VecModel::from(sections)));
         }
         PlaybackEvent::SubtitlesReloaded { added } => {
             crate::screens::subtitle_search::reloaded(window, added);
@@ -370,6 +372,17 @@ pub fn apply(window: &AppWindow, event: PlaybackEvent) -> Option<Message> {
         }
     }
     None
+}
+
+/// The refresh rate of the monitor showing `window`, in hertz; `None` when
+/// the system does not tell or the window is not a winit one.
+pub fn display_refresh(window: &slint::Window) -> Option<f64> {
+    use slint::winit_030::WinitWindowAccessor;
+
+    window
+        .with_winit_window(|window| window.current_monitor()?.refresh_rate_millihertz())
+        .flatten()
+        .map(|millihertz| f64::from(millihertz) / 1000.0)
 }
 
 /// The statistics words translated by the window.
@@ -408,6 +421,9 @@ impl StatWords for Words<'_> {
     }
     fn dropped_frames(&self) -> String {
         self.0.invoke_dropped_frames().into()
+    }
+    fn display(&self) -> String {
+        self.0.invoke_display().into()
     }
     fn hdr(&self) -> String {
         self.0.invoke_hdr().into()
