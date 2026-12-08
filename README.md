@@ -103,6 +103,8 @@ There is no release for these systems yet. Each CI run builds packages: open a r
 - `oxyfin-VERSION-windows-x86_64.zip`: extract the folder and run `oxyfin.exe`, keeping `libmpv-2.dll` next to it. The build is not signed: if SmartScreen warns, choose "More info", then "Run anyway".
 - `oxyfin-VERSION-macos-arm64.dmg` (Apple Silicon) or `oxyfin-VERSION-macos-x86_64.dmg` (Intel): open it and drag Oxyfin to Applications. The app is signed ad hoc but not notarized, so the first time, right-click (or Control-click) Oxyfin in Applications and choose Open, then Open again in the dialog. On recent macOS versions, if no Open button shows, go to System Settings › Privacy & Security and choose "Open Anyway". The oldest macOS it runs on is the one of the CI runner its libraries come from (`LSMinimumSystemVersion` in the app's `Info.plist`).
 
+Because the packages are unsigned, the browser or SmartScreen may flag the download as dangerous and hold it, incomplete, until you choose to keep it. Keep it, then compare the SHA-256 of the downloaded file with the digest the run shows next to the artifact.
+
 ### From source
 
 You need:
