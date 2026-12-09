@@ -147,6 +147,16 @@ jobs:
         with:
           path: ${{ runner.temp }}/libmpv
           key: macos-libmpv-${{ matrix.arch }}-${{ hashFiles('packaging/macos/build-libmpv.sh') }}${{ steps.libmpv.outcome != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+      - name: Play HTTPS streams with this libmpv
+        run: |
+          check=$RUNNER_TEMP/check
+          mkdir -p "$check/MacOS" "$check/Frameworks"
+          cp "$RUNNER_TEMP/libmpv/lib/libmpv.2.dylib" "$check/Frameworks/"
+          clang -Wall -Werror -I"$RUNNER_TEMP/libmpv/include" packaging/macos/check-libmpv.c \
+            -L"$RUNNER_TEMP/libmpv/lib" -lmpv -o "$check/MacOS/check-libmpv"
+          for codec in h264 h265; do
+            "$check/MacOS/check-libmpv" "https://test-videos.co.uk/vids/bigbuckbunny/mp4/$codec/360/Big_Buck_Bunny_360_10s_1MB.mp4"
+          done
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
