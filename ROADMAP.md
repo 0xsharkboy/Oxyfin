@@ -47,7 +47,8 @@ This file is the single source of truth for planned work. An item is checked onl
 
 - [ ] Multiple servers and users
 - [ ] Remote control from Jellyfin apps
-- [ ] Windows and macOS packages
+- [x] Windows and macOS packages: a zip and per-architecture disk images built by CI, unsigned
+- [ ] Universal macOS disk image and support below macOS 15 (build libmpv and FFmpeg ourselves instead of using Homebrew)
 - [ ] Media keys on Windows (SMTC) and macOS (MPNowPlayingInfoCenter)
 - [ ] Direct VAAPI on X11 (force EGL in the Slint winit backend)
 
@@ -62,3 +63,4 @@ This file is the single source of truth for planned work. An item is checked onl
 
 - External image subtitles (`.sup`, `.idx`/`.sub` files beside the video) do not show; image subtitles inside the video file show when the file plays as is, not in a conversion.
 - A video stream mpv cannot decode while its audio plays is not detected: the sound plays over a black picture and no conversion is offered. Choosing a quality below the bitrate of the file makes the server convert it.
+- The macOS disk images need macOS 15 or later, because the bundled Homebrew libraries are built for it. The packages are not signed or notarized, so the browser, SmartScreen or Gatekeeper may warn on first download or launch.
