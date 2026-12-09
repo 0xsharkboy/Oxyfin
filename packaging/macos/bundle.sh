@@ -114,5 +114,14 @@ cp -R "$app" "$stage/"
 ln -s /Applications "$stage/Applications"
 dmg=$out_dir/oxyfin-$version-macos-$arch.dmg
 rm -f "$dmg"
-hdiutil create -volname Oxyfin -srcfolder "$stage" -ov -format UDZO "$dmg"
+# hdiutil sometimes fails with "Resource busy" on hosted runners; a retry clears it.
+for attempt in 1 2 3; do
+  if hdiutil create -volname Oxyfin -srcfolder "$stage" -ov -format UDZO "$dmg"; then
+    break
+  fi
+  if [ "$attempt" = 3 ]; then
+    exit 1
+  fi
+  sleep $((attempt * 10))
+done
 echo "$dmg"
