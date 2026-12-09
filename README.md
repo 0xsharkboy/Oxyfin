@@ -54,7 +54,7 @@ The artwork in these screenshots belongs to its respective owners and was fetche
 - Playback statistics (`I`), playback speed, time remaining.
 
 **Desktop integration**
-- Media keys and desktop media controls through MPRIS (Linux).
+- Media keys and system media controls: MPRIS on Linux, the media flyout on Windows, Now Playing and the Control Center on macOS (Windows and macOS untested on real machines).
 - Keeps the screen awake during playback (Linux).
 - Fullscreen launch option (`--fullscreen`), keyboard navigation and a shortcuts overlay (`?`).
 - Authorize another device by typing its Quick Connect code.
@@ -129,7 +129,7 @@ The desktop entry, icon and AppStream metainfo are in [`data/`](data/). The Nix 
 |---|---|
 | **Jellyfin server** | 10.10 or later. Tested against 10.10, 10.11 and 12.4. Older servers are refused when connecting. |
 | **Linux** | Supported. Wayland, including HiDPI; X11 works, in copy mode (no direct VAAPI yet). |
-| **Windows, macOS** | Experimental. CI builds, tests and packages the app with libmpv on Windows 10 or later (x86_64) and macOS (Apple Silicon and Intel), but it is not tested on real machines yet. MPRIS and the screen inhibition are Linux only. |
+| **Windows, macOS** | Experimental. CI builds, tests and packages the app with libmpv on Windows 10 or later (x86_64) and macOS (Apple Silicon and Intel), but it is not tested on real machines yet. The screen inhibition is Linux only. |
 
 ## Usage
 
