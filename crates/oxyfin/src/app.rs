@@ -53,9 +53,18 @@ const CHAPTER_THUMB_WIDTH: f32 = 64.0;
 #[cfg(feature = "mpv")]
 const CHAPTER_THUMB_HEIGHT: f32 = 36.0;
 
-/// Height of the artwork shown to the desktop over MPRIS, in pixels.
-#[cfg(all(target_os = "linux", feature = "mpv"))]
-const MPRIS_ART_HEIGHT: u32 = 512;
+/// Height of the artwork shown to the system media controls, in pixels.
+#[cfg(all(
+    feature = "mpv",
+    any(target_os = "linux", target_os = "windows", target_os = "macos")
+))]
+const MEDIA_ART_HEIGHT: u32 = 512;
+/// How many times the media controls wait for the native window before giving up.
+#[cfg(all(feature = "mpv", any(target_os = "windows", target_os = "macos")))]
+const MEDIA_START_ATTEMPTS: u32 = 50;
+/// How long the media controls wait between two looks at the native window.
+#[cfg(all(feature = "mpv", any(target_os = "windows", target_os = "macos")))]
+const MEDIA_START_RETRY: Duration = Duration::from_millis(100);
 
 /// Opens a folder in the file manager.
 type FolderOpener = dyn Fn(&std::path::Path);
@@ -111,7 +120,10 @@ pub struct App {
     video: crate::video::VideoSource,
     #[cfg(feature = "mpv")]
     creating_player: Cell<Option<GenerationId>>,
-    #[cfg(all(target_os = "linux", feature = "mpv"))]
+    #[cfg(all(
+        feature = "mpv",
+        any(target_os = "linux", target_os = "windows", target_os = "macos")
+    ))]
     media: RefCell<Option<Box<dyn crate::media::MediaSession>>>,
     #[cfg(all(target_os = "linux", feature = "mpv"))]
     inhibitor: RefCell<Option<crate::inhibit::Inhibitor>>,
@@ -177,7 +189,10 @@ impl App {
             video: Default::default(),
             #[cfg(feature = "mpv")]
             creating_player: Cell::new(None),
-            #[cfg(all(target_os = "linux", feature = "mpv"))]
+            #[cfg(all(
+                feature = "mpv",
+                any(target_os = "linux", target_os = "windows", target_os = "macos")
+            ))]
             media: RefCell::new(None),
             #[cfg(all(target_os = "linux", feature = "mpv"))]
             inhibitor: RefCell::new(None),
@@ -406,7 +421,41 @@ impl App {
         self.serve_media(Box::new(mpris), requests);
     }
 
-    #[cfg(all(target_os = "linux", feature = "mpv"))]
+    /// Shows the playback to the system media controls and performs the calls
+    /// they make, until the app is gone. Waits for the native window of the
+    /// shown window, which winit creates once its event loop runs.
+    #[cfg(all(any(target_os = "windows", target_os = "macos"), feature = "mpv"))]
+    pub fn start_media_session(self: &Rc<Self>) {
+        self.start_system_media(MEDIA_START_ATTEMPTS);
+    }
+
+    #[cfg(all(any(target_os = "windows", target_os = "macos"), feature = "mpv"))]
+    fn start_system_media(self: &Rc<Self>, attempts: u32) {
+        let Some(window) = self.window() else { return };
+        if attempts > 1 && !crate::system_media::window_ready(&window) {
+            let this = Rc::downgrade(self);
+            Timer::single_shot(MEDIA_START_RETRY, move || {
+                if let Some(app) = this.upgrade() {
+                    app.start_system_media(attempts - 1);
+                }
+            });
+            return;
+        }
+        match crate::system_media::SystemMedia::start(&window) {
+            Ok((media, requests)) => {
+                log::info!("system media controls started");
+                self.serve_media(Box::new(media), requests);
+            }
+            Err(error) => {
+                log::warn!("media keys and system media controls are unavailable: {error}")
+            }
+        }
+    }
+
+    #[cfg(all(
+        feature = "mpv",
+        any(target_os = "linux", target_os = "windows", target_os = "macos")
+    ))]
     fn serve_media(
         &self,
         session: Box<dyn crate::media::MediaSession>,
@@ -483,7 +532,10 @@ impl App {
         }
     }
 
-    #[cfg(all(target_os = "linux", feature = "mpv"))]
+    #[cfg(all(
+        feature = "mpv",
+        any(target_os = "linux", target_os = "windows", target_os = "macos")
+    ))]
     fn media_update(&self, update: crate::media::Update) {
         if let Some(media) = &*self.media.borrow() {
             media.update(update);
@@ -745,7 +797,7 @@ impl App {
         {
             self.load_next_up_image(&window, episode);
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
         self.show_media(&event);
         #[cfg(target_os = "linux")]
         if crate::inhibit::concerns(&event) {
@@ -820,7 +872,10 @@ impl App {
     }
 
     /// Forwards a playback event to the system media controls, with the artwork of a new item.
-    #[cfg(all(target_os = "linux", feature = "mpv"))]
+    #[cfg(all(
+        feature = "mpv",
+        any(target_os = "linux", target_os = "windows", target_os = "macos")
+    ))]
     fn show_media(&self, event: &oxyfin_core::PlaybackEvent) {
         use crate::media::Update;
 
@@ -834,12 +889,55 @@ impl App {
                     let mut request =
                         oxyfin_api::ImageRequest::new(art.item_id.clone(), art.image_type.clone());
                     request.tag = Some(art.tag.clone());
-                    request.max_height = Some(MPRIS_ART_HEIGHT);
+                    request.max_height = Some(MEDIA_ART_HEIGHT);
                     generation.session.image_url(&request).to_string()
                 });
             drop(generation);
             self.media_update(Update::Artwork(art));
         }
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        if let oxyfin_core::PlaybackEvent::Loading { item, title } = event
+            && let Some(art) = &title.artwork
+        {
+            self.load_media_thumbnail(item, art);
+        }
+    }
+
+    /// Loads the artwork of `item` for the system media controls, as PNG.
+    #[cfg(all(feature = "mpv", any(target_os = "windows", target_os = "macos")))]
+    fn load_media_thumbnail(&self, item: &ItemId, art: &oxyfin_core::ImageRef) {
+        let Some(images) = self
+            .generation
+            .borrow()
+            .as_ref()
+            .map(|generation| Arc::clone(&generation.images))
+        else {
+            return;
+        };
+        let size = oxyfin_core::ImageSize {
+            max_width: MEDIA_ART_HEIGHT,
+            max_height: MEDIA_ART_HEIGHT,
+        };
+        let priority = self.image_priority();
+        let art = art.clone();
+        let item = item.to_string();
+        self.spawn(
+            async move {
+                let bytes = images.get(&art, size, priority).await.ok()?;
+                tokio::task::spawn_blocking(move || crate::media::png_artwork(&bytes))
+                    .await
+                    .ok()
+                    .flatten()
+            },
+            move |app, image| {
+                if let Some(image) = image {
+                    app.media_update(crate::media::Update::Thumbnail {
+                        item,
+                        image: image.into(),
+                    });
+                }
+            },
+        );
     }
 
     /// Loads the thumbnail of the next episode toast, once per episode.
@@ -1869,7 +1967,10 @@ impl App {
                     } else if screen != Screen::Player && previous == Screen::Player {
                         player::leave(&window);
                     }
-                    #[cfg(all(target_os = "linux", feature = "mpv"))]
+                    #[cfg(all(
+                        feature = "mpv",
+                        any(target_os = "linux", target_os = "windows", target_os = "macos")
+                    ))]
                     self.media_update(crate::media::Update::Active(screen == Screen::Player));
                     #[cfg(all(target_os = "linux", feature = "mpv"))]
                     self.inhibit_update(crate::inhibit::Update::Active(screen == Screen::Player));
