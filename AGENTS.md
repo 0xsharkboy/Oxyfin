@@ -9,7 +9,7 @@ Oxyfin is a native Jellyfin desktop client written in Rust, with a Slint UI and 
 | Path | Role |
 |---|---|
 | `crates/oxyfin-api` | Typed Jellyfin HTTP client. No UI code. |
-| `crates/oxyfin-player` | Safe libmpv wrapper and OpenGL video rendering. The only crate allowed to use `unsafe`. |
+| `crates/oxyfin-player` | Safe libmpv wrapper, OpenGL video rendering and the Windows and macOS media controls. The only crate allowed to use `unsafe`. |
 | `crates/oxyfin-core` | Application logic: session, use cases, progress sync, caching. |
 | `crates/oxyfin` | Binary: Slint UI wired to `oxyfin-core`. |
 | `spikes/` | Throwaway prototypes, outside the workspace. Reference only. Exempt from the `unsafe`, `println!` and test rules. |
