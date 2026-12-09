@@ -77,12 +77,11 @@ build_ffmpeg() {
             --enable-pthreads --enable-zlib --enable-bzlib --enable-iconv \
             --enable-securetransport --enable-videotoolbox --enable-audiotoolbox \
             --enable-libdav1d
-        have config.h \
-            '#define CONFIG_SECURETRANSPORT 1' '#define CONFIG_TLS_PROTOCOL 1' \
-            '#define CONFIG_HTTPS_PROTOCOL 1' '#define CONFIG_HLS_DEMUXER 1' \
-            '#define CONFIG_VIDEOTOOLBOX 1' '#define CONFIG_AUDIOTOOLBOX 1' \
-            '#define CONFIG_H264_VIDEOTOOLBOX_HWACCEL 1' '#define CONFIG_HEVC_VIDEOTOOLBOX_HWACCEL 1' \
-            '#define CONFIG_LIBDAV1D_DECODER 1' '#define CONFIG_ZLIB 1'
+        have config.h '#define CONFIG_SECURETRANSPORT 1' '#define CONFIG_VIDEOTOOLBOX 1' \
+            '#define CONFIG_AUDIOTOOLBOX 1' '#define CONFIG_LIBDAV1D 1' '#define CONFIG_ZLIB 1'
+        have config_components.h '#define CONFIG_TLS_PROTOCOL 1' '#define CONFIG_HTTPS_PROTOCOL 1' \
+            '#define CONFIG_HLS_DEMUXER 1' '#define CONFIG_H264_VIDEOTOOLBOX_HWACCEL 1' \
+            '#define CONFIG_HEVC_VIDEOTOOLBOX_HWACCEL 1' '#define CONFIG_LIBDAV1D_DECODER 1'
         make -j"$jobs"
         make install
     )
