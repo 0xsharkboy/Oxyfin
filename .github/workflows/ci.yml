@@ -186,6 +186,7 @@ jobs:
           if (Test-Path $log) { Get-Content $log }
           if ($process.HasExited) { throw "oxyfin exited with $($process.ExitCode)" }
           Stop-Process -Id $process.Id
+          if (-not (Select-String -Path $log -Pattern 'system media controls started' -Quiet)) { throw 'the system media controls did not start' }
       - if: runner.os == 'macOS'
         name: Run --version
         run: |
@@ -222,6 +223,10 @@ jobs:
             exit 1
           fi
           kill "$pid"
+          if ! grep -q 'system media controls started' "$log"; then
+            echo "error: the system media controls did not start" >&2
+            exit 1
+          fi
 
   hygiene:
     name: Repository hygiene
