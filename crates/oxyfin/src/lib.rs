@@ -17,6 +17,7 @@ pub mod inhibit;
 pub mod launch;
 pub mod locale;
 pub mod logs;
+pub mod media;
 mod menu;
 #[cfg(target_os = "linux")]
 pub mod mpris;

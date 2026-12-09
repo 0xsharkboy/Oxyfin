@@ -112,7 +112,7 @@ fn run(paths: Paths) -> Result<(), Box<dyn std::error::Error>> {
     }
     #[cfg(all(target_os = "linux", feature = "mpv"))]
     {
-        app.start_mpris();
+        app.start_media_session();
         app.start_inhibitor();
     }
     app.start_discord();

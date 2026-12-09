@@ -112,7 +112,7 @@ pub struct App {
     #[cfg(feature = "mpv")]
     creating_player: Cell<Option<GenerationId>>,
     #[cfg(all(target_os = "linux", feature = "mpv"))]
-    mpris: RefCell<Option<crate::mpris::Mpris>>,
+    media: RefCell<Option<Box<dyn crate::media::MediaSession>>>,
     #[cfg(all(target_os = "linux", feature = "mpv"))]
     inhibitor: RefCell<Option<crate::inhibit::Inhibitor>>,
     discord: RefCell<Option<crate::discord::Discord>>,
@@ -178,7 +178,7 @@ impl App {
             #[cfg(feature = "mpv")]
             creating_player: Cell::new(None),
             #[cfg(all(target_os = "linux", feature = "mpv"))]
-            mpris: RefCell::new(None),
+            media: RefCell::new(None),
             #[cfg(all(target_os = "linux", feature = "mpv"))]
             inhibitor: RefCell::new(None),
             discord: RefCell::new(None),
@@ -396,17 +396,28 @@ impl App {
         }
     }
 
-    /// Shows the playback to the desktop over MPRIS and performs the calls
-    /// it receives, until the app is gone.
+    /// Shows the playback to the system media controls and performs the calls
+    /// they make, until the app is gone.
     #[cfg(all(target_os = "linux", feature = "mpv"))]
-    pub fn start_mpris(&self) {
-        use crate::mpris::{Bus, Mpris, Update, perform};
+    pub fn start_media_session(&self) {
+        use crate::mpris::{Bus, Mpris};
 
-        let (mpris, mut requests) = Mpris::start(&self.runtime, Bus::Session);
-        mpris.update(Update::Active(
+        let (mpris, requests) = Mpris::start(&self.runtime, Bus::Session);
+        self.serve_media(Box::new(mpris), requests);
+    }
+
+    #[cfg(all(target_os = "linux", feature = "mpv"))]
+    fn serve_media(
+        &self,
+        session: Box<dyn crate::media::MediaSession>,
+        mut requests: tokio::sync::mpsc::UnboundedReceiver<crate::media::Request>,
+    ) {
+        use crate::media::{Update, perform};
+
+        session.update(Update::Active(
             self.state.borrow().screen() == Screen::Player,
         ));
-        *self.mpris.borrow_mut() = Some(mpris);
+        *self.media.borrow_mut() = Some(session);
         let this = self.this.clone();
         let result = slint::spawn_local(async move {
             while let Some(request) = requests.recv().await {
@@ -417,7 +428,7 @@ impl App {
             }
         });
         if let Err(error) = result {
-            log::warn!("cannot receive the MPRIS calls: {error}");
+            log::warn!("cannot receive the media control calls: {error}");
         }
     }
 
@@ -473,9 +484,9 @@ impl App {
     }
 
     #[cfg(all(target_os = "linux", feature = "mpv"))]
-    fn mpris_update(&self, update: crate::mpris::Update) {
-        if let Some(mpris) = &*self.mpris.borrow() {
-            mpris.update(update);
+    fn media_update(&self, update: crate::media::Update) {
+        if let Some(media) = &*self.media.borrow() {
+            media.update(update);
         }
     }
 
@@ -735,7 +746,7 @@ impl App {
             self.load_next_up_image(&window, episode);
         }
         #[cfg(target_os = "linux")]
-        self.show_mpris(&event);
+        self.show_media(&event);
         #[cfg(target_os = "linux")]
         if crate::inhibit::concerns(&event) {
             self.inhibit_update(crate::inhibit::Update::Event(event.clone()));
@@ -808,12 +819,12 @@ impl App {
         self.dispatch(Msg::ItemChanged(top.clone()));
     }
 
-    /// Forwards a playback event to MPRIS, with the artwork of a new item.
+    /// Forwards a playback event to the system media controls, with the artwork of a new item.
     #[cfg(all(target_os = "linux", feature = "mpv"))]
-    fn show_mpris(&self, event: &oxyfin_core::PlaybackEvent) {
-        use crate::mpris::Update;
+    fn show_media(&self, event: &oxyfin_core::PlaybackEvent) {
+        use crate::media::Update;
 
-        self.mpris_update(Update::Event(event.clone()));
+        self.media_update(Update::Event(event.clone()));
         if let oxyfin_core::PlaybackEvent::Loading { title, .. } = event {
             let generation = self.generation.borrow();
             let art = generation
@@ -827,7 +838,7 @@ impl App {
                     generation.session.image_url(&request).to_string()
                 });
             drop(generation);
-            self.mpris_update(Update::Artwork(art));
+            self.media_update(Update::Artwork(art));
         }
     }
 
@@ -1859,7 +1870,7 @@ impl App {
                         player::leave(&window);
                     }
                     #[cfg(all(target_os = "linux", feature = "mpv"))]
-                    self.mpris_update(crate::mpris::Update::Active(screen == Screen::Player));
+                    self.media_update(crate::media::Update::Active(screen == Screen::Player));
                     #[cfg(all(target_os = "linux", feature = "mpv"))]
                     self.inhibit_update(crate::inhibit::Update::Active(screen == Screen::Player));
                     self.discord_update(crate::discord::Update::Active(screen == Screen::Player));
