@@ -111,10 +111,7 @@ fn run(paths: Paths) -> Result<(), Box<dyn std::error::Error>> {
         )?;
     }
     #[cfg(all(target_os = "linux", feature = "mpv"))]
-    {
-        app.start_media_session();
-        app.start_inhibitor();
-    }
+    app.start_inhibitor();
     app.start_discord();
     let fullscreen =
         launch::fullscreen_requested(std::env::args_os().skip(1)) || app.start_fullscreen();
@@ -125,6 +122,11 @@ fn run(paths: Paths) -> Result<(), Box<dyn std::error::Error>> {
         log::warn!("the window shows before the fallback fonts are all looked at");
     }
     window.show()?;
+    #[cfg(all(
+        feature = "mpv",
+        any(target_os = "linux", target_os = "windows", target_os = "macos")
+    ))]
+    app.start_media_session();
     if fullscreen {
         // Asked again once the event loop runs: the first configure of a Wayland window can undo it.
         let weak = window.as_weak();

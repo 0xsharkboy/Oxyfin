@@ -26,6 +26,8 @@ pub mod present;
 mod rows;
 pub mod screens;
 pub mod state;
+#[cfg(all(feature = "mpv", any(target_os = "windows", target_os = "macos")))]
+pub mod system_media;
 #[cfg(feature = "mpv")]
 pub mod video;
 
