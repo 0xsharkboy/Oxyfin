@@ -1,11 +1,10 @@
-//! MPRIS calls drive the player through the commands of its controls.
-#![cfg(target_os = "linux")]
+//! Calls from the system media controls drive the player through the commands of its controls.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use oxyfin::mpris::{Request, perform};
+use oxyfin::media::{Request, perform};
 use oxyfin::screens::player;
 use oxyfin::{AppWindow, Screen};
 use oxyfin_core::PlaybackCommand;
@@ -13,7 +12,7 @@ use oxyfin_player::SeekTarget;
 use slint::ComponentHandle;
 
 #[test]
-fn mpris_calls_send_the_player_commands() {
+fn media_control_calls_send_the_player_commands() {
     i_slint_backend_testing::init_no_event_loop();
     let window = AppWindow::new().unwrap();
     window.show().unwrap();
