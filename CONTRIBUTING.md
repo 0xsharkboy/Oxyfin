@@ -45,7 +45,7 @@ cargo run -p oxyfin
 
 The script downloads a pinned build, checks its SHA-256 and makes the `mpv.lib` import library the MSVC linker needs. `cargo build --no-default-features` builds the app without libmpv on any system, with playback disabled.
 
-The packages CI attaches to each run are made by `packaging/windows/package.ps1` (a zip of `oxyfin.exe`, `libmpv-2.dll` and a README, built with `RUSTFLAGS="-C target-feature=+crt-static"`) and `packaging/macos/bundle.sh` (`Oxyfin.app` in a `.dmg`, with libmpv and its Homebrew libraries inside; it also needs `brew install dylibbundler librsvg`). See the `package` job of `.github/workflows/ci.yml` for how they are called.
+The packages CI attaches to each run are made by `packaging/windows/package.ps1` (a zip of `oxyfin.exe`, `libmpv-2.dll` and a README, built with `RUSTFLAGS="-C target-feature=+crt-static"`) and `packaging/macos/bundle.sh` (`Oxyfin.app` in a universal `.dmg` for macOS 11 or later). The macOS package does not use Homebrew's mpv: `packaging/macos/build-libmpv.sh` builds a single `libmpv.2.dylib` per architecture from pinned sources (FFmpeg, libplacebo, libass and their dependencies linked in statically, checked by SHA-256), with `MACOSX_DEPLOYMENT_TARGET=11.0` and `brew install meson ninja nasm pkgconf`; CI caches it, builds `oxyfin` against it on an Apple Silicon and an Intel runner, merges both with `lipo` and bundles them (`brew install librsvg`). See the `package`, `macos-build` and `macos-package` jobs of `.github/workflows/ci.yml` for how they are called.
 
 Then activate the git hooks once:
 
