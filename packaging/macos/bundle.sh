@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# Usage: packaging/macos/bundle.sh BINARY VERSION OUT_DIR
+# Usage: packaging/macos/bundle.sh BINARY LIBMPV VERSION OUT_DIR
 #
-# Builds Oxyfin.app around the release BINARY, with libmpv and every Homebrew library it
-# loads copied into Contents/Frameworks, signs it ad hoc and packs it into
-# OUT_DIR/oxyfin-VERSION-macos-ARCH.dmg. Needs Homebrew with mpv, dylibbundler and librsvg.
+# Builds Oxyfin.app around the universal release BINARY and the universal LIBMPV from
+# build-libmpv.sh, checks that every Mach-O file holds both architectures and loads nothing
+# from outside the bundle or the system, signs it ad hoc and packs it into
+# OUT_DIR/oxyfin-VERSION-macos-universal.dmg. Needs librsvg.
 set -euo pipefail
 
 binary=$1
-version=$2
-out_dir=$3
+libmpv=$2
+version=$3
+out_dir=$4
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-arch=$(uname -m)
-brew_prefix=$(brew --prefix)
 app_id=io.github._0xsharkboy.Oxyfin
+archs="x86_64 arm64"
+libmpv_path=@executable_path/../Frameworks/libmpv.2.dylib
 
 mkdir -p "$out_dir"
 out_dir=$(cd "$out_dir" && pwd)
@@ -23,7 +25,8 @@ trap 'rm -rf "$work"' EXIT
 app=$work/Oxyfin.app
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "$binary" "$app/Contents/MacOS/oxyfin"
-chmod 755 "$app/Contents/MacOS/oxyfin"
+cp "$libmpv" "$app/Contents/Frameworks/libmpv.2.dylib"
+chmod 755 "$app/Contents/MacOS/oxyfin" "$app/Contents/Frameworks/libmpv.2.dylib"
 
 iconset=$work/Oxyfin.iconset
 mkdir -p "$iconset"
@@ -34,12 +37,6 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/Oxyfin.icns"
 
-dylibbundler -od -b -cd \
-    -x "$app/Contents/MacOS/oxyfin" \
-    -d "$app/Contents/Frameworks" \
-    -p @executable_path/../Frameworks/ \
-    -s "$brew_prefix/lib" </dev/null
-
 machos=()
 while IFS= read -r -d '' file; do
     if file -b "$file" | grep -q 'Mach-O'; then
@@ -47,81 +44,80 @@ while IFS= read -r -d '' file; do
     fi
 done < <(find "$app/Contents" -type f -print0)
 
-rpaths_of() {
-    otool -l "$1" | awk '$1 == "cmd" && $2 == "LC_RPATH" { rpath = 1 } rpath && $1 == "path" { print $2; rpath = 0 }'
-}
-
-# dylibbundler leaves duplicate rpaths, which dyld refuses; nothing loads through @rpath any more.
-for file in "${machos[@]}"; do
-    while rpath=$(rpaths_of "$file" | head -n 1) && [ -n "$rpath" ]; do
-        install_name_tool -delete_rpath "$rpath" "$file"
-    done
-done
-
-leaks=0
-for file in "${machos[@]}"; do
-    deps=$(otool -L "$file" | tail -n +2 | awk '{ print $1 }')
-    if grep -E '^(/usr/local|/opt/homebrew|@rpath|@loader_path)' <<<"$deps"; then
-        echo "error: $file still loads a library outside the bundle" >&2
-        leaks=1
-    fi
-    while IFS= read -r dep; do
-        case "$dep" in
-            @executable_path/*)
-                if [ ! -f "$app/Contents/MacOS/${dep#@executable_path/}" ]; then
-                    echo "error: $file loads $dep, which is not in the bundle" >&2
-                    leaks=1
-                fi
-                ;;
-        esac
-    done <<<"$deps"
-    if otool -l "$file" | grep -A2 LC_RPATH | grep -E 'path (/usr/local|/opt/homebrew)'; then
-        echo "error: $file keeps a Homebrew rpath" >&2
-        leaks=1
-    fi
-done
-if [ "$leaks" -ne 0 ]; then
-    exit 1
-fi
-
 minimum_of() {
-    otool -l "$1" | awk '/LC_BUILD_VERSION/ { build = 1 } build && $1 == "minos" { print $2; build = 0 }
+    otool -arch all -l "$1" | awk '/LC_BUILD_VERSION/ { build = 1 } build && $1 == "minos" { print $2; build = 0 }
         /LC_VERSION_MIN_MACOSX/ { old = 1 } old && $1 == "version" { print $2; old = 0 }'
 }
 
-echo "minimum macOS of each file:"
+failed=0
+echo "architectures and minimum macOS of each file:"
 for file in "${machos[@]}"; do
-    echo "  $(minimum_of "$file") ${file#"$app/Contents/"}"
-done | sort -V
-# Homebrew builds its libraries for the macOS of the machine, which sets the oldest one the app runs on.
+    name=${file#"$app/Contents/"}
+    found=$(lipo -archs "$file")
+    echo "  $name: $found, macOS $(minimum_of "$file" | sort -uV | paste -sd ' ' -)"
+    for arch in $archs; do
+        if ! grep -qw "$arch" <<<"$found"; then
+            echo "error: $name lacks $arch" >&2
+            failed=1
+        fi
+    done
+    while IFS= read -r dep; do
+        case "$dep" in
+            /usr/lib/* | /System/Library/*) ;;
+            @executable_path/*)
+                if [ ! -f "$app/Contents/MacOS/${dep#@executable_path/}" ]; then
+                    echo "error: $name loads $dep, which is not in the bundle" >&2
+                    failed=1
+                fi
+                ;;
+            *)
+                echo "error: $name loads $dep, outside the bundle and the system" >&2
+                failed=1
+                ;;
+        esac
+    done < <(otool -arch all -L "$file" | grep -E '^[[:space:]]' | awk '{ print $1 }' | sort -u)
+    if otool -arch all -l "$file" | grep -q LC_RPATH; then
+        echo "error: $name keeps an rpath" >&2
+        failed=1
+    fi
+done
+if ! otool -arch all -L "$app/Contents/MacOS/oxyfin" | grep -qF "$libmpv_path"; then
+    echo "error: oxyfin does not load $libmpv_path" >&2
+    failed=1
+fi
+if [ "$failed" -ne 0 ]; then
+    exit 1
+fi
+
 minimum=$(for file in "${machos[@]}"; do minimum_of "$file"; done | sort -V | tail -n 1)
 echo "minimum macOS: $minimum"
+if [ -n "${MACOSX_DEPLOYMENT_TARGET:-}" ] && [ "$minimum" != "$MACOSX_DEPLOYMENT_TARGET" ]; then
+    echo "error: the app needs macOS $minimum instead of $MACOSX_DEPLOYMENT_TARGET" >&2
+    exit 1
+fi
 
 sed -e "s/@VERSION@/$version/g" -e "s/@MINIMUM@/$minimum/g" -e "s/@APP_ID@/$app_id/g" \
     "$root/packaging/macos/Info.plist.in" >"$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 
-codesign --force --deep --sign - "$app"
+codesign --force --sign - "$app/Contents/Frameworks/libmpv.2.dylib"
+codesign --force --sign - "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
-
-echo "bundled libraries:"
-ls "$app/Contents/Frameworks"
-otool -L "$app/Contents/MacOS/oxyfin"
 
 stage=$work/dmg
 mkdir -p "$stage"
 cp -R "$app" "$stage/"
 ln -s /Applications "$stage/Applications"
-dmg=$out_dir/oxyfin-$version-macos-$arch.dmg
+dmg=$out_dir/oxyfin-$version-macos-universal.dmg
 rm -f "$dmg"
 # hdiutil sometimes fails with "Resource busy" on hosted runners; a retry clears it.
 for attempt in 1 2 3; do
-  if hdiutil create -volname Oxyfin -srcfolder "$stage" -ov -format UDZO "$dmg"; then
-    break
-  fi
-  if [ "$attempt" = 3 ]; then
-    exit 1
-  fi
-  sleep $((attempt * 10))
+    if hdiutil create -volname Oxyfin -srcfolder "$stage" -ov -format UDZO "$dmg"; then
+        break
+    fi
+    if [ "$attempt" = 3 ]; then
+        exit 1
+    fi
+    sleep $((attempt * 10))
 done
-echo "$dmg"
+ls -l "$dmg"
