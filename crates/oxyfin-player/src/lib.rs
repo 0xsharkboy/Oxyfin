@@ -3,6 +3,7 @@
 mod error;
 #[cfg(feature = "mpv")]
 mod events;
+pub mod media_controls;
 #[cfg(feature = "mpv")]
 mod player;
 #[cfg(feature = "mpv")]
