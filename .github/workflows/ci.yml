@@ -284,14 +284,16 @@ jobs:
           plutil -p "$app/Contents/Info.plist"
           sw_vers
           echo "machine: $(uname -m)"
-          lipo -archs "$app/Contents/MacOS/oxyfin" "$app/Contents/Frameworks/libmpv.2.dylib"
+          for file in MacOS/oxyfin Frameworks/libmpv.2.dylib; do
+            echo "$file: $(lipo -archs "$app/Contents/$file")"
+          done
           out=$(DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/oxyfin" --version 2>"$RUNNER_TEMP/libs.txt") || {
             tail -n 40 "$RUNNER_TEMP/libs.txt"
             exit 1
           }
           echo "output: $out"
           grep -F "$app/Contents/Frameworks/libmpv.2.dylib" "$RUNNER_TEMP/libs.txt"
-          if sed -nE 's/^dyld\[[0-9]+\]: //p' "$RUNNER_TEMP/libs.txt" | grep -vE "^(/usr/lib/|/System/|$app/)"; then
+          if sed -nE 's/^dyld\[[0-9]+\]: <[0-9A-F-]+> //p' "$RUNNER_TEMP/libs.txt" | grep -vE "^(/usr/lib/|/System/|$app/)"; then
             echo "error: a library was loaded from outside the bundle and the system" >&2
             exit 1
           fi
