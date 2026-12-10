@@ -162,6 +162,14 @@ jobs:
             "$check/MacOS/check-libmpv" "https://devstreaming-cdn.apple.com/videos/streaming/examples/$stream" \
               end=15 "http-header-fields=X-Check: 1"
           done
+          # Jellyfin refuses each playlist and segment request that lacks the Authorization header.
+          python3 packaging/macos/auth-proxy.py 8765 https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/ 2>"$RUNNER_TEMP/proxy.log" &
+          sleep 2
+          if ! "$check/MacOS/check-libmpv" http://127.0.0.1:8765/bipbop_4x3_variant.m3u8 end=15 "http-header-fields=X-Check: 1"; then
+            grep -E '" 401 ' "$RUNNER_TEMP/proxy.log" | head -n 5
+            exit 1
+          fi
+          grep -c '" 200 ' "$RUNNER_TEMP/proxy.log"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
