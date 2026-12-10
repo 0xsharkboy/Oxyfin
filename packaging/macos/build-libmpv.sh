@@ -145,6 +145,10 @@ build_libplacebo() {
 build_mpv() {
     fetch mpv https://github.com/mpv-player/mpv/archive/refs/tags/v0.42.0.tar.gz \
         bcfebbfa2b65a6d88dc97ea18117831072373e38b5785a2afb874ed4df5070dd
+    # MetalLayer only exists in builds with Vulkan; its base class holds what this file reads.
+    local view=$work/mpv/video/out/mac/view.swift
+    sed -i '' 's/as? MetalLayer/as? CAMetalLayer/' "$view"
+    have "$view" '        if let metalLayer = layer as? CAMetalLayer {'
     # The Cocoa code of mpv does not compile without Swift, and swiftc ignores MACOSX_DEPLOYMENT_TARGET.
     # libplacebo holds C++ code, which the C linker of libmpv does not pull the runtime for.
     # -Dprefer_static would also want static system libraries, which macOS does not have.
