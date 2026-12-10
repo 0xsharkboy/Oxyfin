@@ -128,8 +128,11 @@ build_libplacebo() {
         da7c010c9c81a66ac73036558c1fcb6212b50482f43211cd1254035b94f82414
     fetch fast_float https://github.com/fastfloat/fast_float/archive/97b54ca9e75f5303507699d27c6b4f4efe4641a1.tar.gz \
         2b132274539286e41f37857cac22aa8441d21bd86d55de825a3342b149f66801
+    # Its stubs include the Vulkan headers even without Vulkan.
+    fetch Vulkan-Headers https://github.com/KhronosGroup/Vulkan-Headers/archive/74d8a6cb930c68ef617b202c3ff3c59d919e086b.tar.gz \
+        75967a8288ff16044a86d1af462b96d2e75c435937efb75f2bb4102ab0382f29
     local module
-    for module in glad jinja markupsafe fast_float; do
+    for module in glad jinja markupsafe fast_float Vulkan-Headers; do
         rm -rf "$work/libplacebo/3rdparty/$module"
         mv "$work/$module" "$work/libplacebo/3rdparty/$module"
     done
@@ -142,6 +145,7 @@ build_libplacebo() {
 build_mpv() {
     fetch mpv https://github.com/mpv-player/mpv/archive/refs/tags/v0.42.0.tar.gz \
         bcfebbfa2b65a6d88dc97ea18117831072373e38b5785a2afb874ed4df5070dd
+    # The Cocoa code of mpv does not compile without Swift, and swiftc ignores MACOSX_DEPLOYMENT_TARGET.
     # libplacebo holds C++ code, which the C linker of libmpv does not pull the runtime for.
     LDFLAGS=-lc++ meson setup "$work/mpv/build" "$work/mpv" \
         --prefix="$prefix" --libdir=lib --buildtype=release \
@@ -149,12 +153,21 @@ build_mpv() {
         -Dauto_features=disabled -Dlibmpv=true -Dcplayer=false -Dgpl=true \
         -Dbuild-date=false -Dtests=false -Dmanpage-build=disabled \
         -Diconv=enabled -Dzlib=enabled -Dcocoa=enabled -Dgl=enabled -Dgl-cocoa=enabled \
-        -Dvideotoolbox-gl=enabled -Dcoreaudio=enabled
+        -Dvideotoolbox-gl=enabled -Dcoreaudio=enabled -Dswift-build=enabled \
+        -Dmacos-10-15-4-features=enabled -Dmacos-11-features=enabled \
+        -Dmacos-11-3-features=enabled -Dmacos-12-features=enabled \
+        -Dswift-flags="-target $(uname -m)-apple-macosx$MACOSX_DEPLOYMENT_TARGET"
     have "$work/mpv/build/config.h" '#define HAVE_GL_COCOA 1' '#define HAVE_VIDEOTOOLBOX_GL 1' \
         '#define HAVE_COREAUDIO 1' '#define HAVE_ZLIB 1' '#define HAVE_ICONV 1'
     meson compile -C "$work/mpv/build"
     meson install -C "$work/mpv/build"
     install_name_tool -id @executable_path/../Frameworks/libmpv.2.dylib "$prefix/lib/libmpv.2.dylib"
+    # The Swift build adds the rpath of Xcode; the Swift runtime loads from /usr/lib/swift.
+    local rpath
+    while rpath=$(otool -l "$prefix/lib/libmpv.2.dylib" | awk '$1 == "path" && !seen { print $2; seen = 1 }') && [ -n "$rpath" ]; do
+        install_name_tool -delete_rpath "$rpath" "$prefix/lib/libmpv.2.dylib"
+    done
+    codesign --force --sign - "$prefix/lib/libmpv.2.dylib"
 }
 
 steps=(dav1d ffmpeg freetype fribidi harfbuzz libass libplacebo mpv)
