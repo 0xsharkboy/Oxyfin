@@ -147,9 +147,10 @@ build_mpv() {
         bcfebbfa2b65a6d88dc97ea18117831072373e38b5785a2afb874ed4df5070dd
     # The Cocoa code of mpv does not compile without Swift, and swiftc ignores MACOSX_DEPLOYMENT_TARGET.
     # libplacebo holds C++ code, which the C linker of libmpv does not pull the runtime for.
-    LDFLAGS=-lc++ meson setup "$work/mpv/build" "$work/mpv" \
+    # -Dprefer_static would also want static system libraries, which macOS does not have.
+    LDFLAGS=-lc++ PKG_CONFIG="pkg-config --static" meson setup "$work/mpv/build" "$work/mpv" \
         --prefix="$prefix" --libdir=lib --buildtype=release \
-        --default-library=shared -Dprefer_static=true --wrap-mode=nodownload \
+        --default-library=shared --wrap-mode=nodownload \
         -Dauto_features=disabled -Dlibmpv=true -Dcplayer=false -Dgpl=true \
         -Dbuild-date=false -Dtests=false -Dmanpage-build=disabled \
         -Diconv=enabled -Dzlib=enabled -Dcocoa=enabled -Dgl=enabled -Dgl-cocoa=enabled \
