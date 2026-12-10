@@ -225,9 +225,6 @@ jobs:
           - name: macos 15 x86_64
             os: macos-15-intel
             pattern: oxyfin-*-macos-universal.dmg
-          - name: macos 14 arm64
-            os: macos-14
-            pattern: oxyfin-*-macos-universal.dmg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env:
