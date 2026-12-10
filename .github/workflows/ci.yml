@@ -157,6 +157,11 @@ jobs:
           for codec in h264 h265; do
             "$check/MacOS/check-libmpv" "https://test-videos.co.uk/vids/bigbuckbunny/mp4/$codec/360/Big_Buck_Bunny_360_10s_1MB.mp4"
           done
+          # HLS over HTTPS, as Jellyfin serves a transcode: TS segments, then fMP4 ones, with a header like the access token.
+          for stream in bipbop_4x3/bipbop_4x3_variant.m3u8 img_bipbop_adv_example_fmp4/master.m3u8; do
+            "$check/MacOS/check-libmpv" "https://devstreaming-cdn.apple.com/videos/streaming/examples/$stream" \
+              end=15 "http-header-fields=X-Check: 1"
+          done
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
