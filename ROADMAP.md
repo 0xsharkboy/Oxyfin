@@ -49,7 +49,7 @@ This file is the single source of truth for planned work. An item is checked onl
 - [ ] Remote control from Jellyfin apps
 - [x] Windows and macOS packages: a zip and per-architecture disk images built by CI, unsigned
 - [ ] Universal macOS disk image and support below macOS 15 (build libmpv and FFmpeg ourselves instead of using Homebrew)
-- [ ] Media keys on Windows (SMTC) and macOS (MPNowPlayingInfoCenter): implemented and built by CI, to be tested on real machines
+- [x] Media keys on Windows (SMTC) and macOS (MPNowPlayingInfoCenter)
 - [ ] Direct VAAPI on X11 (force EGL in the Slint winit backend)
 
 ## Milestone 4: New uses
