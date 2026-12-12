@@ -10,10 +10,24 @@ runs:
         path: ${{ runner.temp }}/libmpv
         key: macos-libmpv-${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}-${{ hashFiles('packaging/macos/build-libmpv.sh') }}
         restore-keys: macos-libmpv-${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}-
+    # Homebrew has no Intel bottles left for these, so they come prebuilt and pinned instead.
     - if: steps.cache.outputs.cache-hit != 'true'
       name: Install the build tools
       shell: bash
-      run: brew install meson ninja nasm pkgconf
+      run: |
+        tools=$RUNNER_TEMP/build-tools
+        python3 -m venv "$tools"
+        "$tools/bin/pip" install --quiet --require-hashes --only-binary :all: -r packaging/macos/build-tools.txt
+        echo "$tools/bin" >> "$GITHUB_PATH"
+        if [ "$RUNNER_ARCH" = X64 ]; then
+          # nasm 3.02 from https://www.nasm.us/pub/nasm/releasebuilds/3.02/macosx/
+          curl --fail --silent --show-error --location --retry 5 --output "$RUNNER_TEMP/nasm.zip" \
+            https://www.nasm.us/pub/nasm/releasebuilds/3.02/macosx/nasm-3.02-macosx.zip
+          echo "4c1bbb09853f5f5ffc9b7832cbc9366c4761bc79ce7ffb148b0e427e5f3fa114  $RUNNER_TEMP/nasm.zip" | shasum -a 256 -c -
+          unzip -q -o "$RUNNER_TEMP/nasm.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nasm-3.02" >> "$GITHUB_PATH"
+        fi
+        command -v pkg-config
     - id: build
       name: Build libmpv
       shell: bash
