@@ -797,6 +797,26 @@ mod tests {
         assert!(report.contains("GET https://<server>:8096/Items done"));
     }
 
+    #[test]
+    fn an_mpv_message_is_scrubbed_like_the_others() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let mut file = LogFile::open(dir.path(), LOG_FILE_LIMIT).unwrap();
+        file.write_all(
+            b"WARN oxyfin_player::mpv_log: mpv [ffmpeg/demuxer] hls: Opening \
+              'https://media.example.org/videos/a/hls1/main/3.ts?DeviceId=d&ApiKey=0123abcd' \
+              failed\n",
+        )
+        .unwrap();
+        file.flush().unwrap();
+        let report = report(dir.path(), "oxyfin", &[]);
+        assert!(
+            report.contains(
+                "'https://<server>/videos/a/hls1/main/3.ts?DeviceId=d&ApiKey=<redacted>'"
+            ),
+            "{report}"
+        );
+    }
+
     fn redacted(text: &str, hosts: &[&str]) -> String {
         let hosts: Vec<String> = hosts.iter().map(|host| (*host).to_owned()).collect();
         redact_hosts(text, &hosts)

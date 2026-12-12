@@ -8,6 +8,7 @@ use libmpv2::events::{Event, PropertyData};
 use libmpv2::{Format, Mpv, mpv_end_file_reason, mpv_format};
 
 use crate::error::{describe, is_output};
+use crate::mpv_log::{self, MessageLimit};
 use crate::{PlayerEvent, UnloadReason, tracks};
 
 /// Name of the observed property that signals the end of the media.
@@ -76,7 +77,23 @@ pub(crate) fn observe(mpv: &Mpv) -> libmpv2::Result<()> {
     mpv.observe_property(PAUSED_FOR_CACHE, Format::Flag, 0)?;
     observe_changes(mpv, TRACK_COUNT)?;
     observe_changes(mpv, AID)?;
-    observe_changes(mpv, SID)
+    observe_changes(mpv, SID)?;
+    request_log_messages(mpv, mpv_log::LEVEL)
+}
+
+/// Asks mpv for its messages of `level` and above, as events.
+#[allow(unsafe_code)]
+fn request_log_messages(mpv: &Mpv, level: &str) -> libmpv2::Result<()> {
+    let level = CString::new(level)?;
+    // SAFETY: called before the event thread starts; `mpv.ctx` is a live handle
+    // for the lifetime of `mpv` and `level` is a valid C string that mpv reads
+    // during the call.
+    let code = unsafe { libmpv2_sys::mpv_request_log_messages(mpv.ctx.as_ptr(), level.as_ptr()) };
+    if code < 0 {
+        Err(libmpv2::Error::Raw(code))
+    } else {
+        Ok(())
+    }
 }
 
 /// Observes `name` without a value, so mpv reports every change it flags
@@ -100,6 +117,7 @@ fn observe_changes(mpv: &Mpv, name: &str) -> libmpv2::Result<()> {
 /// Runs the event loop until mpv shuts down.
 pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) + ?Sized)) {
     let mut throttle = PositionThrottle::new(POSITION_STEP);
+    let mut messages = MessageLimit::default();
     loop {
         let event = match mpv.wait_event(-1.0) {
             None => continue,
@@ -112,6 +130,12 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
                 throttle.force_next();
                 on_event(file_loaded(mpv));
             }
+            Ok(Event::LogMessage {
+                prefix,
+                level,
+                text,
+                ..
+            }) => mpv_log::forward(&mut messages, prefix, level, text),
             Ok(Event::Seek) => on_event(PlayerEvent::Seeking),
             Ok(Event::PlaybackRestart) => {
                 report_position_now(mpv, &mut throttle, on_event);
