@@ -1,0 +1,28 @@
+name: libmpv for macOS
+description: Restores the libmpv of packaging/macos/build-libmpv.sh for the runner's architecture from the cache, or builds and caches it, in RUNNER_TEMP/libmpv.
+
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/libmpv
+        key: macos-libmpv-${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}-${{ hashFiles('packaging/macos/build-libmpv.sh') }}
+        restore-keys: macos-libmpv-${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}-
+    - if: steps.cache.outputs.cache-hit != 'true'
+      name: Install the build tools
+      shell: bash
+      run: brew install meson ninja nasm pkgconf
+    - id: build
+      name: Build libmpv
+      shell: bash
+      env:
+        MACOSX_DEPLOYMENT_TARGET: "11.0"
+      run: packaging/macos/build-libmpv.sh "$RUNNER_TEMP/libmpv"
+    # A failed build still saves the steps it finished, under a key of its own.
+    - if: always() && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/libmpv
+        key: macos-libmpv-${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}-${{ hashFiles('packaging/macos/build-libmpv.sh') }}${{ steps.build.outcome != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}

@@ -57,10 +57,18 @@ jobs:
       - if: runner.os == 'Windows'
         uses: ./.github/actions/windows-mpv
       - if: runner.os == 'macOS'
-        name: Install mpv
+        uses: ./.github/actions/macos-libmpv
+      - if: runner.os == 'macOS'
+        name: Link against the pinned libmpv
         run: |
-          brew install mpv
-          echo "LIBRARY_PATH=$(brew --prefix)/lib" >> "$GITHUB_ENV"
+          # Its install name points into the app bundle, so the tests get a copy named by its path.
+          lib=$RUNNER_TEMP/libmpv-test
+          mkdir -p "$lib"
+          cp "$RUNNER_TEMP/libmpv/lib/libmpv.2.dylib" "$lib/"
+          install_name_tool -id "$lib/libmpv.2.dylib" "$lib/libmpv.2.dylib"
+          codesign --force --sign - "$lib/libmpv.2.dylib"
+          ln -sf libmpv.2.dylib "$lib/libmpv.dylib"
+          echo "LIBRARY_PATH=$lib" >> "$GITHUB_ENV"
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --keep-going ${{ matrix.cargo_flags }} -- -D warnings
       - if: ${{ !cancelled() }}
@@ -130,23 +138,7 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
       - uses: actions/checkout@v7
-      - name: Install the build tools
-        run: brew install meson ninja nasm pkgconf
-      - id: cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ runner.temp }}/libmpv
-          key: macos-libmpv-${{ matrix.arch }}-${{ hashFiles('packaging/macos/build-libmpv.sh') }}
-          restore-keys: macos-libmpv-${{ matrix.arch }}-
-      - id: libmpv
-        name: Build libmpv
-        run: packaging/macos/build-libmpv.sh "$RUNNER_TEMP/libmpv"
-      # A failed build still saves the steps it finished, under a key of its own.
-      - if: always() && steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ runner.temp }}/libmpv
-          key: macos-libmpv-${{ matrix.arch }}-${{ hashFiles('packaging/macos/build-libmpv.sh') }}${{ steps.libmpv.outcome != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+      - uses: ./.github/actions/macos-libmpv
       - name: Play HTTPS streams with this libmpv
         run: |
           check=$RUNNER_TEMP/check
