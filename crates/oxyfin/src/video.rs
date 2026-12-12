@@ -35,19 +35,15 @@ impl Active {
         });
     }
 
-    /// Logs how the first frame reached the screen. mpv is read on `runtime`: the render
-    /// thread must not call into the player.
-    fn log_first_frame(&self, window: &AppWindow, runtime: &Handle) {
+    /// Logs how the first frame reached the screen. The player logs its decoder itself,
+    /// once it has shown a frame.
+    fn log_first_frame(&self, window: &AppWindow) {
         let refresh = crate::screens::player::display_refresh(window.window())
             .map_or_else(|| "unknown".to_owned(), |hz| format!("{hz:.3} Hz"));
         log::info!(
             "video drawn with OpenGL {} on a display at {refresh}",
             self.renderer.gl_description()
         );
-        let player = Arc::clone(&self.player);
-        runtime.spawn_blocking(move || {
-            log::info!("video pipeline: {}", player.video_pipeline());
-        });
     }
 }
 
@@ -144,7 +140,7 @@ pub fn install(
                         rendered = true;
                         if !window.get_player_video_active() {
                             window.set_player_video_active(true);
-                            active.log_first_frame(&window, &runtime);
+                            active.log_first_frame(&window);
                         }
                     }
                     Err(error) => log::warn!("cannot render the video: {error}"),

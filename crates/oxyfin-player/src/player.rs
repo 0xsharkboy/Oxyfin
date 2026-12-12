@@ -415,28 +415,7 @@ impl Player {
     /// mpv knows of, and the frames dropped or shown late. The format is not
     /// stable.
     pub fn video_pipeline(&self) -> String {
-        let text = |name: &str| self.text(name).unwrap_or_else(|| "-".to_owned());
-        let rate = |name: &str| {
-            self.float(name)
-                .filter(|fps| *fps > 0.0 && fps.is_finite())
-                .map_or_else(|| "-".to_owned(), |fps| format!("{fps:.3}"))
-        };
-        let count = |name: &str| {
-            self.count(name)
-                .map_or_else(|| "-".to_owned(), |n| n.to_string())
-        };
-        format!(
-            "hwdec={} (asked {}) video-sync={} display-fps={} estimated-display-fps={} \
-             dropped={} decoder/{} output delayed={}",
-            text("hwdec-current"),
-            text("hwdec"),
-            text("video-sync"),
-            rate("display-fps"),
-            rate("estimated-display-fps"),
-            count("decoder-frame-drop-count"),
-            count("frame-drop-count"),
-            count("vo-delayed-frame-count"),
-        )
+        video_pipeline(&self.mpv)
     }
 
     fn hdr(&self) -> Option<HdrInfo> {
@@ -588,6 +567,40 @@ impl Drop for Player {
 }
 
 /// Options the embedding cannot work without, which a user `mpv.conf` must not change.
+/// The line of [`Player::video_pipeline`], read from `mpv`.
+pub(crate) fn video_pipeline(mpv: &Mpv) -> String {
+    let text = |name: &str| {
+        mpv.get_property::<String>(name)
+            .ok()
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "-".to_owned())
+    };
+    let rate = |name: &str| {
+        mpv.get_property::<f64>(name)
+            .ok()
+            .filter(|fps| *fps > 0.0 && fps.is_finite())
+            .map_or_else(|| "-".to_owned(), |fps| format!("{fps:.3}"))
+    };
+    let count = |name: &str| {
+        mpv.get_property::<i64>(name)
+            .ok()
+            .and_then(|value| u64::try_from(value).ok())
+            .map_or_else(|| "-".to_owned(), |n| n.to_string())
+    };
+    format!(
+        "hwdec={} (asked {}) video-sync={} display-fps={} estimated-display-fps={} \
+         dropped={} decoder/{} output delayed={}",
+        text("hwdec-current"),
+        text("hwdec"),
+        text("video-sync"),
+        rate("display-fps"),
+        rate("estimated-display-fps"),
+        count("decoder-frame-drop-count"),
+        count("frame-drop-count"),
+        count("vo-delayed-frame-count"),
+    )
+}
+
 fn embedding_options(video_output: VideoOutput) -> Vec<(&'static str, &'static str)> {
     let mut options = match video_output {
         VideoOutput::Embedded => vec![("vo", "libmpv")],
