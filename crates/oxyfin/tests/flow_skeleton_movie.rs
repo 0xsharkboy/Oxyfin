@@ -49,8 +49,9 @@ fn slow_pages_show_bones_until_they_load() {
         }
 
         let movies = wait_role(&window, "Movies", AccessibleRole::Tab).await?;
-        click(&window, &movies);
+        // The wait of the bones starts during the click, so the clock is read before it.
         let asked = Instant::now();
+        click(&window, &movies);
         if skeleton_shown(&window) {
             return Err("the grid bones show at once".into());
         }
@@ -64,8 +65,8 @@ fn slow_pages_show_bones_until_they_load() {
         let card = wait_visible(&window, "Test Movie (2020)").await?;
         wait_until("the grid bones to leave", || bones(&window).is_empty()).await?;
 
-        click(&window, &card);
         let asked = Instant::now();
+        click(&window, &card);
         wait_until("the movie", || window.get_screen() == Screen::Movie).await?;
         wait_until("the header bones", || skeleton_shown(&window)).await?;
         if asked.elapsed() < DELAY - Duration::from_millis(10) {
