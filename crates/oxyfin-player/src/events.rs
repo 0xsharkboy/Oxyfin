@@ -2,13 +2,14 @@
 
 use std::ffi::CString;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use libmpv2::events::{Event, PropertyData};
 use libmpv2::{Format, Mpv, mpv_end_file_reason, mpv_format};
 
 use crate::error::{describe, is_output};
 use crate::mpv_log::{self, MessageLimit};
+use crate::player::video_pipeline;
 use crate::{PlayerEvent, UnloadReason, tracks};
 
 /// Name of the observed property that signals the end of the media.
@@ -66,6 +67,26 @@ impl PositionThrottle {
     }
 }
 
+/// Time from the start of a load to its first playback restart, when mpv has
+/// shown a frame and chosen its decoder.
+#[derive(Debug, Default)]
+struct FirstFrame {
+    since: Option<Instant>,
+}
+
+impl FirstFrame {
+    fn loading(&mut self, now: Instant) {
+        self.since = Some(now);
+    }
+
+    /// The wait since the load, for the first restart after it only.
+    fn restarted(&mut self, now: Instant) -> Option<Duration> {
+        self.since
+            .take()
+            .map(|since| now.saturating_duration_since(since))
+    }
+}
+
 /// Registers the property observers the event loop relies on.
 pub(crate) fn observe(mpv: &Mpv) -> libmpv2::Result<()> {
     mpv.observe_property(EOF_REACHED, Format::Flag, 0)?;
@@ -118,6 +139,7 @@ fn observe_changes(mpv: &Mpv, name: &str) -> libmpv2::Result<()> {
 pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) + ?Sized)) {
     let mut throttle = PositionThrottle::new(POSITION_STEP);
     let mut messages = MessageLimit::default();
+    let mut first_frame = FirstFrame::default();
     loop {
         let event = match mpv.wait_event(-1.0) {
             None => continue,
@@ -125,6 +147,7 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
         };
         match event {
             Ok(Event::Shutdown) => return,
+            Ok(Event::StartFile) => first_frame.loading(Instant::now()),
             Ok(Event::FileLoaded) => {
                 shared.loaded.store(true, Ordering::SeqCst);
                 throttle.force_next();
@@ -138,6 +161,13 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
             }) => mpv_log::forward(&mut messages, prefix, level, text),
             Ok(Event::Seek) => on_event(PlayerEvent::Seeking),
             Ok(Event::PlaybackRestart) => {
+                if let Some(waited) = first_frame.restarted(Instant::now()) {
+                    log::info!(
+                        "playback started {:.1} s after the load: {}",
+                        waited.as_secs_f64(),
+                        video_pipeline(mpv)
+                    );
+                }
                 report_position_now(mpv, &mut throttle, on_event);
                 on_event(PlayerEvent::Seeked);
             }
@@ -259,6 +289,19 @@ fn file_loaded(mpv: &Mpv) -> PlayerEvent {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_first_restart_of_a_load_is_timed() {
+        let start = Instant::now();
+        let mut first = FirstFrame::default();
+        assert_eq!(first.restarted(start), None);
+        first.loading(start);
+        assert_eq!(
+            first.restarted(start + Duration::from_secs(2)),
+            Some(Duration::from_secs(2))
+        );
+        assert_eq!(first.restarted(start + Duration::from_secs(3)), None);
+    }
 
     #[test]
     fn throttle_accepts_only_moves_of_at_least_the_step() {
