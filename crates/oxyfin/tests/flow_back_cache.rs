@@ -377,8 +377,10 @@ async fn change_refreshes_the_page_below(window: &AppWindow, calls: &Calls) -> R
     .await?;
     let watched = wait_role(window, "Mark as watched", AccessibleRole::Button).await?;
     click(window, &watched);
-    wait_until("the change", || count(&calls.played) == 1).await?;
-    pause(Duration::from_millis(200)).await;
+    wait_until("the change", || {
+        count(&calls.played) == 1 && !window.get_movie_busy() && window.get_movie_data().watched
+    })
+    .await?;
     back_to(window, "the first movie", Screen::Movie).await?;
     wait_until("the first movie and its row asked again", || {
         count(&calls.movie) == asked + 1 && count(&calls.similar) == similar + 1
