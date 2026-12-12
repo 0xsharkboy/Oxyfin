@@ -176,13 +176,19 @@ async fn mount(mock: &MockServer, calls: Calls) {
         .await;
 }
 
-async fn open_movie_tab(window: &AppWindow) -> Result<(), String> {
+/// Opens the first movie and waits for its requests: a movie seen before shows its last answer
+/// at once and asks again behind it.
+async fn open_movie_tab(window: &AppWindow, calls: &Calls) -> Result<(), String> {
+    let (movie, similar) = (count(&calls.movie), count(&calls.similar));
     let movies = wait_role(window, "Movies", AccessibleRole::Tab).await?;
     click(window, &movies);
     let card = wait_visible(window, "Test Movie (2020)").await?;
     click(window, &card);
     wait_until("the movie page", || {
-        window.get_screen() == Screen::Movie && window.get_movie_data().overview == OVERVIEW
+        window.get_screen() == Screen::Movie
+            && window.get_movie_data().overview == OVERVIEW
+            && count(&calls.movie) > movie
+            && count(&calls.similar) > similar
     })
     .await
 }
@@ -210,7 +216,7 @@ fn y_of(window: &AppWindow, label: &str, role: AccessibleRole) -> Option<f32> {
 
 /// Movie, a movie of its "More like this" row, Back: the first movie comes back as it was.
 async fn movie_similar_back(window: &AppWindow, calls: &Calls) -> Result<(), String> {
-    open_movie_tab(window).await?;
+    open_movie_tab(window, calls).await?;
     let card = reveal(window, "Second Feature (2021)").await?;
     let (offset, row) = (
         window.get_movie_viewport_y(),
@@ -248,7 +254,7 @@ async fn movie_similar_back(window: &AppWindow, calls: &Calls) -> Result<(), Str
 
 /// Movie, one of its cast, Back: the movie keeps its scroll position without a request.
 async fn movie_person_back(window: &AppWindow, calls: &Calls) -> Result<(), String> {
-    open_movie_tab(window).await?;
+    open_movie_tab(window, calls).await?;
     let asked = count(&calls.movie);
     let card = reveal(window, "Maren Holt").await?;
     let (offset, y) = (window.get_movie_viewport_y(), card.absolute_position().y);
@@ -266,19 +272,27 @@ async fn movie_person_back(window: &AppWindow, calls: &Calls) -> Result<(), Stri
 
 /// Movie, person, one of their movies, another person, then Back to each.
 async fn person_movie_person_back(window: &AppWindow, calls: &Calls) -> Result<(), String> {
-    open_movie_tab(window).await?;
-    let asked = count(&calls.movie);
+    open_movie_tab(window, calls).await?;
+    let (asked, actor, second) = (
+        count(&calls.movie),
+        count(&calls.actor),
+        count(&calls.second),
+    );
     let card = reveal(window, "Maren Holt").await?;
     click(window, &card);
     wait_until("Maren Holt", || {
-        window.get_screen() == Screen::Person && window.get_person_data().name == "Maren Holt"
+        window.get_screen() == Screen::Person
+            && window.get_person_data().name == "Maren Holt"
+            && count(&calls.actor) > actor
     })
     .await?;
     let card = reveal(window, "Second Feature (2021)").await?;
     let offset = window.get_person_viewport_y();
     click(window, &card);
     wait_until("the second movie", || {
-        window.get_screen() == Screen::Movie && window.get_movie_data().overview == SECOND_OVERVIEW
+        window.get_screen() == Screen::Movie
+            && window.get_movie_data().overview == SECOND_OVERVIEW
+            && count(&calls.second) > second
     })
     .await?;
     let card = reveal(window, "Karl Vinter").await?;
@@ -306,7 +320,7 @@ async fn person_movie_person_back(window: &AppWindow, calls: &Calls) -> Result<(
 
 /// Movie, its collection, a movie of the collection, Back to each.
 async fn collection_movie_back(window: &AppWindow, calls: &Calls) -> Result<(), String> {
-    open_movie_tab(window).await?;
+    open_movie_tab(window, calls).await?;
     let asked = count(&calls.movie);
     let link = wait_role(
         window,
@@ -352,9 +366,7 @@ async fn collection_movie_back(window: &AppWindow, calls: &Calls) -> Result<(), 
 
 /// A change on the page above reloads the page below in place, its row included, on Back.
 async fn change_refreshes_the_page_below(window: &AppWindow, calls: &Calls) -> Result<(), String> {
-    open_movie_tab(window).await?;
-    wait_until("the row of the first movie", || count(&calls.similar) > 0).await?;
-    pause(Duration::from_millis(200)).await;
+    open_movie_tab(window, calls).await?;
     let (asked, similar) = (count(&calls.movie), count(&calls.similar));
     let card = reveal(window, "Second Feature (2021)").await?;
     let offset = window.get_movie_viewport_y();
