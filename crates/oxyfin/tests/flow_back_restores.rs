@@ -61,6 +61,16 @@ fn requests(log: &QueryLog) -> usize {
         .unwrap_or(0)
 }
 
+/// Whether the first page of the unwatched movies was asked. The next page can follow at once,
+/// so a count of requests may pass its expected value between two looks.
+fn asked_unwatched(log: &QueryLog) -> bool {
+    log.lock().is_ok_and(|log| {
+        log.iter().any(|query| {
+            has_param(query, "isPlayed", "false") && has_param(query, "startIndex", "0")
+        })
+    })
+}
+
 fn searches(log: &QueryLog) -> usize {
     log.lock()
         .map(|log| {
@@ -127,7 +137,7 @@ fn coming_back_keeps_the_grid_where_it_was() {
 
         let unwatched = wait_role(&window, "Unwatched", AccessibleRole::Button).await?;
         click(&window, &unwatched);
-        wait_until("the filtered page", || requests(&log) == 2).await?;
+        wait_until("the filtered page", || asked_unwatched(&log)).await?;
         wait_visible(&window, "Movie 000").await?;
 
         scroll_down(&window);
