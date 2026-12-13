@@ -405,6 +405,191 @@ jobs:
           echo "output: $out"
           test "$out" = "$expected"
 
+  # Built on Ubuntu 22.04, so that it runs on distributions with glibc 2.35 or newer. Its libmpv comes
+  # from packaging/linux/build-libmpv.sh: the pins of the macOS build in packaging/libmpv/common.sh,
+  # plus OpenSSL 3.5.10, libva 2.24.1, libdisplay-info 0.2.0, nv-codec-headers 12.1.14.0, and the
+  # Wayland 1.23.0, wayland-protocols 1.38 and libdrm 2.4.114 it links against, each with its
+  # download URL and SHA-256. packaging/linux/appimage.sh pins linuxdeploy, appimagetool and the runtime.
+  appimage:
+    name: Package (linux appimage)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container:
+      image: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+    env:
+      # Relative to the workspace: runner.temp names the host's path, not the container's.
+      LIBMPV_PREFIX: .libmpv
+    steps:
+      - name: Install the build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential bzip2 ca-certificates curl file git jq nasm perl pkg-config python3 python3-venv xz-utils \
+            hwdata libbz2-dev libexpat1-dev libffi-dev uuid-dev zlib1g-dev \
+            libasound2-dev libdbus-1-dev libegl-dev libfontconfig-dev libpulse-dev libxkbcommon-dev \
+            libx11-dev libx11-xcb-dev libxcb1-dev libxcb-dri3-dev libxext-dev libxfixes-dev libxpresent-dev \
+            libxrandr-dev libxss-dev
+      - uses: actions/checkout@v7
+      - name: Install the build tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/build-tools"
+          "$RUNNER_TEMP/build-tools/bin/pip" install --quiet --require-hashes --only-binary :all: -r packaging/libmpv/build-tools.txt
+          echo "$RUNNER_TEMP/build-tools/bin" >> "$GITHUB_PATH"
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.LIBMPV_PREFIX }}
+          key: linux-libmpv-jammy-x86_64-${{ hashFiles('packaging/linux/build-libmpv.sh', 'packaging/libmpv/common.sh') }}
+          restore-keys: linux-libmpv-jammy-x86_64-
+      - id: libmpv
+        name: Build libmpv
+        run: packaging/linux/build-libmpv.sh "$LIBMPV_PREFIX"
+      # A failed build still saves the steps it finished, under a key of its own.
+      - if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.LIBMPV_PREFIX }}
+          key: linux-libmpv-jammy-x86_64-${{ hashFiles('packaging/linux/build-libmpv.sh', 'packaging/libmpv/common.sh') }}${{ steps.libmpv.outcome != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+      - name: Build the stream check
+        run: |
+          mkdir -p check
+          gcc -Wall -Werror -I"$LIBMPV_PREFIX/include" packaging/libmpv/check-libmpv.c \
+            -L"$LIBMPV_PREFIX/lib" -Wl,-rpath-link,"$LIBMPV_PREFIX/lib" -lmpv -o check/check-libmpv
+          cp packaging/libmpv/check-streams.sh packaging/libmpv/auth-proxy.py check/
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-appimage
+      - id: version
+        run: echo "version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "oxyfin") | .version')" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: |
+          prefix=$(cd "$LIBMPV_PREFIX" && pwd)
+          # LD_LIBRARY_PATH lets the linker find the libraries libmpv needs, such as libva.
+          LIBRARY_PATH=$prefix/lib LD_LIBRARY_PATH=$prefix/lib cargo build --release --locked -p oxyfin
+      - name: Package
+        run: packaging/linux/appimage.sh target/release/oxyfin "$LIBMPV_PREFIX" '${{ steps.version.outputs.version }}' dist
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/oxyfin-*.AppImage
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: appimage-check
+          path: check/
+          if-no-files-found: error
+
+  appimage-smoke:
+    name: Smoke test (linux appimage)
+    needs: appimage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OXYFIN_MEMORY_TOKENS: "1"
+      # The floor of the AppImage, and a newer distribution with another layout.
+      UBUNTU_IMAGE: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+      FEDORA_IMAGE: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    steps:
+      # No checkout and no build dependencies: the AppImage must run with what it holds and what a desktop has.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: oxyfin-*-linux-x86_64.AppImage
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: appimage-check
+          path: check
+      # The runner is a server image: these are the host libraries of the AppImage, which a desktop has, FUSE and a display.
+      - name: Install what a desktop provides
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpulse0 libasound2t64 libdbus-1-3 libdrm2 libegl1 libfontconfig1 \
+            libwayland-client0 libx11-6 libx11-xcb1 libxcb-dri3-0 libxkbcommon0 libxkbcommon-x11-0 \
+            fuse3 xvfb libgl1-mesa-dri libegl-mesa0
+      - name: Run --version
+        run: |
+          app=$(ls "$PWD"/dist/*.AppImage)
+          chmod +x "$app" check/check-libmpv check/check-streams.sh
+          echo "APP=$app" >> "$GITHUB_ENV"
+          ls -l "$app"
+          if ldconfig -p | grep -F libmpv.so; then
+            echo "error: the runner has a libmpv of its own" >&2
+            exit 1
+          fi
+          expected=$(basename "$app" | sed -E 's/^oxyfin-(.+)-linux-x86_64\.AppImage$/oxyfin \1/')
+          out=$("$app" --appimage-extract-and-run --version)
+          echo "output: $out"
+          test "$out" = "$expected"
+      - name: Run --version through FUSE
+        run: |
+          out=$("$APP" --version)
+          echo "output: $out"
+          test -n "$out"
+      - name: Check the libraries
+        run: |
+          cd "$RUNNER_TEMP"
+          "$APP" --appimage-extract >/dev/null
+          appdir=$RUNNER_TEMP/squashfs-root
+          echo "APPDIR_PATH=$appdir" >> "$GITHUB_ENV"
+          ldd "$appdir/usr/bin/oxyfin" | tee ldd.txt
+          grep -E "libmpv\.so\.2 => $appdir/usr/(bin/\.\./)?lib/libmpv\.so\.2" ldd.txt
+          if grep -F 'not found' ldd.txt; then
+            exit 1
+          fi
+      - name: Play HTTPS streams with the bundled libmpv
+        run: |
+          LD_LIBRARY_PATH=$APPDIR_PATH/usr/lib ldd check/check-libmpv | grep -F "$APPDIR_PATH/usr/lib/libmpv.so.2"
+          LD_LIBRARY_PATH=$APPDIR_PATH/usr/lib check/check-streams.sh check/check-libmpv
+      - name: Launch for 15 s under Xvfb
+        run: |
+          Xvfb :99 -screen 0 1280x800x24 &
+          sleep 2
+          cat > "$RUNNER_TEMP/launch.sh" <<'SCRIPT'
+          set -euo pipefail
+          "$APPDIR_PATH/AppRun" &
+          pid=$!
+          sleep 15
+          log=$HOME/.local/share/oxyfin/logs/oxyfin.log
+          if [ -f "$log" ]; then cat "$log"; fi
+          if ! kill -0 "$pid"; then
+            wait "$pid" || echo "oxyfin exited with $?" >&2
+            exit 1
+          fi
+          echo "libraries loaded from the host:"
+          grep -oE '/[^ ]+\.so[^ ]*' "/proc/$pid/maps" | sort -u | grep -vF "$APPDIR_PATH/" || true
+          grep -qF "$APPDIR_PATH/usr/lib/libmpv.so.2" "/proc/$pid/maps"
+          kill "$pid"
+          grep -E 'mpv: .*0\.42\.' "$log"
+          SCRIPT
+          DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 dbus-run-session -- bash "$RUNNER_TEMP/launch.sh"
+      - name: Run on Ubuntu 22.04 with its runtime libraries only
+        run: |
+          docker run --rm -v "$APP:/oxyfin.AppImage:ro" -v "$APPDIR_PATH:/app:ro" -v "$PWD/check:/check:ro" "$UBUNTU_IMAGE" bash -euo pipefail -c '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates python3 \
+              libasound2 libdbus-1-3 libdrm2 libegl1 libfontconfig1 libpulse0 libwayland-client0 libx11-6 \
+              libx11-xcb1 libxcb-dri3-0 libxkbcommon0 libxkbcommon-x11-0 >/dev/null
+            if ldd /app/usr/bin/oxyfin | grep -F "not found"; then exit 1; fi
+            /oxyfin.AppImage --appimage-extract-and-run --version
+            LD_LIBRARY_PATH=/app/usr/lib /check/check-streams.sh /check/check-libmpv'
+      - name: Run on Fedora with its runtime libraries only
+        run: |
+          docker run --rm -v "$APP:/oxyfin.AppImage:ro" -v "$APPDIR_PATH:/app:ro" -v "$PWD/check:/check:ro" "$FEDORA_IMAGE" bash -euo pipefail -c '
+            dnf install -y -q ca-certificates python3 alsa-lib dbus-libs libdrm libglvnd-egl fontconfig pulseaudio-libs \
+              libwayland-client libX11 libX11-xcb libxcb libxkbcommon libxkbcommon-x11 >/dev/null
+            if ldd /app/usr/bin/oxyfin | grep -F "not found"; then exit 1; fi
+            /oxyfin.AppImage --appimage-extract-and-run --version
+            # The certificate bundle the AppRun of the AppImage picks here.
+            for bundle in $(sed -n "s/^bundles=\"\(.*\)\"$/\1/p" /app/AppRun); do
+              if [ -f "$bundle" ]; then break; fi
+            done
+            ls -lL "$bundle"
+            SSL_CERT_FILE=$bundle LD_LIBRARY_PATH=/app/usr/lib /check/check-streams.sh /check/check-libmpv'
+
   hygiene:
     name: Repository hygiene
     runs-on: ubuntu-latest
@@ -463,13 +648,14 @@ jobs:
 
   release:
     name: Release
-    needs: [rust, smoke, flatpak-smoke, hygiene, deny, nix]
+    needs: [rust, smoke, flatpak-smoke, appimage-smoke, hygiene, deny, nix]
     # Forks get the workflow but must not publish; pull requests and branch pushes never reach this job.
     if: >-
       github.repository == '0xsharkboy/Oxyfin'
       && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
       && needs.rust.result == 'success' && needs.smoke.result == 'success'
       && needs.flatpak-smoke.result == 'success'
+      && needs.appimage-smoke.result == 'success'
       && needs.hygiene.result == 'success' && needs.deny.result == 'success' && needs.nix.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -523,7 +709,7 @@ jobs:
         run: |
           ls -l
           for file in "oxyfin-$VERSION-windows-x86_64.zip" "oxyfin-$VERSION-macos-universal.dmg" \
-            "oxyfin-$VERSION-linux-x86_64.flatpak"; do
+            "oxyfin-$VERSION-linux-x86_64.flatpak" "oxyfin-$VERSION-linux-x86_64.AppImage"; do
             if [[ ! -f $file ]]; then
               echo "error: $file is missing" >&2
               exit 1
