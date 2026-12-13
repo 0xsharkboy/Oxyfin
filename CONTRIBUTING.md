@@ -1,6 +1,6 @@
 # Contributing to Oxyfin
 
-These are the rules every change to Oxyfin follows, whether it is written by a human or an AI agent. The CI enforces most of them; the rest is checked in review.
+Thanks for helping. This guide takes you from a fresh clone to a merged pull request, then lists the rules every change follows, whether it is written by a human or an AI agent. The CI enforces most of them; the rest is checked in review.
 
 ## Language
 
@@ -8,7 +8,14 @@ Everything in the repository is written in English: code, identifiers, comments,
 
 ## Getting started
 
-### With Nix (recommended)
+1. [Fork](https://github.com/0xsharkboy/Oxyfin/fork) the repository and clone your fork.
+2. Set up the toolchain and libmpv, with Nix or by hand for your system (below).
+3. Run the app: `cargo run -p oxyfin`. You need a Jellyfin server to sign in to: your own, or the disposable one of [Testing against a real Jellyfin server](#testing-against-a-real-jellyfin-server).
+4. Run the checks CI runs: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`. The first build takes several minutes.
+
+`cargo build --no-default-features` builds the app without libmpv on any system, with playback disabled: enough to work on the interface or the API client without setting libmpv up.
+
+### With Nix (recommended on Linux)
 
 ```sh
 nix develop
@@ -18,23 +25,17 @@ The dev shell provides the Rust toolchain, libmpv and every system library the a
 
 `nix build` builds the package the flake ships (`packages.default`, run with `nix run`): the release binary in `result/bin/oxyfin` and the files of `data/` under `result/share/`. The package does not run the tests, which CI runs with cargo.
 
-### Without Nix
+### Linux without Nix
 
-Install:
-
-- the stable Rust toolchain with `rustfmt` and `clippy` (via [rustup](https://rustup.rs));
-- `pkg-config` and the libmpv development package (`libmpv-dev`, `mpv-devel` or equivalent);
-- on Linux, the Wayland, X11, xkbcommon, fontconfig, D-Bus and OpenGL development packages.
-
-On macOS, install mpv with [Homebrew](https://brew.sh) and point the linker at Homebrew's libraries (`/opt/homebrew/lib` on Apple Silicon, `/usr/local/lib` on Intel):
+Install the stable Rust toolchain with `rustfmt` and `clippy` (via [rustup](https://rustup.rs)), `pkg-config`, a C compiler, and the development packages of libmpv (`libmpv-dev`, `mpv-devel` or equivalent), fontconfig, xkbcommon and D-Bus. The window loads the Wayland or X11 and OpenGL libraries at runtime. On Debian or Ubuntu:
 
 ```sh
-brew install mpv
-export LIBRARY_PATH="$(brew --prefix)/lib"
-cargo run -p oxyfin
+sudo apt install build-essential pkg-config libmpv-dev libfontconfig-dev libxkbcommon-dev libdbus-1-dev
 ```
 
-On Windows, install the Visual Studio C++ build tools (rustup offers them) and [7-Zip](https://www.7-zip.org), then fetch the libmpv build CI uses, in PowerShell:
+### Windows
+
+Install [rustup](https://rustup.rs) with the Visual Studio C++ build tools it offers, and [7-Zip](https://www.7-zip.org). Then fetch the libmpv build CI uses, in PowerShell:
 
 ```powershell
 ./packaging/windows/fetch-mpv.ps1 -Destination C:\mpv
@@ -43,22 +44,63 @@ $env:PATH = "C:\mpv;$env:PATH" # libmpv-2.dll, to run the app and the tests
 cargo run -p oxyfin
 ```
 
-The script downloads a pinned build, checks its SHA-256 and makes the `mpv.lib` import library the MSVC linker needs. `cargo build --no-default-features` builds the app without libmpv on any system, with playback disabled.
+The script downloads a pinned build, checks its SHA-256 and makes the `mpv.lib` import library the MSVC linker needs. Set `LIB` and `PATH` again in each new shell.
 
-The packages CI attaches to each run are made by `packaging/windows/package.ps1` (a zip of `oxyfin.exe`, `libmpv-2.dll` and a README, built with `RUSTFLAGS="-C target-feature=+crt-static"`) and `packaging/macos/bundle.sh` (`Oxyfin.app` in a universal `.dmg` for macOS 11 or later). The macOS package does not use Homebrew's mpv: `packaging/macos/build-libmpv.sh` builds a single `libmpv.2.dylib` per architecture from pinned sources (FFmpeg, libplacebo, libass and their dependencies linked in statically, checked by SHA-256), with `MACOSX_DEPLOYMENT_TARGET=11.0` and `brew install meson ninja nasm pkgconf`; CI caches it, builds `oxyfin` against it on an Apple Silicon and an Intel runner, merges both with `lipo` and bundles them (`brew install librsvg`). See the `package`, `macos-build` and `macos-package` jobs of `.github/workflows/ci.yml` for how they are called.
+### macOS
 
-Then activate the git hooks once:
+Install the Xcode command line tools (`xcode-select --install`) and [rustup](https://rustup.rs). The quickest way to a working libmpv is [Homebrew](https://brew.sh)'s mpv, with the linker pointed at Homebrew's libraries:
+
+```sh
+brew install mpv
+export LIBRARY_PATH="$(brew --prefix)/lib"
+cargo run -p oxyfin
+```
+
+CI and the disk image use a libmpv built from pinned sources instead, for macOS 11 or later. To reproduce it, for example when a bug only shows in the packaged app, build it with `packaging/macos/build-libmpv.sh` (it needs meson, ninja, nasm and pkgconf, such as `brew install meson ninja nasm pkgconf`):
+
+```sh
+MACOSX_DEPLOYMENT_TARGET=11.0 packaging/macos/build-libmpv.sh ~/oxyfin-libmpv
+```
+
+Its install name points into the app bundle, so to link and run from cargo, do what the "Link against the pinned libmpv" step of the `rust` job in `.github/workflows/ci.yml` does: copy `libmpv.2.dylib` to a directory, set its install name to that path with `install_name_tool -id`, sign it again with `codesign --force --sign -`, add a `libmpv.dylib` link to it and set `LIBRARY_PATH` to that directory.
+
+### Activate the git hooks
+
+Without Nix, activate the git hooks once:
 
 ```sh
 git config core.hooksPath .githooks
 ```
+
+## Where the code lives
+
+| Path | What |
+|---|---|
+| `crates/oxyfin-api` | Typed Jellyfin HTTP client. No UI code. |
+| `crates/oxyfin-player` | Safe libmpv wrapper, OpenGL video rendering and the Windows and macOS media controls. The only crate allowed to use `unsafe`. |
+| `crates/oxyfin-core` | Application logic: session, use cases, progress sync, caching. |
+| `crates/oxyfin` | The app: Slint UI (`ui/`), its Rust glue (`src/`), translations (`po/`) and UI flow tests (`tests/`). |
+| `data/` | Desktop entry, icon, AppStream metainfo and screenshots. |
+| `flatpak/`, `packaging/` | Flatpak manifest, AUR package, Windows and macOS packaging scripts. |
+| `scripts/` | Test and demo Jellyfin servers, the headless app, release checks. |
+| `.github/` | CI workflow, its composite actions, issue and pull request templates. |
+| `spikes/` | Throwaway prototypes, outside the workspace. Reference only. |
+
+The UI never talks to HTTP or mpv directly: it goes through `oxyfin-core`. [`ROADMAP.md`](ROADMAP.md) says what is done and planned, and [`AGENTS.md`](AGENTS.md) holds extra rules for AI coding agents.
+
+## Picking an issue
+
+- Issues labelled [`good first issue`](https://github.com/0xsharkboy/Oxyfin/labels/good%20first%20issue) are small and self-contained; [`help wanted`](https://github.com/0xsharkboy/Oxyfin/labels/help%20wanted) ones are open to anyone.
+- Say in the issue that you are working on it, so two people do not do the same work. For anything larger than a fix, describe your approach there first.
+- Unchecked items of the roadmap are welcome too: open an issue or a discussion before starting one.
+- Translations need no issue: see [Translations](#translations).
 
 ## Workflow
 
 1. Branch from an up-to-date `main`. Name the branch `<type>/<short-description>`, for example `feat/quick-connect` or `fix/resume-position`.
 2. Commit in small, self-contained steps (see below).
 3. Rebase on `main` when it moves. Never merge `main` into your branch.
-4. Open a pull request against `main`. It is merged once CI is green, using **rebase and merge**: every commit of the branch lands on `main` as is.
+4. Open a pull request against `main` and fill in its checklist. It is merged once the required checks pass and the change is reviewed, using **rebase and merge**: every commit of the branch lands on `main` as is.
 5. Because commits are kept, clean up history before merging (`git rebase -i`, `fixup!` commits), never after.
 
 Nobody pushes directly to `main`.
@@ -91,6 +133,22 @@ The hooks in `.githooks/` run the fast checks locally. CI runs the same checks, 
 | `commit-msg` | Conventional Commits format, allowed scope, summary length, no em dash |
 | `pre-push` | `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` |
 
+## CI and required checks
+
+Every pull request and every push to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). A pull request can be merged only when these checks pass:
+
+| Check | What it does |
+|---|---|
+| Rust (ubuntu-latest, windows-latest, macos-15 arm64, macos-15-intel x86_64) | `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` with libmpv on each system |
+| Package (windows x86_64), Package (macos universal) | Builds the Windows zip and the universal macOS disk image |
+| Smoke test (windows x86_64, macos 15 arm64, macos 15 x86_64) | Runs the packaged app with `--version`, then starts it for a few seconds, using only what the package holds |
+| Repository hygiene | No em dash, no working documents under `docs/superpowers/` or `.superpowers/` |
+| Commit messages | Every commit of the pull request follows the format above |
+| cargo-deny | Licenses compatible with GPL-3.0, no crate with a known advisory |
+| Nix flake | `nix flake check` |
+
+Other jobs run too without being required: Rust without libmpv (`--no-default-features`), the per-architecture macOS builds, the Linux Flatpak bundle and its smoke test. The packages of each run are under Artifacts on its page. A failed job shows its log there; run the same command locally to reproduce it. Since the macOS runners are slow and libmpv for macOS is built from source, the first run after a change to `packaging/macos/build-libmpv.sh` takes much longer than the next ones, which use the cache.
+
 ## Code standards
 
 - `rustfmt` formatting and zero `clippy` warnings.
@@ -99,10 +157,15 @@ The hooks in `.githooks/` run the fast checks locally. CI runs the same checks, 
 - Logging goes through the `log` facade. No `println!` outside the binary's entry point.
 - `unsafe` is only allowed in `oxyfin-player`, around libmpv and the Windows and macOS media APIs. Every `unsafe` block has a `// SAFETY:` comment explaining why it is sound.
 - Prototypes under `spikes/` are exempt from the `unsafe`, `println!` and test rules.
-- Every user-facing string goes through Slint translations (`@tr(...)`). After changing one, regenerate the catalog with `find crates/oxyfin/ui -name "*.slint" | sort | xargs slint-tr-extractor --package-name oxyfin -o crates/oxyfin/po/oxyfin.pot` (the extractor is in the Nix dev shell).
-- Translations are bundled into the binary from `crates/oxyfin/po/<lang>/LC_MESSAGES/oxyfin.po`. After regenerating the catalog, update each language with `msgmerge --update crates/oxyfin/po/<lang>/LC_MESSAGES/oxyfin.po crates/oxyfin/po/oxyfin.pot` (`msgmerge` comes from gettext) and translate the new and fuzzy entries; the `po_complete` tests fail while a French entry is missing, empty or still flagged fuzzy (Slint drops fuzzy entries).
-- To add a language, copy the catalog to `crates/oxyfin/po/<lang>/LC_MESSAGES/oxyfin.po` (`<lang>` is the two-letter code, such as `de`), set `Language` and `Plural-Forms` in its header, translate every entry, and add a completeness test like the French one. Keep `Oxyfin`, `Jellyfin` and `Quick Connect` untranslated and the `{}` and `{n}` placeholders unchanged. At startup the app picks the language from `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` and `LANG`, then from the system locale, and falls back to English.
+- Every user-facing string goes through Slint translations (`@tr(...)`), see [Translations](#translations).
 - The UI follows the [reference design](https://www.figma.com/design/KjhDn8ypMS0CP6UQNP5Lbv). Colors, spacing and radii come from the `Theme` global, never from literal values.
+
+## Translations
+
+- Translations are bundled into the binary from `crates/oxyfin/po/<lang>/LC_MESSAGES/oxyfin.po`, gettext catalogs that any PO editor opens.
+- After changing a user-facing string, regenerate the catalog with `find crates/oxyfin/ui -name "*.slint" | sort | xargs slint-tr-extractor --package-name oxyfin -o crates/oxyfin/po/oxyfin.pot` (the extractor is in the Nix dev shell), then update each language with `msgmerge --update crates/oxyfin/po/<lang>/LC_MESSAGES/oxyfin.po crates/oxyfin/po/oxyfin.pot` (`msgmerge` comes from gettext) and translate the new and fuzzy entries. The `po_complete` tests fail while a French entry is missing, empty or still flagged fuzzy (Slint drops fuzzy entries).
+- To add a language, copy the catalog to `crates/oxyfin/po/<lang>/LC_MESSAGES/oxyfin.po` (`<lang>` is the two-letter code, such as `de`), set `Language` and `Plural-Forms` in its header, translate every entry, and add a completeness test like the French one. Keep `Oxyfin`, `Jellyfin` and `Quick Connect` untranslated and the `{}` and `{n}` placeholders unchanged.
+- At startup the app picks the language from `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` and `LANG`, then from the system locale, and falls back to English; Settings can override it.
 
 ## Documentation and comments
 
@@ -201,6 +264,13 @@ nix shell --impure --expr 'with import (builtins.getFlake "nixpkgs") {}; python3
   -c python3 flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json
 ```
 
+CI builds the same manifest in the `Package (linux flatpak)` job: `flatpak-builder` from Ubuntu's packages, the runtime and SDK from Flathub, and the builder state cached under a key made from the files of `flatpak/`, so only the app module is rebuilt while they do not change. `flatpak build-bundle` then exports `oxyfin-X.Y.Z-linux-x86_64.flatpak`, which names Flathub as its runtime repository so that `flatpak install` can fetch the runtime, and `Smoke test (linux flatpak)` installs it on a clean runner and runs `--version`. To make the same bundle locally, add `--repo=/tmp/oxyfin-flatpak/repo` to the build command above, then:
+
+```sh
+flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+  /tmp/oxyfin-flatpak/repo /tmp/oxyfin-flatpak/oxyfin.flatpak io.github._0xsharkboy.Oxyfin
+```
+
 ## AUR
 
 `packaging/aur/oxyfin-git/` holds the `PKGBUILD` of the `oxyfin-git` package, which builds the latest commit of `main`, and its `.SRCINFO`. After editing the `PKGBUILD`, regenerate `.SRCINFO` on Arch (or in the container below) and commit both:
@@ -243,13 +313,27 @@ Publishing to the AUR is done by the maintainer.
 
 To cut release `X.Y.Z`:
 
-1. On `main`, set `version` in `[workspace.package]` of `Cargo.toml` (and refresh `Cargo.lock`), add the metainfo `<release>` as the first entry, regenerate `CHANGELOG.md`, and merge these changes through a pull request.
+1. In a pull request, set `version` in `[workspace.package]` of `Cargo.toml` (and refresh `Cargo.lock`), add the metainfo `<release>` as the first entry, set the AUR `pkgver` to what `pkgver()` will report from the new tag (`X.Y.Z.r0.g<hash>`, the hash being nominal since merging rewrites it) with its `.SRCINFO`, and regenerate `CHANGELOG.md` last. Merge it.
 2. Check the result from the repository root: `scripts/release-version.sh vX.Y.Z` and `scripts/release-notes.sh X.Y.Z`.
 3. Tag the merged commit and push the tag: `git tag -a vX.Y.Z -m "Oxyfin X.Y.Z"`, then `git push origin vX.Y.Z`.
 
-Pushing the tag runs the CI workflow on it: every check of a pull request, the Windows zip, the universal macOS dmg and their smoke tests. When they all pass, the Release job checks that the tag matches `Cargo.toml` and the newest metainfo release, and that the commit is on `main`, then creates the GitHub release "Oxyfin X.Y.Z", a pre-release while the version is `0.x`, with that version's `CHANGELOG.md` section as notes. It attaches both packages and a `SHA256SUMS` file. If the release already exists, its title, pre-release flag and files are updated and its notes are kept, so you can write the release notes by hand before or after the tag.
+Pushing the tag runs the CI workflow on it: every check of a pull request, the three packages below and their smoke tests. When they all pass, the Release job checks that the tag matches `Cargo.toml` and the newest metainfo release, and that the commit is on `main`, then creates the GitHub release "Oxyfin X.Y.Z", a pre-release while the version is `0.x`, with that version's `CHANGELOG.md` section as notes. It attaches the packages and a `SHA256SUMS` file. If the release already exists, its title, pre-release flag and files are updated and its notes are kept, so you can write the release notes by hand before or after the tag.
 
 The packages are not signed: the Windows build has no Authenticode signature and the macOS app is signed ad hoc, without notarization. Say so in the release notes.
+
+### Packages
+
+Each CI run builds three packages, which the Release job attaches to the GitHub release of a tag:
+
+| File | Made by |
+|---|---|
+| `oxyfin-X.Y.Z-windows-x86_64.zip` | `packaging/windows/package.ps1`: `oxyfin.exe`, built with `RUSTFLAGS="-C target-feature=+crt-static"` so no Visual C++ redistributable is needed, `libmpv-2.dll` from `fetch-mpv.ps1` and a README. |
+| `oxyfin-X.Y.Z-macos-universal.dmg` | `packaging/macos/bundle.sh`: `Oxyfin.app` for macOS 11 or later. `packaging/macos/build-libmpv.sh` builds one `libmpv.2.dylib` per architecture from pinned sources (FFmpeg, libplacebo, libass and their dependencies linked in statically, each checked by SHA-256), CI builds `oxyfin` against it on an Apple Silicon and an Intel runner, and `lipo` merges both. |
+| `oxyfin-X.Y.Z-linux-x86_64.flatpak` | The Flatpak manifest, see [Flatpak](#flatpak). |
+
+See the `package`, `macos-build`, `macos-package` and `flatpak` jobs of `.github/workflows/ci.yml` for how they are called, and the smoke test jobs for how each is checked.
+
+### Attaching the packages again
 
 To attach the packages to an existing tag again, for example after a failed run, start the CI workflow by hand with the tag as input. It builds the commit of the ref it runs on:
 
@@ -257,7 +341,7 @@ To attach the packages to an existing tag again, for example after a failed run,
 gh workflow run ci.yml --ref vX.Y.Z -f tag=vX.Y.Z
 ```
 
-Tags made before the Release job existed, such as `v0.1.0`, hold neither this workflow nor the packaging scripts, so they cannot build themselves. Run the workflow on `main` instead (`gh workflow run ci.yml --ref main -f tag=v0.1.0`): this only works while `main` still has that version in `Cargo.toml` and the metainfo, and the packages then contain `main` as of that run, not the tagged commit. The run summary gives both commits and how far apart they are.
+A run on a later commit than the tag, such as `main`, also works while that commit still has the tag's version in `Cargo.toml` and the metainfo; the packages then contain that commit, and the run summary gives both commits and how far apart they are. `v0.1.0` predates the Release job and has no packages: its tree holds neither this workflow nor the packaging scripts, and `main` has moved past its version.
 
 ## Before opening a pull request
 
