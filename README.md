@@ -67,7 +67,7 @@ nix run github:0xsharkboy/Oxyfin/v0.2.0   # pinned to a release
 
 **Arch Linux (AUR).** Coming soon. The `oxyfin-git` package is ready in [`packaging/aur/oxyfin-git/`](packaging/aur/oxyfin-git/) but not published yet; you can build it with `makepkg -si` from that directory.
 
-**Flathub.** Not yet. The manifest in [`flatpak/`](flatpak/) builds the same app as the bundle; see [CONTRIBUTING.md](CONTRIBUTING.md#flatpak).
+**Flathub.** Not yet. The manifest in [`flatpak/`](flatpak/) builds the same app as the bundle (see [CONTRIBUTING.md](CONTRIBUTING.md#flatpak)), and [`packaging/flathub/`](packaging/flathub/) holds the one meant for Flathub.
 
 **From source.** You need the stable Rust toolchain (edition 2024, via [rustup](https://rustup.rs)), `pkg-config`, a C compiler and libmpv. On Debian or Ubuntu:
 
