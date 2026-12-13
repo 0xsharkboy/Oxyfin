@@ -90,6 +90,22 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.1" date="2026-12-14">
+      <description>
+        <p>
+          Oxyfin 0.2.1 adds a Linux AppImage and gets ready for Flathub. The app itself does not
+          change since 0.2.0: this release is about packages and app store data.
+        </p>
+        <ul>
+          <li>A Linux AppImage on each release, for x86_64 distributions with glibc 2.35 or later</li>
+          <li>The Flatpak moves to the freedesktop 26.08 runtime and keeps the screen awake through a portal instead of a static permission</li>
+          <li>App store data that follows Flathub's guidelines: a shorter summary, branding colors and help links</li>
+          <li>New screenshots of the app window, sized for app stores</li>
+          <li>Release notes on GitHub built from this description and the download table of the README</li>
+        </ul>
+      </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v0.2.1</url>
+    </release>
     <release version="0.2.0" date="2026-12-13">
       <description>
         <p>
