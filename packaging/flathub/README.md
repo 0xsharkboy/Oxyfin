@@ -5,7 +5,7 @@ This directory holds the manifest to submit to [flathub/flathub](https://github.
 ## Before submitting
 
 - **Generative AI policy.** Flathub's [requirements](https://docs.flathub.org/docs/for-app-authors/requirements) say that "Flathub manifests must not contain AI-generated or AI-assisted content", that AI-generated code and documentation in the app must be disclosed, and that AI tools must not open or write the submission pull request, its description or the replies to reviewers. This manifest and this guide were written with an AI agent: read the policy and decide what you submit, and write the pull request yourself.
-- **Pin a tag that has the current metainfo.** `v0.2.0` predates the Flathub fixes to the metainfo (summary length, screenshots pinned to a tag, branding colors). Cut the next release first, then set `tag` and `commit` of the `oxyfin` module to it, with the commit the tag points to (`git rev-parse vX.Y.Z^{commit}`).
+- **Pin the tag of the release.** The manifest builds `v0.2.1`, the first tag with the metainfo and screenshots that follow the guidelines. Its `commit` is a placeholder until the tag exists: set it to the commit the tag points to (`git rev-parse v0.2.1^{commit}`), and do the same with `tag` and `commit` for each later release.
 - **Use the tag's crate list.** `cargo-sources.json` must match the `Cargo.lock` of that tag: copy `flatpak/cargo-sources.json` from the tag, not from `main`.
 - **Use the latest runtime.** The linter warns when a newer `org.freedesktop.Platform` exists; Flathub wants the latest one at submission.
 - **Build and lint it locally**, from this directory:
@@ -44,7 +44,7 @@ The screen is kept awake during playback through the Inhibit portal, which needs
 ## What reviewers usually ask
 
 - Fewer permissions: expect questions on the Discord paths and on the MPRIS name. Renaming the bus name to `org.mpris.MediaPlayer2.io.github._0xsharkboy.Oxyfin` in a release would remove `--own-name`.
-- Screenshots: Flathub's [quality guidelines](https://docs.flathub.org/docs/for-app-authors/metainfo-guidelines/quality-guidelines) want the app window with its decorations and shadow, not maximized, at most 1000x700 (2000x1400 on HiDPI). The current ones are 1920x1080 window contents.
+- Screenshots: Flathub's [quality guidelines](https://docs.flathub.org/docs/for-app-authors/metainfo-guidelines/quality-guidelines) want the app window with its decorations and shadow, not maximized, at most 1000x700 (2000x1400 on HiDPI). The current ones are a 940x640 window at scale 2 (2000x1400 with its shadow).
 - License of the manifest, AI disclosure, and a summary and description that follow the metainfo guidelines.
 - Building from a tag with `tag` and `commit`, no network during the build, everything from source.
 
