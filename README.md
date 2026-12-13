@@ -98,12 +98,14 @@ A `PKGBUILD` for `oxyfin-git` lives in [`packaging/aur/oxyfin-git/`](packaging/a
 
 ### Windows and macOS (experimental)
 
-There is no release for these systems yet. Each CI run builds packages: open a recent run of the [CI workflow](https://github.com/0xsharkboy/Oxyfin/actions/workflows/ci.yml) on `main` and download, from its Artifacts section (a GitHub account is needed):
+Download the packages from the latest release on the [Releases page](https://github.com/0xsharkboy/Oxyfin/releases), under Assets:
 
 - `oxyfin-VERSION-windows-x86_64.zip`: extract the folder and run `oxyfin.exe`, keeping `libmpv-2.dll` next to it. The build is not signed: if SmartScreen warns, choose "More info", then "Run anyway".
 - `oxyfin-VERSION-macos-universal.dmg`, for Apple Silicon and Intel Macs on macOS 11 or later: open it and drag Oxyfin to Applications. The app is signed ad hoc but not notarized, so the first time, right-click (or Control-click) Oxyfin in Applications and choose Open, then Open again in the dialog. On recent macOS versions, if no Open button shows, go to System Settings › Privacy & Security and choose "Open Anyway".
 
-Because the packages are unsigned, the browser or SmartScreen may flag the download as dangerous and hold it, incomplete, until you choose to keep it. Keep it, then compare the SHA-256 of the downloaded file with the digest the run shows next to the artifact.
+Because the packages are unsigned, the browser or SmartScreen may flag the download as dangerous and hold it, incomplete, until you choose to keep it. Keep it, then compare its SHA-256 with the line for it in the release's `SHA256SUMS` file (`sha256sum -c SHA256SUMS --ignore-missing` on Linux, `shasum -a 256 -c SHA256SUMS --ignore-missing` on macOS, `Get-FileHash` in PowerShell on Windows).
+
+To try unreleased changes, each run of the [CI workflow](https://github.com/0xsharkboy/Oxyfin/actions/workflows/ci.yml) on `main` also builds both packages: download them from the run's Artifacts section (a GitHub account is needed) and compare their SHA-256 with the digest shown next to each artifact.
 
 ### From source
 
