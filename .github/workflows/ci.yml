@@ -505,7 +505,7 @@ jobs:
               echo "Warning: built from a later commit than the tag, $(git rev-list --count "$tagged..$GITHUB_SHA") commits ahead."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Extract the release notes
+      - name: Write the release notes
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: scripts/release-notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
