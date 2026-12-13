@@ -255,7 +255,7 @@ flatpak run io.github._0xsharkboy.Oxyfin
 flatpak uninstall --user --delete-data io.github._0xsharkboy.Oxyfin
 ```
 
-`flatpak-builder` runs `appstreamcli` from the host to compose the metainfo. Without Nix, install `flatpak-builder` and `appstream` from your distribution or use `flatpak run org.flatpak.Builder` with the same arguments. Lint the manifest with `flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest flatpak/io.github._0xsharkboy.Oxyfin.yml`.
+`flatpak-builder` runs `appstreamcli` from the host to compose the metainfo. Without Nix, install `flatpak-builder` and `appstream` from your distribution or use `flatpak run org.flatpak.Builder` with the same arguments. Lint the manifest with `flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest flatpak/io.github._0xsharkboy.Oxyfin.yml`. `packaging/flathub/` holds the manifest meant for Flathub, the same one built from a git tag, and its submission guide.
 
 After any change to `Cargo.lock`, regenerate `flatpak/cargo-sources.json` with [`flatpak-cargo-generator.py`](https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo) and commit it with the lock file:
 
