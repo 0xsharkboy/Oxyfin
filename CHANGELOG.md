@@ -2,6 +2,42 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
+## 0.2.0 (2026-12-13)
+
+### Features
+
+- **player**: load a user mpv.conf from the config directory
+- **ui**: log the video pipeline and show the display refresh rate
+- **player**: add system media controls for Windows and macOS
+- **ui**: show the playback in the Windows and macOS media controls
+- **player**: forward mpv warnings and errors to the app log
+- **player**: log the video pipeline once the first frame is shown
+
+### Bug fixes
+
+- **deps**: update pin-project-lite, whose 0.2.17 was yanked
+- **ui**: keep the genre chips of the hover card inside it
+- **ui**: centre the player title on its back button
+- **ui**: give the top bar the same space below its content as above
+- **core**: list one episode per series in continue watching
+- **ui**: open the context menu at once with what the card knows
+- **ui**: keep the hover outline on the card whose menu is open
+- **deps**: update serde_json for RUSTSEC-2026-0649 and 0650
+- **ui**: open no console window with the Windows release build
+- **deps**: update serde, whose 1.0.229 was yanked
+- **deps**: update owned_ttf_parser and ab_glyph, as 0.25.1 was yanked
+
+### Performance
+
+- **api**: capitalize JSON keys while decoding, without a value tree
+- **core**: share image downloads and keep the memory LRU cheap
+- **core**: read the saved pages in one pass
+- **ui**: decode images straight into Slint buffers, without alpha
+- **ui**: find library cards by index instead of scanning the grid
+- **ui**: request backdrops at a few common widths
+- **ui**: run the runtime on at most four worker threads
+- **player**: cap the demuxer cache of network streams
+- **player**: skip the full downscaling pass on Windows
 ## 0.1.0 (2026-11-29)
 
 ### Features
