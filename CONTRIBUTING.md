@@ -241,6 +241,24 @@ Publishing to the AUR is done by the maintainer.
 - Before tagging, add the release to `<releases>` in `data/io.github._0xsharkboy.Oxyfin.metainfo.xml`, with the tag date, and validate it with `appstreamcli validate --no-net`.
 - `CHANGELOG.md` is generated from commit messages with `git-cliff` (configured in `cliff.toml`; `nix shell nixpkgs#git-cliff` provides it). Before tagging, run `git cliff --tag vX.Y.Z -o CHANGELOG.md`, commit the result, then tag that commit. Only `feat`, `fix` and `perf` commits are listed, and `spike` commits are left out.
 
+To cut release `X.Y.Z`:
+
+1. On `main`, set `version` in `[workspace.package]` of `Cargo.toml` (and refresh `Cargo.lock`), add the metainfo `<release>` as the first entry, regenerate `CHANGELOG.md`, and merge these changes through a pull request.
+2. Check the result from the repository root: `scripts/release-version.sh vX.Y.Z` and `scripts/release-notes.sh X.Y.Z`.
+3. Tag the merged commit and push the tag: `git tag -a vX.Y.Z -m "Oxyfin X.Y.Z"`, then `git push origin vX.Y.Z`.
+
+Pushing the tag runs the CI workflow on it: every check of a pull request, the Windows zip, the universal macOS dmg and their smoke tests. When they all pass, the Release job checks that the tag matches `Cargo.toml` and the newest metainfo release, and that the commit is on `main`, then creates the GitHub release "Oxyfin X.Y.Z", a pre-release while the version is `0.x`, with that version's `CHANGELOG.md` section as notes. It attaches both packages and a `SHA256SUMS` file. If the release already exists, its title, pre-release flag and files are updated and its notes are kept, so you can write the release notes by hand before or after the tag.
+
+The packages are not signed: the Windows build has no Authenticode signature and the macOS app is signed ad hoc, without notarization. Say so in the release notes.
+
+To attach the packages to an existing tag again, for example after a failed run, start the CI workflow by hand with the tag as input. It builds the commit of the ref it runs on:
+
+```sh
+gh workflow run ci.yml --ref vX.Y.Z -f tag=vX.Y.Z
+```
+
+Tags made before the Release job existed, such as `v0.1.0`, hold neither this workflow nor the packaging scripts, so they cannot build themselves. Run the workflow on `main` instead (`gh workflow run ci.yml --ref main -f tag=v0.1.0`): this only works while `main` still has that version in `Cargo.toml` and the metainfo, and the packages then contain `main` as of that run, not the tagged commit. The run summary gives both commits and how far apart they are.
+
 ## Before opening a pull request
 
 - [ ] `cargo fmt --all --check`
