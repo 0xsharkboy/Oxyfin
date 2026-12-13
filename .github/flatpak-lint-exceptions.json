@@ -1,0 +1,6 @@
+{
+  "io.github._0xsharkboy.Oxyfin": {
+    "appstream-external-screenshot-url": "Flathub mirrors the screenshots on its own builders; mirroring them in CI would put them in the release bundle",
+    "appstream-screenshots-not-mirrored-in-ostree": "Flathub mirrors the screenshots on its own builders; mirroring them in CI would put them in the release bundle"
+  }
+}
