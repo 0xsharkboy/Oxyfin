@@ -147,7 +147,7 @@ Every pull request and every push to `main` runs [`.github/workflows/ci.yml`](.g
 | cargo-deny | Licenses compatible with GPL-3.0, no crate with a known advisory |
 | Nix flake | `nix flake check` |
 
-Other jobs run too without being required: Rust without libmpv (`--no-default-features`), the per-architecture macOS builds, the Linux Flatpak bundle and its smoke test. The packages of each run are under Artifacts on its page. A failed job shows its log there; run the same command locally to reproduce it. Since the macOS runners are slow and libmpv for macOS is built from source, the first run after a change to `packaging/macos/build-libmpv.sh` takes much longer than the next ones, which use the cache.
+Other jobs run too without being required: Rust without libmpv (`--no-default-features`), the per-architecture macOS builds, the Linux Flatpak bundle and the AppImage with their smoke tests. The packages of each run are under Artifacts on its page. A failed job shows its log there; run the same command locally to reproduce it. Since the macOS runners are slow and libmpv for macOS is built from source, the first run after a change to `packaging/macos/build-libmpv.sh` takes much longer than the next ones, which use the cache. The same goes for the AppImage after a change to `packaging/linux/build-libmpv.sh` or `packaging/libmpv/common.sh`.
 
 ## Code standards
 
@@ -317,21 +317,22 @@ To cut release `X.Y.Z`:
 2. Check the result from the repository root: `scripts/release-version.sh vX.Y.Z` and `scripts/release-notes.sh X.Y.Z`.
 3. Tag the merged commit and push the tag: `git tag -a vX.Y.Z -m "Oxyfin X.Y.Z"`, then `git push origin vX.Y.Z`.
 
-Pushing the tag runs the CI workflow on it: every check of a pull request, the three packages below and their smoke tests. When they all pass, the Release job checks that the tag matches `Cargo.toml` and the newest metainfo release, and that the commit is on `main`, then creates the GitHub release "Oxyfin X.Y.Z", a pre-release while the version is `0.x`, with the notes printed by `scripts/release-notes.sh X.Y.Z`: the paragraph of the metainfo release, the default screenshot at the tag, the Download table of the README, the highlights of the metainfo release and links to the known limits and the changelog at the tag. It attaches the packages and a `SHA256SUMS` file. If the release already exists, its title, pre-release flag and files are updated and its notes are kept, so you can write the release notes by hand before or after the tag.
+Pushing the tag runs the CI workflow on it: every check of a pull request, the four packages below and their smoke tests. When they all pass, the Release job checks that the tag matches `Cargo.toml` and the newest metainfo release, and that the commit is on `main`, then creates the GitHub release "Oxyfin X.Y.Z", a pre-release while the version is `0.x`, with the notes printed by `scripts/release-notes.sh X.Y.Z`: the paragraph of the metainfo release, the default screenshot at the tag, the Download table of the README, the highlights of the metainfo release and links to the known limits and the changelog at the tag. It attaches the packages and a `SHA256SUMS` file. If the release already exists, its title, pre-release flag and files are updated and its notes are kept, so you can write the release notes by hand before or after the tag.
 
 The packages are not signed: the Windows build has no Authenticode signature and the macOS app is signed ad hoc, without notarization. The generated notes say so and link to the Download section of the README.
 
 ### Packages
 
-Each CI run builds three packages, which the Release job attaches to the GitHub release of a tag:
+Each CI run builds four packages, which the Release job attaches to the GitHub release of a tag:
 
 | File | Made by |
 |---|---|
 | `oxyfin-X.Y.Z-windows-x86_64.zip` | `packaging/windows/package.ps1`: `oxyfin.exe`, built with `RUSTFLAGS="-C target-feature=+crt-static"` so no Visual C++ redistributable is needed, `libmpv-2.dll` from `fetch-mpv.ps1` and a README. |
 | `oxyfin-X.Y.Z-macos-universal.dmg` | `packaging/macos/bundle.sh`: `Oxyfin.app` for macOS 11 or later. `packaging/macos/build-libmpv.sh` builds one `libmpv.2.dylib` per architecture from pinned sources (FFmpeg, libplacebo, libass and their dependencies linked in statically, each checked by SHA-256), CI builds `oxyfin` against it on an Apple Silicon and an Intel runner, and `lipo` merges both. |
 | `oxyfin-X.Y.Z-linux-x86_64.flatpak` | The Flatpak manifest, see [Flatpak](#flatpak). |
+| `oxyfin-X.Y.Z-linux-x86_64.AppImage` | `packaging/linux/appimage.sh`, in an Ubuntu 22.04 container so that it needs glibc 2.35 at most. `packaging/linux/build-libmpv.sh` builds libmpv from the pinned sources of the macOS build (shared in `packaging/libmpv/common.sh`) plus OpenSSL, libva and the headers of NVDEC, linuxdeploy bundles it with the libraries the binary needs except those of the [AppImage excludelist](https://github.com/AppImageCommunity/pkg2appimage/blob/master/excludelist), D-Bus, PulseAudio and xkbcommon, which come from the host, and appimagetool packs it with a pinned runtime. `packaging/linux/AppRun` points the bundled OpenSSL at the system certificates. |
 
-See the `package`, `macos-build`, `macos-package` and `flatpak` jobs of `.github/workflows/ci.yml` for how they are called, and the smoke test jobs for how each is checked.
+See the `package`, `macos-build`, `macos-package`, `flatpak` and `appimage` jobs of `.github/workflows/ci.yml` for how they are called, and the smoke test jobs for how each is checked.
 
 ### Attaching the packages again
 

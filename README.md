@@ -45,12 +45,15 @@ From 0.2.0 on, every release on the [Releases page](https://github.com/0xsharkbo
 | **Windows** 10 or later, 64-bit | `oxyfin-VERSION-windows-x86_64.zip` | Extract the folder and run `oxyfin.exe`, keeping `libmpv-2.dll` next to it. |
 | **macOS** 11 or later, Apple Silicon and Intel | `oxyfin-VERSION-macos-universal.dmg` | Open it and drag Oxyfin to Applications. |
 | **Linux**, x86_64 | `oxyfin-VERSION-linux-x86_64.flatpak` | `flatpak install --user oxyfin-*.flatpak` |
+| **Linux**, x86_64, glibc 2.35 or later | `oxyfin-VERSION-linux-x86_64.AppImage` | `chmod +x oxyfin-*.AppImage`, then run it. |
 
 **Windows.** The build is not signed: if SmartScreen warns, choose "More info", then "Run anyway".
 
 **macOS.** The app is signed ad hoc but not notarized, so Gatekeeper blocks the first launch. Right-click (or Control-click) Oxyfin in Applications and choose Open, then Open again in the dialog. If no Open button shows, go to System Settings › Privacy & Security and choose "Open Anyway". This is needed once.
 
-**Linux.** The bundle needs [Flatpak](https://flatpak.org/setup/); the first install also downloads the freedesktop runtime from Flathub. Start Oxyfin from the applications menu or with `flatpak run io.github._0xsharkboy.Oxyfin`. The bundle does not update itself: install the one of each new release.
+**Linux Flatpak.** The bundle needs [Flatpak](https://flatpak.org/setup/); the first install also downloads the freedesktop runtime from Flathub. Start Oxyfin from the applications menu or with `flatpak run io.github._0xsharkboy.Oxyfin`. The bundle does not update itself: install the one of each new release.
+
+**Linux AppImage.** The AppImage runs on distributions with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36 and their successors) and takes its graphics drivers, sound and keyboard libraries from the system: Mesa or the NVIDIA driver, PulseAudio or PipeWire with its PulseAudio service, D-Bus, fontconfig and xkbcommon, which every desktop has. It mounts itself with FUSE; without FUSE, run it with `--appimage-extract-and-run`. It does not update itself or add itself to the applications menu; a tool such as AppImageLauncher or Gear Lever can. Settings and logs go to the same places as a native build (see [Files](#files)).
 
 **Checking a download.** Because the packages are unsigned, the browser or SmartScreen may flag the download and hold it, incomplete, until you choose to keep it. Keep it, then compare its SHA-256 with its line in `SHA256SUMS`: `sha256sum -c SHA256SUMS --ignore-missing` on Linux, `shasum -a 256 -c SHA256SUMS --ignore-missing` on macOS, `Get-FileHash` in PowerShell on Windows.
 
@@ -114,7 +117,7 @@ At runtime the window also loads the Wayland or X11 and OpenGL libraries. The de
 | | |
 |---|---|
 | **Jellyfin server** | 10.10 or later. Tested against 10.10, 10.11 and 12.4. Older servers are refused when connecting. |
-| **Linux** | x86_64 for the Flatpak bundle. Wayland, including HiDPI; X11 works, in copy mode (no direct VAAPI yet). |
+| **Linux** | x86_64 for the Flatpak bundle and the AppImage (glibc 2.35 or later). Wayland, including HiDPI; X11 works, in copy mode (no direct VAAPI yet). |
 | **Windows** | Windows 10 or later, x86_64. Built, tested and smoke-tested in CI on every change. |
 | **macOS** | macOS 11 or later, Apple Silicon and Intel, in one universal app. Tested on macOS 15 only; macOS 11 to 14 are untested. |
 
@@ -158,7 +161,7 @@ Power users can tune playback with an `mpv.conf` in the settings directory, read
 
 | System | File |
 |---|---|
-| Linux | `~/.config/oxyfin/mpv.conf` |
+| Linux, AppImage | `~/.config/oxyfin/mpv.conf` |
 | Flatpak | `~/.var/app/io.github._0xsharkboy.Oxyfin/config/oxyfin/mpv.conf` |
 | Windows | `%APPDATA%\Oxyfin\oxyfin\config\mpv.conf` |
 | macOS | `~/Library/Application Support/org.Oxyfin.oxyfin/mpv.conf` |

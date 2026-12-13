@@ -50,7 +50,7 @@ This file is the single source of truth for planned work. An item is checked onl
 - [x] Windows and macOS packages: a zip and a disk image built by CI and attached to each release, unsigned
 - [x] Universal macOS disk image for macOS 11 or later, with libmpv and FFmpeg built from pinned sources (tested on macOS 15; macOS 11 to 14 untested)
 - [x] Linux Flatpak bundle built by CI and attached to each release
-- [ ] Linux AppImage
+- [ ] Linux AppImage: built, smoke-tested and attached to each release by CI, not yet tested on real machines
 - [x] Media keys on Windows (SMTC) and macOS (MPNowPlayingInfoCenter)
 - [ ] Direct VAAPI on X11 (force EGL in the Slint winit backend)
 
@@ -68,3 +68,4 @@ This file is the single source of truth for planned work. An item is checked onl
 - The macOS disk image targets macOS 11 or later but was only tested on macOS 15, in CI and on a real Mac; macOS 11 to 14 are untested. Its libmpv streams HTTPS through Secure Transport, which stops at TLS 1.2, so a server that only accepts TLS 1.3 cannot play there. The packages are not signed or notarized, so the browser, SmartScreen or Gatekeeper may warn on first download or launch.
 - Once on macOS, switching to a lower quality mid-playback left the video drawn wrongly (a black area with stale edges) for the rest of that playback while sound and decoding were fine. It was not reproduced since; the mpv messages now in the log should show what happens if it returns.
 - The Flatpak bundle does not update itself: download and install the bundle of each new release. Oxyfin is not on Flathub yet.
+- The Linux AppImage needs glibc 2.35 or later, and the PulseAudio, ALSA, D-Bus, fontconfig, xkbcommon, Wayland and X11 client libraries of the host. Its libmpv plays through PulseAudio (or PipeWire's PulseAudio service) and ALSA, not through PipeWire directly, whose client library on glibc 2.35 systems is older than mpv needs. VAAPI uses the host's drivers; NVDEC needs the NVIDIA driver 530 or later. CI checks it on Ubuntu 22.04, the ubuntu-latest runner and Fedora 45, without a GPU; hardware decoding, Wayland and NVIDIA are untested.
