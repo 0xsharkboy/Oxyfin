@@ -1,6 +1,6 @@
 app-id: io.github._0xsharkboy.Oxyfin
 runtime: org.freedesktop.Platform
-runtime-version: '25.08'
+runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
@@ -15,10 +15,8 @@ finish-args:
   - --socket=pulseaudio
   # Access tokens are stored in the Secret Service keyring.
   - --talk-name=org.freedesktop.secrets
-  # Media keys and desktop media controls go through MPRIS.
+  # Media keys and desktop media controls go through MPRIS, under a name that is not the app ID.
   - --own-name=org.mpris.MediaPlayer2.oxyfin
-  # The screen is kept awake through the portal, or this service without one.
-  - --talk-name=org.freedesktop.ScreenSaver
   # Discord shows what plays, when the user turns it on: its IPC sockets, native or Flatpak.
   - --filesystem=xdg-run/discord-ipc-0
   - --filesystem=xdg-run/discord-ipc-1

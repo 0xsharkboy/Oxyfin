@@ -245,7 +245,7 @@ nix shell nixpkgs#appstream -c appstreamcli validate --no-net data/*.metainfo.xm
 
 ## Flatpak
 
-`flatpak/` holds the Flatpak manifest, `io.github._0xsharkboy.Oxyfin.yml`, on the freedesktop 25.08 runtime. It builds libmpv and the libraries the runtime lacks (libplacebo, libass, uchardet), uses the runtime's FFmpeg with its codecs-extra extension, and builds the app from the working tree (without `target/`) with the crates listed in `flatpak/cargo-sources.json`, since the build has no network. Build, install and run it for your user, keeping the build directories outside the repository:
+`flatpak/` holds the Flatpak manifest, `io.github._0xsharkboy.Oxyfin.yml`, on the freedesktop 26.08 runtime. It builds libmpv and the libraries the runtime lacks (libplacebo, libass, uchardet), uses the runtime's FFmpeg with its codecs-extra extension, and builds the app from the working tree (without `target/`) with the crates listed in `flatpak/cargo-sources.json`, since the build has no network. Build, install and run it for your user, keeping the build directories outside the repository:
 
 ```sh
 nix shell nixpkgs#flatpak-builder nixpkgs#appstream -c flatpak-builder --user --install --force-clean \
