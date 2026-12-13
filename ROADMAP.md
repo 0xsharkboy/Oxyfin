@@ -47,8 +47,10 @@ This file is the single source of truth for planned work. An item is checked onl
 
 - [ ] Multiple servers and users
 - [ ] Remote control from Jellyfin apps
-- [x] Windows and macOS packages: a zip and per-architecture disk images built by CI, unsigned
-- [ ] Universal macOS disk image and support below macOS 15 (build libmpv and FFmpeg ourselves instead of using Homebrew)
+- [x] Windows and macOS packages: a zip and a disk image built by CI and attached to each release, unsigned
+- [x] Universal macOS disk image for macOS 11 or later, with libmpv and FFmpeg built from pinned sources (tested on macOS 15; macOS 11 to 14 untested)
+- [x] Linux Flatpak bundle built by CI and attached to each release
+- [ ] Linux AppImage
 - [x] Media keys on Windows (SMTC) and macOS (MPNowPlayingInfoCenter)
 - [ ] Direct VAAPI on X11 (force EGL in the Slint winit backend)
 
@@ -63,5 +65,6 @@ This file is the single source of truth for planned work. An item is checked onl
 
 - External image subtitles (`.sup`, `.idx`/`.sub` files beside the video) do not show; image subtitles inside the video file show when the file plays as is, not in a conversion.
 - A video stream mpv cannot decode while its audio plays is not detected: the sound plays over a black picture and no conversion is offered. Choosing a quality below the bitrate of the file makes the server convert it.
-- The macOS disk image needs macOS 11 or later; CI only runs it on macOS 15, the oldest runner GitHub offers. Its libmpv streams HTTPS through Secure Transport, which stops at TLS 1.2, so a server that only accepts TLS 1.3 cannot play there. The packages are not signed or notarized, so the browser, SmartScreen or Gatekeeper may warn on first download or launch.
+- The macOS disk image targets macOS 11 or later but was only tested on macOS 15, in CI and on a real Mac; macOS 11 to 14 are untested. Its libmpv streams HTTPS through Secure Transport, which stops at TLS 1.2, so a server that only accepts TLS 1.3 cannot play there. The packages are not signed or notarized, so the browser, SmartScreen or Gatekeeper may warn on first download or launch.
 - Once on macOS, switching to a lower quality mid-playback left the video drawn wrongly (a black area with stale edges) for the rest of that playback while sound and decoding were fine. It was not reproduced since; the mpv messages now in the log should show what happens if it returns.
+- The Flatpak bundle does not update itself: download and install the bundle of each new release. Oxyfin is not on Flathub yet.
