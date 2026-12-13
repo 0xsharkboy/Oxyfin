@@ -3,7 +3,15 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*.*.*"]
   pull_request:
+  # Attaches packages to an existing tag's release: run on that tag, or on main for a tag older than this job.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the packages to, such as v0.1.0
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -374,3 +382,87 @@ jobs:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v31
       - run: nix flake check
+
+  release:
+    name: Release
+    needs: [rust, smoke, hygiene, deny, nix]
+    # Forks get the workflow but must not publish; pull requests and branch pushes never reach this job.
+    if: >-
+      github.repository == '0xsharkboy/Oxyfin'
+      && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+      && needs.rust.result == 'success' && needs.smoke.result == 'success'
+      && needs.hygiene.result == 'success' && needs.deny.result == 'success' && needs.nix.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check the tag and the versions
+        id: version
+        run: |
+          version=$(scripts/release-version.sh "$TAG")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ $GITHUB_REF == refs/tags/* && $GITHUB_REF != "refs/tags/$TAG" ]]; then
+            echo "error: the run is on $GITHUB_REF but the tag input is $TAG" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "error: $GITHUB_SHA is not on main" >&2
+            exit 1
+          fi
+          tagged=$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}") || {
+            echo "error: the tag $TAG does not exist" >&2
+            exit 1
+          }
+          {
+            echo "Packages built from $GITHUB_SHA for $TAG ($tagged)."
+            if [[ $tagged != "$GITHUB_SHA" ]]; then
+              echo
+              echo "Warning: built from a later commit than the tag, $(git rev-list --count "$tagged..$GITHUB_SHA") commits ahead."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Extract the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/release-notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: oxyfin-*
+          path: dist
+          merge-multiple: true
+          skip-decompress: true
+      - name: Write SHA256SUMS
+        working-directory: dist
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ls -l
+          for file in "oxyfin-$VERSION-windows-x86_64.zip" "oxyfin-$VERSION-macos-universal.dmg"; do
+            if [[ ! -f $file ]]; then
+              echo "error: $file is missing" >&2
+              exit 1
+            fi
+          done
+          sha256sum oxyfin-* > SHA256SUMS
+          cat SHA256SUMS
+      - name: Publish
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          prerelease=false
+          if [[ $VERSION == 0.* ]]; then prerelease=true; fi
+          files=(dist/oxyfin-* dist/SHA256SUMS)
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "Oxyfin $VERSION" --prerelease="$prerelease"
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" --verify-tag --title "Oxyfin $VERSION" \
+              --prerelease="$prerelease" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          gh release view "$TAG" --json url,isPrerelease,assets --jq '{url, isPrerelease, assets: [.assets[].name]}'
