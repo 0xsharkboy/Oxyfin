@@ -327,6 +327,83 @@ jobs:
             exit 1
           fi
 
+  flatpak:
+    name: Package (linux flatpak)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      MANIFEST: flatpak/io.github._0xsharkboy.Oxyfin.yml
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v7
+      - name: Install flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          # bubblewrap needs unprivileged user namespaces, which Ubuntu's AppArmor restricts.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - id: version
+        run: echo "version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "oxyfin") | .version')" >> "$GITHUB_OUTPUT"
+      # The dependency modules are rebuilt only when the manifest or the crate list changes.
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/flatpak-builder
+          key: flatpak-builder-${{ hashFiles('flatpak/**') }}
+          restore-keys: flatpak-builder-
+      - name: Build
+        run: >-
+          flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse --force-clean --ccache
+          --state-dir="$RUNNER_TEMP/flatpak-builder" --repo="$RUNNER_TEMP/repo" "$RUNNER_TEMP/build" "$MANIFEST"
+      - name: Bundle
+        run: |
+          mkdir -p dist
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            "$RUNNER_TEMP/repo" "dist/oxyfin-${{ steps.version.outputs.version }}-linux-x86_64.flatpak" \
+            io.github._0xsharkboy.Oxyfin
+          ls -l dist
+          du -sh "$RUNNER_TEMP/flatpak-builder"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/oxyfin-*.flatpak
+          archive: false
+          if-no-files-found: error
+
+  flatpak-smoke:
+    name: Smoke test (linux flatpak)
+    needs: flatpak
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OXYFIN_MEMORY_TOKENS: "1"
+    steps:
+      # No checkout and no flathub remote: the bundle brings in its runtime the way a user installs it.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: oxyfin-*-linux-x86_64.flatpak
+          path: dist
+          merge-multiple: true
+      - name: Install flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Install the bundle
+        run: |
+          bundle=$(ls dist/*.flatpak)
+          flatpak install --user --noninteractive -y "$bundle"
+          flatpak info --user io.github._0xsharkboy.Oxyfin
+      - name: Run --version
+        run: |
+          bundle=$(ls dist/*.flatpak)
+          expected=$(basename "$bundle" | sed -E 's/^oxyfin-(.+)-linux-x86_64\.flatpak$/oxyfin \1/')
+          out=$(dbus-run-session -- flatpak run io.github._0xsharkboy.Oxyfin --version)
+          echo "output: $out"
+          test "$out" = "$expected"
+
   hygiene:
     name: Repository hygiene
     runs-on: ubuntu-latest
@@ -385,12 +462,13 @@ jobs:
 
   release:
     name: Release
-    needs: [rust, smoke, hygiene, deny, nix]
+    needs: [rust, smoke, flatpak-smoke, hygiene, deny, nix]
     # Forks get the workflow but must not publish; pull requests and branch pushes never reach this job.
     if: >-
       github.repository == '0xsharkboy/Oxyfin'
       && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
       && needs.rust.result == 'success' && needs.smoke.result == 'success'
+      && needs.flatpak-smoke.result == 'success'
       && needs.hygiene.result == 'success' && needs.deny.result == 'success' && needs.nix.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -443,7 +521,8 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           ls -l
-          for file in "oxyfin-$VERSION-windows-x86_64.zip" "oxyfin-$VERSION-macos-universal.dmg"; do
+          for file in "oxyfin-$VERSION-windows-x86_64.zip" "oxyfin-$VERSION-macos-universal.dmg" \
+            "oxyfin-$VERSION-linux-x86_64.flatpak"; do
             if [[ ! -f $file ]]; then
               echo "error: $file is missing" >&2
               exit 1
