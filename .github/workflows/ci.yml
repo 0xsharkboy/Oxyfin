@@ -350,6 +350,18 @@ jobs:
           path: ${{ runner.temp }}/flatpak-builder
           key: flatpak-builder-${{ hashFiles('flatpak/**') }}
           restore-keys: flatpak-builder-
+      # A release pull request pins the screenshots to its tag before the tag exists, and compose drops unreachable ones.
+      - name: Point the screenshots of an untagged release at this commit
+        env:
+          METAINFO: data/io.github._0xsharkboy.Oxyfin.metainfo.xml
+          TAG: v${{ steps.version.outputs.version }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          prefix=https://raw.githubusercontent.com/${{ github.repository }}
+          if grep -q "$prefix/$TAG/" "$METAINFO" && [ -z "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
+            sed -i "s#$prefix/$TAG/#$prefix/$SHA/#g" "$METAINFO"
+            grep -n "$prefix/" "$METAINFO"
+          fi
       - name: Build
         run: >-
           flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse --force-clean --ccache
