@@ -308,7 +308,7 @@ Publishing to the AUR is done by the maintainer.
 
 - Versions follow [SemVer](https://semver.org). They stay in `0.x` while Oxyfin is an early pre-release, where a minor version may break things; `1.0` will mark the first release meant for everyday use.
 - Each release is an annotated `vX.Y.Z` tag on `main`, with a GitHub release marked as a pre-release while the version is `0.x`.
-- Before tagging, add the release to `<releases>` in `data/io.github._0xsharkboy.Oxyfin.metainfo.xml`, with the tag date, and validate it with `appstreamcli validate --no-net`.
+- Before tagging, add the release to `<releases>` in `data/io.github._0xsharkboy.Oxyfin.metainfo.xml`, with the tag date, a `<url type="details">` to its GitHub release, and a description made of one paragraph, then a list of highlights. It becomes the release notes on GitHub and in software centers. Keep the screenshot URLs pinned to an existing tag or commit, since Flathub refuses branch URLs, and move the pin only when the images change. Validate the file with `appstreamcli validate --no-net`.
 - `CHANGELOG.md` is generated from commit messages with `git-cliff` (configured in `cliff.toml`; `nix shell nixpkgs#git-cliff` provides it). Before tagging, run `git cliff --tag vX.Y.Z -o CHANGELOG.md`, commit the result, then tag that commit. Only `feat`, `fix` and `perf` commits are listed, and `spike` commits are left out.
 
 To cut release `X.Y.Z`:
@@ -317,9 +317,9 @@ To cut release `X.Y.Z`:
 2. Check the result from the repository root: `scripts/release-version.sh vX.Y.Z` and `scripts/release-notes.sh X.Y.Z`.
 3. Tag the merged commit and push the tag: `git tag -a vX.Y.Z -m "Oxyfin X.Y.Z"`, then `git push origin vX.Y.Z`.
 
-Pushing the tag runs the CI workflow on it: every check of a pull request, the three packages below and their smoke tests. When they all pass, the Release job checks that the tag matches `Cargo.toml` and the newest metainfo release, and that the commit is on `main`, then creates the GitHub release "Oxyfin X.Y.Z", a pre-release while the version is `0.x`, with that version's `CHANGELOG.md` section as notes. It attaches the packages and a `SHA256SUMS` file. If the release already exists, its title, pre-release flag and files are updated and its notes are kept, so you can write the release notes by hand before or after the tag.
+Pushing the tag runs the CI workflow on it: every check of a pull request, the three packages below and their smoke tests. When they all pass, the Release job checks that the tag matches `Cargo.toml` and the newest metainfo release, and that the commit is on `main`, then creates the GitHub release "Oxyfin X.Y.Z", a pre-release while the version is `0.x`, with the notes printed by `scripts/release-notes.sh X.Y.Z`: the paragraph of the metainfo release, the default screenshot at the tag, the Download table of the README, the highlights of the metainfo release and links to the known limits and the changelog at the tag. It attaches the packages and a `SHA256SUMS` file. If the release already exists, its title, pre-release flag and files are updated and its notes are kept, so you can write the release notes by hand before or after the tag.
 
-The packages are not signed: the Windows build has no Authenticode signature and the macOS app is signed ad hoc, without notarization. Say so in the release notes.
+The packages are not signed: the Windows build has no Authenticode signature and the macOS app is signed ad hoc, without notarization. The generated notes say so and link to the Download section of the README.
 
 ### Packages
 
