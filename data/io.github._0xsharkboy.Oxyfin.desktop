@@ -2,7 +2,7 @@
 Type=Application
 Name=Oxyfin
 GenericName=Jellyfin Client
-Comment=Native client for Jellyfin media servers
+Comment=Watch your Jellyfin library
 Exec=oxyfin
 Icon=io.github._0xsharkboy.Oxyfin
 Terminal=false
