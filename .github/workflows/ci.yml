@@ -333,6 +333,8 @@ jobs:
     timeout-minutes: 120
     env:
       MANIFEST: flatpak/io.github._0xsharkboy.Oxyfin.yml
+      FLATHUB_MANIFEST: packaging/flathub/io.github._0xsharkboy.Oxyfin.yml
+      LINTER: ghcr.io/flathub/flatpak-builder-lint:latest
     steps:
       - name: Free disk space
         run: |
@@ -348,6 +350,15 @@ jobs:
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - id: version
         run: echo "version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "oxyfin") | .version')" >> "$GITHUB_OUTPUT"
+      - name: Lint the manifests
+        run: |
+          # The Flathub manifest differs from this one only by the sources of the app.
+          strip() { sed '/^  - name: oxyfin$/,$ { /^    sources:$/,$d }' "$1"; }
+          diff -u <(strip "$MANIFEST") <(strip "$FLATHUB_MANIFEST")
+          docker pull --quiet "$LINTER"
+          for manifest in "$MANIFEST" "$FLATHUB_MANIFEST"; do
+            docker run --rm -v "$PWD:/mnt:ro" "$LINTER" manifest "/mnt/$manifest"
+          done
       # The dependency modules are rebuilt only when the manifest or the crate list changes.
       - uses: actions/cache@v6
         with:
@@ -358,6 +369,11 @@ jobs:
         run: >-
           flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse --force-clean --ccache
           --state-dir="$RUNNER_TEMP/flatpak-builder" --repo="$RUNNER_TEMP/repo" "$RUNNER_TEMP/build" "$MANIFEST"
+      # Only Flathub mirrors the screenshots, so the checks that expect them mirrored are skipped.
+      - name: Lint the build
+        run: >-
+          docker run --rm -v "$RUNNER_TEMP/repo:/repo:ro" -v "$PWD/.github:/config:ro" "$LINTER"
+          --exceptions --user-exceptions /config/flatpak-lint-exceptions.json repo /repo
       - name: Bundle
         run: |
           mkdir -p dist
