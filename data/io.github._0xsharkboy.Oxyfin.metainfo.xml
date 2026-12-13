@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 0xsharkboy -->
 <component type="desktop-application">
   <id>io.github._0xsharkboy.Oxyfin</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
 
   <name>Oxyfin</name>
-  <summary>Native client for Jellyfin media servers</summary>
+  <summary>Watch your Jellyfin library</summary>
   <developer id="io.github._0xsharkboy">
     <name>0xsharkboy</name>
   </developer>
@@ -32,25 +33,32 @@
   <screenshots>
     <screenshot type="default">
       <caption>Home screen with Continue Watching and Next Up</caption>
-      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/main/data/screenshots/home.png</image>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.0/data/screenshots/home.png</image>
     </screenshot>
     <screenshot>
       <caption>Movie page with cast and similar titles</caption>
-      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/main/data/screenshots/movie-details.png</image>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.0/data/screenshots/movie-details.png</image>
     </screenshot>
     <screenshot>
       <caption>Player with the audio and subtitle menu</caption>
-      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/main/data/screenshots/player.png</image>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.0/data/screenshots/player.png</image>
     </screenshot>
     <screenshot>
       <caption>Movie library with filters and sorting</caption>
-      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/main/data/screenshots/movie-library.png</image>
+      <image type="source" width="1920" height="1080">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.0/data/screenshots/movie-library.png</image>
     </screenshot>
   </screenshots>
 
   <url type="homepage">https://github.com/0xsharkboy/Oxyfin</url>
   <url type="bugtracker">https://github.com/0xsharkboy/Oxyfin/issues</url>
   <url type="vcs-browser">https://github.com/0xsharkboy/Oxyfin</url>
+  <url type="help">https://github.com/0xsharkboy/Oxyfin#getting-help</url>
+  <url type="contribute">https://github.com/0xsharkboy/Oxyfin/blob/main/CONTRIBUTING.md</url>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#8cdbf5</color>
+    <color type="primary" scheme_preference="dark">#17627c</color>
+  </branding>
 
   <categories>
     <category>AudioVideo</category>
@@ -75,6 +83,10 @@
     <control>keyboard</control>
   </supports>
 
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
   <content_rating type="oars-1.1"/>
 
   <releases>
@@ -87,14 +99,15 @@
         </p>
         <ul>
           <li>Packages on each release: a Windows zip, a universal macOS disk image for Apple Silicon and Intel Macs, and a Linux Flatpak bundle</li>
-          <li>Media keys and system media controls on Windows and macOS</li>
-          <li>An optional mpv.conf in the settings directory to tune playback</li>
+          <li>Media keys and system media controls on Windows and macOS (Linux keeps MPRIS)</li>
+          <li>An optional <code>mpv.conf</code> in the settings directory to tune playback</li>
           <li>Less memory during playback, with a smaller stream cache</li>
           <li>Faster loading of server answers and images, and lighter posters and backdrops in memory</li>
-          <li>mpv warnings and the video pipeline in the log, and the display refresh rate in the playback statistics</li>
+          <li>mpv warnings and the video pipeline in the copied logs (server address masked), and the display refresh rate in the playback statistics</li>
           <li>Continue Watching lists one episode per series, and the context menu opens at once</li>
         </ul>
       </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v0.2.0</url>
     </release>
     <release version="0.1.0" date="2026-11-29">
       <description>
@@ -115,6 +128,7 @@
           <li>English and French interface</li>
         </ul>
       </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v0.1.0</url>
     </release>
   </releases>
 </component>
