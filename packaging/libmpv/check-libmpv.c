@@ -2,8 +2,8 @@
 //
 // Plays URL with libmpv and no output, by default its first 48 frames, prints the decoder in
 // use and fails unless playback reaches its end. Each OPTION=VALUE sets an mpv option, such as
-// end=15 to play 15 s of a stream. CI runs it on HTTPS files and HLS streams to check the TLS,
-// demuxing and decoding of the libmpv the macOS package ships.
+// end=15 to play 15 s of a stream. CI runs it through check-streams.sh to check the TLS,
+// demuxing and decoding of the libmpv the macOS and AppImage packages ship.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
