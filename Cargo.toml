@@ -6,7 +6,7 @@ exclude = ["spikes"]
 [workspace.package]
 edition = "2024"
 license = "GPL-3.0-only"
-version = "0.2.0"
+version = "0.2.1"
 repository = ""
 
 [workspace.lints.rust]
