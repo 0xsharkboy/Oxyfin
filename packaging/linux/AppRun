@@ -1,0 +1,16 @@
+#!/bin/sh
+# Entry point of the AppImage. The bundled OpenSSL, which FFmpeg uses to verify HTTPS streams,
+# only looks in /etc/ssl/certs, so it is pointed at the system bundle of Fedora, openSUSE and
+# the others unless the user chose one. CI reads the bundles line to check the same files.
+here=$(dirname "$(readlink -f "$0")")
+bundles="/etc/ssl/certs/ca-certificates.crt /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/ca-bundle.pem /etc/ssl/cert.pem"
+if [ -z "${SSL_CERT_FILE:-}" ] && [ -z "${SSL_CERT_DIR:-}" ]; then
+    for bundle in $bundles; do
+        if [ -f "$bundle" ]; then
+            SSL_CERT_FILE=$bundle
+            export SSL_CERT_FILE
+            break
+        fi
+    done
+fi
+exec "$here/usr/bin/oxyfin" "$@"
