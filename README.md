@@ -4,21 +4,21 @@
 
 # Oxyfin
 
-**A native Jellyfin desktop client, written in Rust.**
-
-The interface is built with [Slint](https://slint.dev) and playback goes through [libmpv](https://mpv.io). No web view, no Electron, no embedded browser.
+**A native Jellyfin desktop client for Linux, Windows and macOS, written in Rust.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/0xsharkboy/Oxyfin/ci.yml?branch=main&label=CI)](https://github.com/0xsharkboy/Oxyfin/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/0xsharkboy/Oxyfin?include_prereleases&sort=semver)](https://github.com/0xsharkboy/Oxyfin/releases)
 [![License](https://img.shields.io/github/license/0xsharkboy/Oxyfin)](LICENSE)
 [![Jellyfin](https://img.shields.io/badge/Jellyfin-10.10%2B-00a4dc)](#requirements)
 
-[Install](#install) · [Features](#features) · [Usage](#usage) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+[Download](#download) · [Features](#features) · [Usage](#usage) · [Getting help](#getting-help) · [Roadmap](ROADMAP.md) · [Contributing](#contributing)
 
 </div>
 
-> [!WARNING]
-> **Early pre-release.** Oxyfin 0.1.0 is the first release, for Linux. Expect missing features, bugs and breaking changes. There are no prebuilt binaries yet: it runs through the Nix flake, as a Flatpak you build yourself, or from source.
+Oxyfin browses and plays your Jellyfin movies and shows in a desktop app of its own. The interface is drawn natively with [Slint](https://slint.dev) and video goes through [libmpv](https://mpv.io), with hardware decoding when available: no web view, no Electron, no embedded browser. It follows the keyboard, the media keys and the system media controls of each desktop.
+
+> [!NOTE]
+> Oxyfin is a pre-release (`0.x`): it covers movies and shows on a single server, and versions may still change how things work. See the [roadmap](ROADMAP.md) for what is planned and the known limits.
 
 ## Screenshots
 
@@ -36,6 +36,49 @@ The interface is built with [Slint](https://slint.dev) and playback goes through
 
 The artwork in these screenshots belongs to its respective owners and was fetched by Jellyfin from TMDb; the media files were placeholders on a demo server.
 
+## Download
+
+From 0.2.0 on, every release on the [Releases page](https://github.com/0xsharkboy/Oxyfin/releases) has a package for each system under Assets, and a `SHA256SUMS` file to check them.
+
+| System | File | Install |
+|---|---|---|
+| **Windows** 10 or later, 64-bit | `oxyfin-VERSION-windows-x86_64.zip` | Extract the folder and run `oxyfin.exe`, keeping `libmpv-2.dll` next to it. |
+| **macOS** 11 or later, Apple Silicon and Intel | `oxyfin-VERSION-macos-universal.dmg` | Open it and drag Oxyfin to Applications. |
+| **Linux**, x86_64 | `oxyfin-VERSION-linux-x86_64.flatpak` | `flatpak install --user oxyfin-*.flatpak` |
+
+**Windows.** The build is not signed: if SmartScreen warns, choose "More info", then "Run anyway".
+
+**macOS.** The app is signed ad hoc but not notarized, so Gatekeeper blocks the first launch. Right-click (or Control-click) Oxyfin in Applications and choose Open, then Open again in the dialog. If no Open button shows, go to System Settings › Privacy & Security and choose "Open Anyway". This is needed once.
+
+**Linux.** The bundle needs [Flatpak](https://flatpak.org/setup/); the first install also downloads the freedesktop runtime from Flathub. Start Oxyfin from the applications menu or with `flatpak run io.github._0xsharkboy.Oxyfin`. The bundle does not update itself: install the one of each new release.
+
+**Checking a download.** Because the packages are unsigned, the browser or SmartScreen may flag the download and hold it, incomplete, until you choose to keep it. Keep it, then compare its SHA-256 with its line in `SHA256SUMS`: `sha256sum -c SHA256SUMS --ignore-missing` on Linux, `shasum -a 256 -c SHA256SUMS --ignore-missing` on macOS, `Get-FileHash` in PowerShell on Windows.
+
+To try unreleased changes, each run of the [CI workflow](https://github.com/0xsharkboy/Oxyfin/actions/workflows/ci.yml) on `main` builds the same packages: download them from the run's Artifacts section (a GitHub account is needed).
+
+### Other ways to install
+
+**Nix.** On Linux, the flake builds and runs the app without cloning the repository:
+
+```sh
+nix run github:0xsharkboy/Oxyfin          # latest main
+nix run github:0xsharkboy/Oxyfin/v0.2.0   # pinned to a release
+```
+
+**Arch Linux (AUR).** Coming soon. The `oxyfin-git` package is ready in [`packaging/aur/oxyfin-git/`](packaging/aur/oxyfin-git/) but not published yet; you can build it with `makepkg -si` from that directory.
+
+**Flathub.** Not yet. The manifest in [`flatpak/`](flatpak/) builds the same app as the bundle; see [CONTRIBUTING.md](CONTRIBUTING.md#flatpak).
+
+**From source.** You need the stable Rust toolchain (edition 2024, via [rustup](https://rustup.rs)), `pkg-config`, a C compiler and libmpv. On Debian or Ubuntu:
+
+```sh
+sudo apt install build-essential pkg-config libmpv-dev libfontconfig-dev libxkbcommon-dev libdbus-1-dev
+cargo build --release -p oxyfin
+./target/release/oxyfin
+```
+
+At runtime the window also loads the Wayland or X11 and OpenGL libraries. The desktop entry, icon and AppStream metainfo are in [`data/`](data/). For Windows and macOS, and for the Nix dev shell, see [Getting started](CONTRIBUTING.md#getting-started) in CONTRIBUTING.md.
+
 ## Features
 
 **Browsing**
@@ -51,10 +94,10 @@ The artwork in these screenshots belongs to its respective owners and was fetche
 - Audio and subtitle menu, choices remembered per series, subtitle and audio delay, subtitle style settings.
 - Subtitle search and download through the server's subtitle providers.
 - Chapters on the seek bar and in a menu, trickplay thumbnails, intro, recap and credits skipping (manual or automatic).
-- Playback statistics (`I`), playback speed, time remaining.
+- Playback statistics (`I`), playback speed, time remaining, and an optional [`mpv.conf`](#mpv-options) for power users.
 
 **Desktop integration**
-- Media keys and system media controls: MPRIS on Linux, the media flyout on Windows, Now Playing and the Control Center on macOS (Windows and macOS untested on real machines).
+- Media keys and system media controls: MPRIS on Linux, the media flyout on Windows, Now Playing and the Control Center on macOS.
 - Keeps the screen awake during playback (Linux).
 - Fullscreen launch option (`--fullscreen`), keyboard navigation and a shortcuts overlay (`?`).
 - Authorize another device by typing its Quick Connect code.
@@ -66,72 +109,16 @@ The artwork in these screenshots belongs to its respective owners and was fetche
 **Languages**
 - English and French, picked from the system locale or chosen in the settings. [Translations are welcome](#contributing).
 
-## Install
-
-### Nix
-
-On Linux, the flake builds and runs the app without cloning the repository:
-
-```sh
-nix run github:0xsharkboy/Oxyfin          # latest main
-nix run github:0xsharkboy/Oxyfin/v0.1.0   # pinned to the 0.1.0 release
-```
-
-From a clone, `nix build` puts the app in `result/bin/oxyfin`, with its desktop entry, icon and metainfo under `result/share/`.
-
-### Flatpak
-
-Oxyfin is not on Flathub yet. The manifest in [`flatpak/`](flatpak/) builds it from a clone, on the freedesktop 25.08 runtime, with its own libmpv:
-
-```sh
-flatpak-builder --user --install --force-clean --install-deps-from=flathub \
-  --state-dir=/tmp/oxyfin-flatpak/state \
-  /tmp/oxyfin-flatpak/build flatpak/io.github._0xsharkboy.Oxyfin.yml
-flatpak run io.github._0xsharkboy.Oxyfin
-```
-
-It needs `flatpak-builder` and `appstream`; see [CONTRIBUTING.md](CONTRIBUTING.md#flatpak) for the full instructions.
-
-### Arch Linux
-
-A `PKGBUILD` for `oxyfin-git` lives in [`packaging/aur/oxyfin-git/`](packaging/aur/oxyfin-git/), but the package is not published on the AUR yet. You can build it locally with `makepkg -si` from that directory.
-
-### Windows and macOS (experimental)
-
-Download the packages from the latest release on the [Releases page](https://github.com/0xsharkboy/Oxyfin/releases), under Assets:
-
-- `oxyfin-VERSION-windows-x86_64.zip`: extract the folder and run `oxyfin.exe`, keeping `libmpv-2.dll` next to it. The build is not signed: if SmartScreen warns, choose "More info", then "Run anyway".
-- `oxyfin-VERSION-macos-universal.dmg`, for Apple Silicon and Intel Macs on macOS 11 or later: open it and drag Oxyfin to Applications. The app is signed ad hoc but not notarized, so the first time, right-click (or Control-click) Oxyfin in Applications and choose Open, then Open again in the dialog. On recent macOS versions, if no Open button shows, go to System Settings › Privacy & Security and choose "Open Anyway".
-
-Because the packages are unsigned, the browser or SmartScreen may flag the download as dangerous and hold it, incomplete, until you choose to keep it. Keep it, then compare its SHA-256 with the line for it in the release's `SHA256SUMS` file (`sha256sum -c SHA256SUMS --ignore-missing` on Linux, `shasum -a 256 -c SHA256SUMS --ignore-missing` on macOS, `Get-FileHash` in PowerShell on Windows).
-
-To try unreleased changes, each run of the [CI workflow](https://github.com/0xsharkboy/Oxyfin/actions/workflows/ci.yml) on `main` also builds both packages: download them from the run's Artifacts section (a GitHub account is needed) and compare their SHA-256 with the digest shown next to each artifact.
-
-### From source
-
-You need:
-- the stable Rust toolchain (edition 2024), via [rustup](https://rustup.rs);
-- `pkg-config` and a C compiler;
-- the development packages of libmpv, fontconfig, xkbcommon and D-Bus;
-- at runtime, the Wayland or X11 and OpenGL libraries, which the window loads dynamically.
-
-On Debian or Ubuntu, for example:
-
-```sh
-sudo apt install build-essential pkg-config libmpv-dev libfontconfig-dev libxkbcommon-dev libdbus-1-dev
-cargo build --release -p oxyfin
-./target/release/oxyfin
-```
-
-The desktop entry, icon and AppStream metainfo are in [`data/`](data/). The Nix dev shell (`nix develop`) provides all of the above for development.
-
 ## Requirements
 
 | | |
 |---|---|
 | **Jellyfin server** | 10.10 or later. Tested against 10.10, 10.11 and 12.4. Older servers are refused when connecting. |
-| **Linux** | Supported. Wayland, including HiDPI; X11 works, in copy mode (no direct VAAPI yet). |
-| **Windows, macOS** | Experimental. CI builds, tests and packages the app with libmpv on Windows 10 or later (x86_64) and macOS (Apple Silicon and Intel), but it is not tested on real machines yet. The screen inhibition is Linux only. |
+| **Linux** | x86_64 for the Flatpak bundle. Wayland, including HiDPI; X11 works, in copy mode (no direct VAAPI yet). |
+| **Windows** | Windows 10 or later, x86_64. Built, tested and smoke-tested in CI on every change. |
+| **macOS** | macOS 11 or later, Apple Silicon and Intel, in one universal app. Tested on macOS 15 only; macOS 11 to 14 are untested. |
+
+Oxyfin is developed and used mostly on Linux; the Windows and macOS builds are newer and less tried. Keeping the screen awake during playback is Linux only for now.
 
 ## Usage
 
@@ -186,17 +173,17 @@ It uses the [mpv option syntax](https://mpv.io/manual/stable/#configuration-file
 - **Discord** (opt-in): shows the title and progress of what plays through the local Discord app, with its poster when that is a public TMDb image. It never sends the server address, item ids or user names.
 - **Online subtitles** are searched and downloaded by your server, through the providers it has installed (such as OpenSubtitles). Oxyfin does not contact them itself.
 
-## Status and roadmap
+## Getting help
 
-Oxyfin covers movies and shows on a single server. Multiple servers and users, remote control, Windows and macOS packages, music and offline downloads are planned. See [ROADMAP.md](ROADMAP.md) for progress and known limits, and [CHANGELOG.md](CHANGELOG.md) for what each release contains.
+- **Something broken?** Open a [bug report](https://github.com/0xsharkboy/Oxyfin/issues/new/choose). Attach the logs from Settings › Diagnostics › Copy logs: they are scrubbed of tokens and passwords, and the server address is replaced with `<server>`.
+- **A question or an idea?** Start a thread in [Discussions](https://github.com/0xsharkboy/Oxyfin/discussions), or open a feature request after checking the [roadmap](ROADMAP.md).
+- **What changed?** See [CHANGELOG.md](CHANGELOG.md) and the notes of each release.
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it covers the dev setup, commit format, code standards and tests against a disposable Jellyfin server.
+Contributions are welcome, from bug reports to code and translations. [CONTRIBUTING.md](CONTRIBUTING.md) takes you from a fresh clone to a pull request: dev setup on each system, where the code lives, how to pick an issue, the commit format and how CI checks a change.
 
-Translations live in [`crates/oxyfin/po/`](crates/oxyfin/po/) as gettext catalogs. To add a language, follow the steps in [CONTRIBUTING.md](CONTRIBUTING.md#code-standards).
-
-Bugs and ideas go to the [issue tracker](https://github.com/0xsharkboy/Oxyfin/issues); attach the logs copied from Settings › Diagnostics.
+Translations live in [`crates/oxyfin/po/`](crates/oxyfin/po/) as gettext catalogs. To add a language, follow the steps in [CONTRIBUTING.md](CONTRIBUTING.md#translations).
 
 ## Acknowledgements
 
