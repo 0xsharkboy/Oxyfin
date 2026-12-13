@@ -350,4 +350,5 @@ A run on a later commit than the tag, such as `main`, also works while that comm
 - [ ] `cargo test --workspace`
 - [ ] Commits follow the message format and each one builds on its own.
 - [ ] Public items are documented, comments are minimal.
+- [ ] User-facing strings use `@tr(...)` and the catalogs are updated.
 - [ ] `ROADMAP.md` is updated if a roadmap item is completed.

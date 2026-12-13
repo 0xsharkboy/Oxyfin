@@ -22,13 +22,14 @@ body:
     id: version
     attributes:
       label: Oxyfin version or commit
+      description: Shown in Settings, or printed by oxyfin --version.
     validations:
       required: true
   - type: input
     id: os
     attributes:
-      label: Operating system and desktop
-      placeholder: NixOS 25.11, COSMIC (Wayland)
+      label: Operating system, desktop and package
+      placeholder: Fedora 43, GNOME (Wayland), Flatpak bundle
     validations:
       required: true
   - type: input
@@ -44,5 +45,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: In Oxyfin, open Settings > Diagnostics and click Copy logs, then paste here. If the copy fails, click Open folder and attach oxyfin.log.
+      description: In Oxyfin, open Settings > Diagnostics and click Copy logs, then paste here. Copy logs replaces the server address with <server> and the log holds no tokens or passwords. If the copy fails, click Open folder and attach oxyfin.log; that file still shows the server address, so mask it if you prefer.
       render: text
