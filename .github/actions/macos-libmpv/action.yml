@@ -8,7 +8,7 @@ runs:
       uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/libmpv
-        key: macos-libmpv-${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}-${{ hashFiles('packaging/macos/build-libmpv.sh') }}
+        key: macos-libmpv-${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}-${{ hashFiles('packaging/macos/build-libmpv.sh', 'packaging/libmpv/common.sh') }}
         restore-keys: macos-libmpv-${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}-
     # Homebrew has no Intel bottles left for these, so they come prebuilt and pinned instead.
     - if: steps.cache.outputs.cache-hit != 'true'
@@ -17,7 +17,7 @@ runs:
       run: |
         tools=$RUNNER_TEMP/build-tools
         python3 -m venv "$tools"
-        "$tools/bin/pip" install --quiet --require-hashes --only-binary :all: -r packaging/macos/build-tools.txt
+        "$tools/bin/pip" install --quiet --require-hashes --only-binary :all: -r packaging/libmpv/build-tools.txt
         echo "$tools/bin" >> "$GITHUB_PATH"
         if [ "$RUNNER_ARCH" = X64 ]; then
           # nasm 3.02 from https://www.nasm.us/pub/nasm/releasebuilds/3.02/macosx/
@@ -39,4 +39,4 @@ runs:
       uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/libmpv
-        key: macos-libmpv-${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}-${{ hashFiles('packaging/macos/build-libmpv.sh') }}${{ steps.build.outcome != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+        key: macos-libmpv-${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}-${{ hashFiles('packaging/macos/build-libmpv.sh', 'packaging/libmpv/common.sh') }}${{ steps.build.outcome != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
