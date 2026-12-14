@@ -730,3 +730,20 @@ fn stats_report_video_size() {
     assert_eq!(stats.file_format.as_deref(), Some("mkv"), "{stats:#?}");
     assert!(!stats.to_string().is_empty());
 }
+
+#[test]
+fn the_video_pipeline_outlives_the_stopped_file() {
+    let (events, on_event) = Events::new();
+    let player = headless(on_event);
+    player.load(&sample()).unwrap();
+    events.wait_for(TIMEOUT, |e| *e == PlayerEvent::Seeked);
+
+    player.stop().unwrap();
+    events.wait_for(TIMEOUT, |e| {
+        *e == PlayerEvent::Unloaded(UnloadReason::Stopped)
+    });
+    let line = player.video_pipeline();
+    assert!(line.starts_with("hwdec=no "), "{line}");
+    assert!(!line.contains("dropped=-"), "{line}");
+    assert!(!line.contains("delayed=-"), "{line}");
+}

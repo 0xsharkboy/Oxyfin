@@ -7,6 +7,8 @@ pub mod media_controls;
 #[cfg(feature = "mpv")]
 mod mpv_log;
 #[cfg(feature = "mpv")]
+mod pipeline;
+#[cfg(feature = "mpv")]
 mod player;
 #[cfg(feature = "mpv")]
 #[allow(unsafe_code)]
