@@ -386,13 +386,27 @@ fn user_info_start(text: &str, start: usize) -> usize {
         .map_or(token, |at| token + at + "://".len())
 }
 
-/// The header of a copied log: the app version, the system and the libmpv version `mpv`.
+/// The header of a copied log: the app version, the system, the window once it
+/// was drawn, and the libmpv version `mpv`.
 pub fn header(mpv: &str) -> String {
+    header_with(mpv, WINDOW.get().map(String::as_str))
+}
+
+fn header_with(mpv: &str, window: Option<&str>) -> String {
+    let window = window.map_or_else(String::new, |window| format!("Window: {window}\n"));
     format!(
-        "{}\nSystem: {}\nmpv: {mpv}",
+        "{}\nSystem: {}\n{window}mpv: {mpv}",
         crate::launch::version_line(),
         system()
     )
+}
+
+static WINDOW: OnceLock<String> = OnceLock::new();
+
+/// Records how the window is drawn, such as "X11 with OpenGL via EGL", for the
+/// header of copied logs. Only the first call counts.
+pub fn set_window(window: String) {
+    let _ = WINDOW.set(window);
 }
 
 /// The libmpv version, read once on a thread of its own: loading the library takes a while.
@@ -427,22 +441,34 @@ impl MpvVersion {
     }
 }
 
-/// The operating system, its architecture and, on Linux, the desktop and session type.
+/// The operating system, its architecture and, on Linux, the user's desktop and
+/// session type. The window itself may use another windowing system, as an X11
+/// window does in a Wayland session.
 pub fn system() -> String {
     let os = os_release()
         .and_then(|contents| pretty_name(&contents))
         .unwrap_or_else(|| std::env::consts::OS.to_owned());
     let mut system = format!("{os} ({})", std::env::consts::ARCH);
-    let desktop: Vec<String> = ["XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"]
-        .iter()
-        .filter_map(|name| std::env::var(name).ok())
-        .filter(|value| !value.is_empty())
-        .collect();
-    if !desktop.is_empty() {
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").ok();
+    let session = std::env::var("XDG_SESSION_TYPE").ok();
+    if let Some(label) = session_label(desktop.as_deref(), session.as_deref()) {
         system.push_str(", ");
-        system.push_str(&desktop.join(" "));
+        system.push_str(&label);
     }
     system
+}
+
+/// "COSMIC desktop, wayland session" from the desktop and session type, when known.
+fn session_label(desktop: Option<&str>, session: Option<&str>) -> Option<String> {
+    let parts: Vec<String> = [(desktop, "desktop"), (session, "session")]
+        .into_iter()
+        .filter_map(|(value, kind)| {
+            value
+                .filter(|value| !value.is_empty())
+                .map(|value| format!("{value} {kind}"))
+        })
+        .collect();
+    (!parts.is_empty()).then(|| parts.join(", "))
 }
 
 fn os_release() -> Option<String> {
@@ -987,12 +1013,37 @@ mod tests {
 
     #[test]
     fn the_header_names_the_version_and_the_system() {
-        let header = header("mpv 0.40.0");
+        let header = header_with("mpv 0.40.0", None);
         let lines: Vec<&str> = header.lines().collect();
         assert_eq!(lines[0], crate::launch::version_line());
         assert!(lines[1].starts_with("System: "), "{header}");
         assert!(lines[1].contains(std::env::consts::ARCH), "{header}");
         assert_eq!(lines[2], "mpv: mpv 0.40.0");
+    }
+
+    #[test]
+    fn the_header_names_the_window_once_drawn() {
+        let header = header_with("mpv 0.40.0", Some("X11 with OpenGL via EGL"));
+        let lines: Vec<&str> = header.lines().collect();
+        assert_eq!(lines[2], "Window: X11 with OpenGL via EGL");
+        assert_eq!(lines[3], "mpv: mpv 0.40.0");
+    }
+
+    #[test]
+    fn the_session_is_labelled_apart_from_the_window() {
+        assert_eq!(
+            session_label(Some("COSMIC"), Some("wayland")).as_deref(),
+            Some("COSMIC desktop, wayland session")
+        );
+        assert_eq!(
+            session_label(Some("KDE"), None).as_deref(),
+            Some("KDE desktop")
+        );
+        assert_eq!(
+            session_label(Some(""), Some("x11")).as_deref(),
+            Some("x11 session")
+        );
+        assert_eq!(session_label(None, Some("")), None);
     }
 
     #[test]

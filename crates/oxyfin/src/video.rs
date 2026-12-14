@@ -171,9 +171,13 @@ fn log_gl_platform(weak: &slint::Weak<AppWindow>) {
         return;
     };
     let handle = window.window().window_handle();
-    let platform = oxyfin_player::current_gl_platform(handle.display_handle().ok())
+    let display = handle.display_handle().ok();
+    let system = oxyfin_player::window_system(display).unwrap_or("an unknown windowing system");
+    let platform = oxyfin_player::current_gl_platform(display)
         .map_or_else(|| "an unknown interface".to_owned(), |api| api.to_string());
-    log::info!("window drawn with OpenGL via {platform}");
+    let window = format!("{system} with OpenGL via {platform}");
+    log::info!("window on {system} drawn with OpenGL via {platform}");
+    crate::logs::set_window(window);
 }
 
 fn set_video_active(weak: &slint::Weak<AppWindow>, value: bool) {
