@@ -19,7 +19,7 @@ pub use error::PlayerError;
 #[cfg(feature = "mpv")]
 pub use player::{MPV_CONFIG_FILE, Player, PlayerOptions, VideoOutput, mpv_version};
 #[cfg(feature = "mpv")]
-pub use render::{GlPlatform, VideoRenderer, current_gl_platform};
+pub use render::{GlPlatform, VideoRenderer, current_gl_platform, window_system};
 pub use types::{
     HdrFormat, HdrInfo, MediaSource, PlaybackStats, PlayerEvent, SeekTarget, SubtitleAppearance,
     Track, TrackId, TrackKind, UnloadReason,

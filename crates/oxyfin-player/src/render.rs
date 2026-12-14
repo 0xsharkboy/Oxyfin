@@ -258,6 +258,21 @@ fn gl_platform(
     }
 }
 
+/// The windowing system of a window on `display`, for logs.
+pub fn window_system(display: Option<DisplayHandle<'_>>) -> Option<&'static str> {
+    window_system_of(display?.as_raw())
+}
+
+fn window_system_of(display: RawDisplayHandle) -> Option<&'static str> {
+    match display {
+        RawDisplayHandle::Wayland(_) => Some("Wayland"),
+        RawDisplayHandle::Xlib(_) | RawDisplayHandle::Xcb(_) => Some("X11"),
+        RawDisplayHandle::Windows(_) => Some("Windows"),
+        RawDisplayHandle::AppKit(_) => Some("macOS"),
+        _ => None,
+    }
+}
+
 /// Whether an EGL context is current on this thread. libEGL is only looked
 /// up, never loaded: when no one loaded it, no EGL context can be current.
 #[cfg(all(unix, not(target_vendor = "apple")))]
@@ -342,6 +357,21 @@ mod tests {
         let web = RawDisplayHandle::Web(WebDisplayHandle::new());
         assert_eq!(gl_platform(Some(web), unexpected), None);
         assert_eq!(gl_platform(None, unexpected), None);
+    }
+
+    #[test]
+    fn the_window_system_follows_the_display() {
+        let xcb = RawDisplayHandle::Xcb(XcbDisplayHandle::new(Some(NonNull::dangling()), 0));
+        let wayland = RawDisplayHandle::Wayland(WaylandDisplayHandle::new(NonNull::dangling()));
+        let windows = RawDisplayHandle::Windows(WindowsDisplayHandle::new());
+        let appkit = RawDisplayHandle::AppKit(AppKitDisplayHandle::new());
+        let web = RawDisplayHandle::Web(WebDisplayHandle::new());
+        assert_eq!(window_system_of(xlib()), Some("X11"));
+        assert_eq!(window_system_of(xcb), Some("X11"));
+        assert_eq!(window_system_of(wayland), Some("Wayland"));
+        assert_eq!(window_system_of(windows), Some("Windows"));
+        assert_eq!(window_system_of(appkit), Some("macOS"));
+        assert_eq!(window_system_of(web), None);
     }
 
     #[test]
