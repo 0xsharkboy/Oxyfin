@@ -44,7 +44,7 @@ The screen is kept awake during playback through the Inhibit portal, which needs
 ## What reviewers usually ask
 
 - Fewer permissions: expect questions on the Discord paths and on the MPRIS name. Renaming the bus name to `org.mpris.MediaPlayer2.io.github._0xsharkboy.Oxyfin` in a release would remove `--own-name`.
-- Screenshots: Flathub's [quality guidelines](https://docs.flathub.org/docs/for-app-authors/metainfo-guidelines/quality-guidelines) want the app window with its decorations and shadow, not maximized, at most 1000x700 (2000x1400 on HiDPI). The current ones are a 940x640 window at scale 2 (2000x1400 with its shadow).
+- Screenshots: Flathub's [quality guidelines](https://docs.flathub.org/docs/for-app-authors/metainfo-guidelines/quality-guidelines) want the app window with its decorations and shadow, not maximized, at most 1000x700 (2000x1400 on HiDPI). The current ones are a 1272x872 window at scale 1.5 (1998x1398 with its shadow), and 1272x752 for the player so that the video fills it.
 - License of the manifest, AI disclosure, and a summary and description that follow the metainfo guidelines.
 - Building from a tag with `tag` and `commit`, no network during the build, everything from source.
 

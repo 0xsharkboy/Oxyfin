@@ -22,7 +22,7 @@ Oxyfin browses and plays your Jellyfin movies and shows in a desktop app of its 
 
 ## Screenshots
 
-![Home screen with the movie to resume, Continue Watching and Next Up](data/screenshots/home.png)
+![Home screen with the movie to resume and Continue Watching](data/screenshots/home.png)
 
 <p align="center">
   <img src="data/screenshots/movie-details.png" width="32%" alt="Movie page with cast and crew and similar titles">
