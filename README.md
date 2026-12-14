@@ -117,7 +117,7 @@ At runtime the window also loads the Wayland or X11 and OpenGL libraries. The de
 | | |
 |---|---|
 | **Jellyfin server** | 10.10 or later. Tested against 10.10, 10.11 and 12.4. Older servers are refused when connecting. |
-| **Linux** | x86_64 for the Flatpak bundle and the AppImage (glibc 2.35 or later). Wayland, including HiDPI, and X11. On X11 the window draws through EGL, which direct VAAPI needs, and falls back to GLX (VAAPI in copy mode) when EGL is unavailable; direct VAAPI on X11 is not yet tested on real hardware. |
+| **Linux** | x86_64 for the Flatpak bundle and the AppImage (glibc 2.35 or later). Wayland, including HiDPI, and X11. On X11 the window draws through EGL, which direct VAAPI needs, and falls back to GLX (VAAPI in copy mode) when EGL is unavailable. Direct VAAPI on X11 was tested on AMD through XWayland. |
 | **Windows** | Windows 10 or later, x86_64. Built, tested and smoke-tested in CI on every change. |
 | **macOS** | macOS 11 or later, Apple Silicon and Intel, in one universal app. Tested on macOS 15 only; macOS 11 to 14 are untested. |
 
