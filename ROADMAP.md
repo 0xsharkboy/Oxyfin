@@ -45,8 +45,6 @@ This file is the single source of truth for planned work. An item is checked onl
 
 ## Milestone 3: Robustness and reach
 
-- [ ] Multiple servers and users
-- [ ] Remote control from Jellyfin apps
 - [x] Windows and macOS packages: a zip and a disk image built by CI and attached to each release, unsigned
 - [x] Universal macOS disk image for macOS 11 or later, with libmpv and FFmpeg built from pinned sources (tested on macOS 15; macOS 11 to 14 untested)
 - [x] Linux Flatpak bundle built by CI and attached to each release
