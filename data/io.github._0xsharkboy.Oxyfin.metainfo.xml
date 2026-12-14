@@ -33,19 +33,19 @@
   <screenshots>
     <screenshot type="default">
       <caption>Home screen with the movies and episodes to continue</caption>
-      <image type="source" width="2000" height="1400" scale="2">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.1/data/screenshots/home.png</image>
+      <image type="source" width="1998" height="1398">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.1/data/screenshots/home.png</image>
     </screenshot>
     <screenshot>
       <caption>Movie page with its cast and similar titles</caption>
-      <image type="source" width="2000" height="1400" scale="2">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.1/data/screenshots/movie-details.png</image>
+      <image type="source" width="1998" height="1398">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.1/data/screenshots/movie-details.png</image>
     </screenshot>
     <screenshot>
       <caption>Player with its audio and subtitle tracks</caption>
-      <image type="source" width="2000" height="1400" scale="2">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.1/data/screenshots/player.png</image>
+      <image type="source" width="1998" height="1218">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.1/data/screenshots/player.png</image>
     </screenshot>
     <screenshot>
       <caption>Movie library with filters and sorting</caption>
-      <image type="source" width="2000" height="1400" scale="2">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.1/data/screenshots/movie-library.png</image>
+      <image type="source" width="1998" height="1398">https://raw.githubusercontent.com/0xsharkboy/Oxyfin/v0.2.1/data/screenshots/movie-library.png</image>
     </screenshot>
   </screenshots>
 
