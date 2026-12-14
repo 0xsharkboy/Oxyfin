@@ -65,7 +65,7 @@ To try unreleased changes, each run of the [CI workflow](https://github.com/0xsh
 
 ```sh
 nix run github:0xsharkboy/Oxyfin          # latest main
-nix run github:0xsharkboy/Oxyfin/v0.2.1   # pinned to a release
+nix run github:0xsharkboy/Oxyfin/v0.2.2   # pinned to a release
 ```
 
 **Arch Linux (AUR).** Coming soon. The `oxyfin-git` package is ready in [`packaging/aur/oxyfin-git/`](packaging/aur/oxyfin-git/) but not published yet; you can build it with `makepkg -si` from that directory.

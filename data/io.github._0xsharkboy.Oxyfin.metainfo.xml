@@ -90,6 +90,21 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.2" date="2026-12-14">
+      <description>
+        <p>
+          Oxyfin 0.2.2 decodes video in hardware without copies on X11, as it already did on
+          Wayland, and makes the copied logs clearer about how video reaches the screen.
+        </p>
+        <ul>
+          <li>Direct VAAPI hardware decoding on X11: the window now draws through EGL, so decoded frames stay on the GPU instead of going through system memory</li>
+          <li>GLX remains the fallback when EGL is not available</li>
+          <li>The log names the windowing system the window uses, apart from the desktop session</li>
+          <li>The log line written when video closes keeps the decoder and the dropped frame counts of the playback</li>
+        </ul>
+      </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v0.2.2</url>
+    </release>
     <release version="0.2.1" date="2026-12-14">
       <description>
         <p>
