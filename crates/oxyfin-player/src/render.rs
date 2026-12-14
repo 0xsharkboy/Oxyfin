@@ -57,6 +57,7 @@ pub struct VideoRenderer {
     // `Arc` that keeps the core it borrows alive.
     ctx: RenderContext<'static>,
     gl: glow::Context,
+    platform: Option<GlPlatform>,
     _mpv: Arc<Mpv>,
     _not_send: PhantomData<*const ()>,
 }
@@ -106,6 +107,9 @@ impl VideoRenderer {
         // (type contract), and `get_proc_address` resolves its symbols.
         let gl = unsafe { glow::Context::from_loader_function_cstr(get_proc_address) };
 
+        let raw_display = display.map(|display| display.as_raw());
+        let platform = gl_platform(raw_display, egl_context_current);
+
         let loader = GlLoader((&raw const get_proc_address).cast());
         let mut params = vec![
             RenderParam::ApiType(RenderParamApiType::OpenGl),
@@ -114,7 +118,7 @@ impl VideoRenderer {
                 ctx: loader,
             }),
         ];
-        if let Some(display) = display.and_then(|display| native_display(display.as_raw())) {
+        if let Some(display) = raw_display.and_then(native_display) {
             params.push(display);
         }
 
@@ -130,6 +134,7 @@ impl VideoRenderer {
         let renderer = Self {
             ctx,
             gl,
+            platform,
             _mpv: mpv,
             _not_send: PhantomData,
         };
@@ -174,6 +179,12 @@ impl VideoRenderer {
         )
     }
 
+    /// The platform interface that created the OpenGL context, when it is
+    /// known. On X11, mpv only decodes straight into GPU memory with EGL.
+    pub fn gl_platform(&self) -> Option<GlPlatform> {
+        self.platform
+    }
+
     /// Tells mpv that the frame was presented. Call it after the buffers are
     /// swapped.
     pub fn report_swap(&self) {
@@ -199,6 +210,85 @@ impl Drop for VideoRenderer {
     }
 }
 
+/// The platform interface behind an OpenGL context.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GlPlatform {
+    /// EGL, used on Wayland and, when available, on X11.
+    Egl,
+    /// GLX, the X11 interface mpv cannot import hardware frames into.
+    Glx,
+    /// WGL, on Windows.
+    Wgl,
+    /// CGL, on macOS.
+    Cgl,
+}
+
+impl std::fmt::Display for GlPlatform {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Egl => "EGL",
+            Self::Glx => "GLX",
+            Self::Wgl => "WGL",
+            Self::Cgl => "CGL",
+        })
+    }
+}
+
+/// The platform interface of the OpenGL context current on this thread, for a
+/// window on `display`. Call it while the window's context is current, as in
+/// Slint's rendering notifier.
+pub fn current_gl_platform(display: Option<DisplayHandle<'_>>) -> Option<GlPlatform> {
+    gl_platform(display.map(|display| display.as_raw()), egl_context_current)
+}
+
+fn gl_platform(
+    display: Option<RawDisplayHandle>,
+    egl_current: impl FnOnce() -> bool,
+) -> Option<GlPlatform> {
+    match display? {
+        RawDisplayHandle::Wayland(_) => Some(GlPlatform::Egl),
+        RawDisplayHandle::Xlib(_) | RawDisplayHandle::Xcb(_) => Some(if egl_current() {
+            GlPlatform::Egl
+        } else {
+            GlPlatform::Glx
+        }),
+        RawDisplayHandle::Windows(_) => Some(GlPlatform::Wgl),
+        RawDisplayHandle::AppKit(_) => Some(GlPlatform::Cgl),
+        _ => None,
+    }
+}
+
+/// Whether an EGL context is current on this thread. libEGL is only looked
+/// up, never loaded: when no one loaded it, no EGL context can be current.
+#[cfg(all(unix, not(target_vendor = "apple")))]
+fn egl_context_current() -> bool {
+    type GetCurrentContext = unsafe extern "C" fn() -> *mut c_void;
+    [c"libEGL.so.1", c"libEGL.so"].iter().any(|name| {
+        // SAFETY: `RTLD_NOLOAD` only returns a library that is already loaded,
+        // so no initialisation code runs. `eglGetCurrentContext` takes no
+        // argument and has this signature in every EGL version, and the handle
+        // is released after the call while its owner keeps the library loaded.
+        unsafe {
+            let handle = libc::dlopen(name.as_ptr(), libc::RTLD_LAZY | libc::RTLD_NOLOAD);
+            if handle.is_null() {
+                return false;
+            }
+            let symbol = libc::dlsym(handle, c"eglGetCurrentContext".as_ptr());
+            let current = !symbol.is_null() && {
+                let get = std::mem::transmute::<*mut c_void, GetCurrentContext>(symbol);
+                !get().is_null()
+            };
+            libc::dlclose(handle);
+            current
+        }
+    })
+}
+
+#[cfg(not(all(unix, not(target_vendor = "apple"))))]
+fn egl_context_current() -> bool {
+    false
+}
+
 fn native_display(display: RawDisplayHandle) -> Option<RenderParam<GlLoader>> {
     match display {
         RawDisplayHandle::Wayland(handle) => Some(RenderParam::WaylandDisplay(
@@ -208,5 +298,67 @@ fn native_display(display: RawDisplayHandle) -> Option<RenderParam<GlLoader>> {
             .display
             .map(|display| RenderParam::X11Display(display.as_ptr().cast_const())),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ptr::NonNull;
+
+    use raw_window_handle::{
+        AppKitDisplayHandle, WaylandDisplayHandle, WebDisplayHandle, WindowsDisplayHandle,
+        XcbDisplayHandle, XlibDisplayHandle,
+    };
+
+    use super::*;
+
+    fn xlib() -> RawDisplayHandle {
+        RawDisplayHandle::Xlib(XlibDisplayHandle::new(Some(NonNull::dangling()), 0))
+    }
+
+    #[test]
+    fn x11_reports_the_interface_of_the_current_context() {
+        assert_eq!(gl_platform(Some(xlib()), || true), Some(GlPlatform::Egl));
+        assert_eq!(gl_platform(Some(xlib()), || false), Some(GlPlatform::Glx));
+        let xcb = RawDisplayHandle::Xcb(XcbDisplayHandle::new(Some(NonNull::dangling()), 0));
+        assert_eq!(gl_platform(Some(xcb), || false), Some(GlPlatform::Glx));
+    }
+
+    #[test]
+    fn other_displays_have_a_single_interface() {
+        let wayland = RawDisplayHandle::Wayland(WaylandDisplayHandle::new(NonNull::dangling()));
+        let unexpected = || panic!("only X11 asks which context is current");
+        assert_eq!(
+            gl_platform(Some(wayland), unexpected),
+            Some(GlPlatform::Egl)
+        );
+        let windows = RawDisplayHandle::Windows(WindowsDisplayHandle::new());
+        assert_eq!(
+            gl_platform(Some(windows), unexpected),
+            Some(GlPlatform::Wgl)
+        );
+        let appkit = RawDisplayHandle::AppKit(AppKitDisplayHandle::new());
+        assert_eq!(gl_platform(Some(appkit), unexpected), Some(GlPlatform::Cgl));
+        let web = RawDisplayHandle::Web(WebDisplayHandle::new());
+        assert_eq!(gl_platform(Some(web), unexpected), None);
+        assert_eq!(gl_platform(None, unexpected), None);
+    }
+
+    #[test]
+    fn no_egl_context_is_current_without_one() {
+        assert!(!egl_context_current());
+        assert_eq!(current_gl_platform(None), None);
+    }
+
+    #[test]
+    fn interfaces_are_named_as_in_the_logs() {
+        let names = [
+            GlPlatform::Egl,
+            GlPlatform::Glx,
+            GlPlatform::Wgl,
+            GlPlatform::Cgl,
+        ]
+        .map(|platform| platform.to_string());
+        assert_eq!(names, ["EGL", "GLX", "WGL", "CGL"]);
     }
 }
