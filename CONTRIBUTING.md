@@ -85,6 +85,7 @@ git config core.hooksPath .githooks
 | `scripts/` | Test and demo Jellyfin servers, the headless app, release checks. |
 | `.github/` | CI workflow, its composite actions, issue and pull request templates. |
 | `spikes/` | Throwaway prototypes, outside the workspace. Reference only. |
+| `vendor/glutin-winit` | Patched copy of glutin-winit that prefers EGL on X11, see its README. |
 
 The UI never talks to HTTP or mpv directly: it goes through `oxyfin-core`. [`ROADMAP.md`](ROADMAP.md) says what is done and planned, and [`AGENTS.md`](AGENTS.md) holds extra rules for AI coding agents.
 

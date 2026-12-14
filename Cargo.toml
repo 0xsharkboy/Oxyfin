@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-exclude = ["spikes"]
+exclude = ["spikes", "vendor"]
 
 [workspace.package]
 edition = "2024"
@@ -39,3 +39,7 @@ lto = "fat"
 codegen-units = 1
 # Symbols stay so that panic backtraces in bug reports remain readable.
 strip = "debuginfo"
+
+# Prefers EGL over GLX on X11, for direct VAAPI: see vendor/glutin-winit/README.md.
+[patch.crates-io]
+glutin-winit = { path = "vendor/glutin-winit" }

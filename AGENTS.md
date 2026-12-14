@@ -13,6 +13,7 @@ Oxyfin is a native Jellyfin desktop client written in Rust, with a Slint UI and 
 | `crates/oxyfin-core` | Application logic: session, use cases, progress sync, caching. |
 | `crates/oxyfin` | Binary: Slint UI wired to `oxyfin-core`. |
 | `spikes/` | Throwaway prototypes, outside the workspace. Reference only. Exempt from the `unsafe`, `println!` and test rules. |
+| `vendor/glutin-winit` | Patched copy of glutin-winit (EGL before GLX on X11), wired through `[patch.crates-io]`. Outside the workspace; change nothing but the patch, and drop it once Slint prefers EGL on X11 (see its README). |
 | `ROADMAP.md` | Planned work and progress. |
 
 The UI never talks to HTTP or mpv directly: it goes through `oxyfin-core`.
