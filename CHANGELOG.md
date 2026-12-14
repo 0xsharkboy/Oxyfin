@@ -2,6 +2,17 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
+## 0.2.2 (2026-12-14)
+
+### Features
+
+- **player**: log whether video is drawn through EGL or GLX
+- **deps**: draw through EGL on X11 with a patched glutin-winit
+
+### Bug fixes
+
+- **ui**: log the window's windowing system apart from the session
+- **player**: keep the last video pipeline for the closing log line
 ## 0.2.0 (2026-12-13)
 
 ### Features

@@ -139,8 +139,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/0xsharkboy/Oxyfin.git
-        tag: v0.2.1
-        commit: SET-TO-THE-COMMIT-OF-v0.2.1
+        tag: v0.2.2
+        commit: SET-TO-THE-COMMIT-OF-v0.2.2
         x-checker-data:
           type: git
           tag-pattern: ^v([\d.]+)$
