@@ -9,7 +9,7 @@ use libmpv2::{Format, Mpv, mpv_end_file_reason, mpv_format};
 
 use crate::error::{describe, is_output};
 use crate::mpv_log::{self, MessageLimit};
-use crate::player::video_pipeline;
+use crate::pipeline::{LastPipeline, RefreshInterval, VideoPipeline};
 use crate::{PlayerEvent, UnloadReason, tracks};
 
 /// Name of the observed property that signals the end of the media.
@@ -26,6 +26,8 @@ const SID: &str = "sid";
 
 /// Minimum distance between two reported positions.
 const POSITION_STEP: Duration = Duration::from_millis(250);
+/// Time between two reads of the video pipeline during playback.
+const PIPELINE_REFRESH: Duration = Duration::from_secs(1);
 
 /// Playback state shared between the [`crate::Player`] and its event thread.
 #[derive(Debug, Default)]
@@ -34,6 +36,8 @@ pub(crate) struct Shared {
     pub(crate) loaded: AtomicBool,
     /// Set by `stop()` so the next stop-type end is reported as `Stopped`.
     pub(crate) stopping: AtomicBool,
+    /// The video pipeline last read during the current file.
+    pub(crate) pipeline: LastPipeline,
 }
 
 /// Drops position updates that are too close to the last reported one.
@@ -140,6 +144,7 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
     let mut throttle = PositionThrottle::new(POSITION_STEP);
     let mut messages = MessageLimit::default();
     let mut first_frame = FirstFrame::default();
+    let mut refresh = RefreshInterval::new(PIPELINE_REFRESH);
     loop {
         let event = match mpv.wait_event(-1.0) {
             None => continue,
@@ -147,7 +152,10 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
         };
         match event {
             Ok(Event::Shutdown) => return,
-            Ok(Event::StartFile) => first_frame.loading(Instant::now()),
+            Ok(Event::StartFile) => {
+                first_frame.loading(Instant::now());
+                shared.pipeline.clear();
+            }
             Ok(Event::FileLoaded) => {
                 shared.loaded.store(true, Ordering::SeqCst);
                 throttle.force_next();
@@ -161,12 +169,15 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
             }) => mpv_log::forward(&mut messages, prefix, level, text),
             Ok(Event::Seek) => on_event(PlayerEvent::Seeking),
             Ok(Event::PlaybackRestart) => {
-                if let Some(waited) = first_frame.restarted(Instant::now()) {
+                let now = Instant::now();
+                if let Some(waited) = first_frame.restarted(now) {
+                    let pipeline = VideoPipeline::read(mpv);
                     log::info!(
-                        "playback started {:.1} s after the load: {}",
+                        "playback started {:.1} s after the load: {pipeline}",
                         waited.as_secs_f64(),
-                        video_pipeline(mpv)
                     );
+                    shared.pipeline.record(pipeline);
+                    refresh.done(now);
                 }
                 report_position_now(mpv, &mut throttle, on_event);
                 on_event(PlayerEvent::Seeked);
@@ -180,12 +191,16 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
                 // time-pos stops changing at the end, so the throttle could
                 // otherwise drop the last position.
                 report_position_now(mpv, &mut throttle, on_event);
+                shared.pipeline.record(VideoPipeline::read(mpv));
             }
             Ok(Event::PropertyChange {
                 name: TIME_POS,
                 change: PropertyData::Double(secs),
                 ..
             }) => {
+                if refresh.due(Instant::now()) {
+                    shared.pipeline.record(VideoPipeline::read(mpv));
+                }
                 if let Some(position) = to_duration(secs)
                     && throttle.accept(position)
                 {
@@ -199,6 +214,9 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
             }) => {
                 on_event(PlayerEvent::Paused(paused));
                 report_position_now(mpv, &mut throttle, on_event);
+                if paused {
+                    shared.pipeline.record(VideoPipeline::read(mpv));
+                }
             }
             Ok(Event::PropertyChange {
                 name: VOLUME,
