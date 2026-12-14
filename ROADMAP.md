@@ -52,7 +52,7 @@ This file is the single source of truth for planned work. An item is checked onl
 - [x] Linux Flatpak bundle built by CI and attached to each release
 - [x] Linux AppImage: built, smoke-tested and attached to each release by CI; tested on NixOS (AMD, Wayland) through appimage-run
 - [x] Media keys on Windows (SMTC) and macOS (MPNowPlayingInfoCenter)
-- [ ] Direct VAAPI on X11 (force EGL in the Slint winit backend)
+- [ ] Direct VAAPI on X11: the window prefers EGL over GLX through a patched copy of glutin-winit in `vendor/` (GLX stays the fallback), verified headless with Mesa, awaiting a test on real X11 hardware. Drop the copy once a Slint release prefers EGL on X11
 
 ## Milestone 4: New uses
 
