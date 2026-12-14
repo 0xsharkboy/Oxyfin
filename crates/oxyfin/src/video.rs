@@ -40,8 +40,12 @@ impl Active {
     fn log_first_frame(&self, window: &AppWindow) {
         let refresh = crate::screens::player::display_refresh(window.window())
             .map_or_else(|| "unknown".to_owned(), |hz| format!("{hz:.3} Hz"));
+        let platform = self
+            .renderer
+            .gl_platform()
+            .map_or_else(|| "an unknown interface".to_owned(), |api| api.to_string());
         log::info!(
-            "video drawn with OpenGL {} on a display at {refresh}",
+            "video drawn with OpenGL {} via {platform} on a display at {refresh}",
             self.renderer.gl_description()
         );
     }
@@ -157,8 +161,19 @@ pub fn install(
                 }
                 failed = None;
             }
+            RenderingState::RenderingSetup => log_gl_platform(&weak),
             _ => {}
         })
+}
+
+fn log_gl_platform(weak: &slint::Weak<AppWindow>) {
+    let Some(window) = weak.upgrade() else {
+        return;
+    };
+    let handle = window.window().window_handle();
+    let platform = oxyfin_player::current_gl_platform(handle.display_handle().ok())
+        .map_or_else(|| "an unknown interface".to_owned(), |api| api.to_string());
+    log::info!("window drawn with OpenGL via {platform}");
 }
 
 fn set_video_active(weak: &slint::Weak<AppWindow>, value: bool) {

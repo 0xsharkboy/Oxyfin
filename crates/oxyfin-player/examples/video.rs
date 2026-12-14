@@ -315,6 +315,13 @@ mod app {
             eprintln!("warning: no native display, direct hardware decoding is unavailable");
         }
         let mut renderer = VideoRenderer::new(player, *get_proc_address, display)?;
+        let platform = renderer
+            .gl_platform()
+            .map_or_else(|| "an unknown interface".to_owned(), |api| api.to_string());
+        eprintln!(
+            "video drawn with OpenGL {} via {platform}",
+            renderer.gl_description()
+        );
         let weak = weak.clone();
         renderer.set_update_callback(move || {
             let _ = weak.upgrade_in_event_loop(|window| window.window().request_redraw());
