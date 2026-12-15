@@ -2,6 +2,15 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
+## 1.0.0 (2026-12-15)
+
+### Features
+
+- **core**: offer stable versions only stable releases
+
+### Security
+
+- **repo**: fuller issue templates and a security policy
 ## 0.2.3 (2026-12-15)
 
 ### Features
