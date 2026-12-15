@@ -49,10 +49,18 @@ pub fn worth_announcing(release: &Release, running: &str, dismissed: Option<&str
     is_newer(&release.version, running) && dismissed != Some(release.version.as_str())
 }
 
-/// Fetches the newest release and returns it only when newer than `running`.
+/// Whether `running` is a `0.x` version, which is offered pre-releases too.
+fn offered_prereleases(running: &str) -> bool {
+    running
+        .parse::<ServerVersion>()
+        .is_ok_and(|version| version.major == 0)
+}
+
+/// Fetches the newest release and returns it only when newer than `running`. From
+/// `1.0` on, pre-releases are skipped.
 pub async fn newer_release(feed: &ReleaseFeed, running: &str) -> Result<Option<Release>> {
     Ok(feed
-        .newest()
+        .newest(offered_prereleases(running))
         .await?
         .filter(|release| is_newer(&release.version, running)))
 }
@@ -157,6 +165,31 @@ mod tests {
             Some(Release {
                 version: "0.2.3".to_owned(),
                 url: "https://example.test/v0.2.3".to_owned(),
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn stable_versions_skip_prereleases() {
+        let mock = MockServer::start().await;
+        let releases = serde_json::json!([
+            {"tag_name": "v1.1.0", "html_url": "https://example.test/v1.1.0", "draft": false, "prerelease": true},
+            {"tag_name": "v1.0.1", "html_url": "https://example.test/v1.0.1", "draft": false, "prerelease": false},
+        ]);
+        serve(&mock, ResponseTemplate::new(200).set_body_json(releases)).await;
+        let feed = feed(&mock).await;
+        assert_eq!(
+            newer_release(&feed, "1.0.0").await.unwrap(),
+            Some(Release {
+                version: "1.0.1".to_owned(),
+                url: "https://example.test/v1.0.1".to_owned(),
+            })
+        );
+        assert_eq!(
+            newer_release(&feed, "0.2.3").await.unwrap(),
+            Some(Release {
+                version: "1.1.0".to_owned(),
+                url: "https://example.test/v1.1.0".to_owned(),
             })
         );
     }
