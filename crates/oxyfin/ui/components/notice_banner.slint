@@ -13,6 +13,10 @@ export enum NoticeAction {
     retry-undo,
     // Plays at the lower quality the player advised.
     lower-quality,
+    // Allows checking for updates; a second button refuses it.
+    enable-update-check,
+    // Opens the page of the release announced.
+    open-update,
 }
 
 // The message shown by the banner; `dismissible` ones stay until closed with the cross.
@@ -29,6 +33,8 @@ export component NoticeBanner inherits Rectangle {
     in property <NoticeData> notice;
     callback dismiss();
     callback act();
+    // The second button, shown only for `enable-update-check`.
+    callback decline();
 
     accessible-role: groupbox;
     accessible-label: @tr("Notice");
@@ -60,11 +66,26 @@ export component NoticeBanner inherits Rectangle {
         if root.notice.action != NoticeAction.none: VerticalLayout {
             alignment: center;
             Button {
-                label: root.notice.action == NoticeAction.retry-undo ? @tr("Retry") : root.notice.action == NoticeAction.lower-quality ? @tr("Lower quality") : @tr("Undo");
+                label: root.notice.action == NoticeAction.retry-undo ? @tr("Retry")
+                    : root.notice.action == NoticeAction.lower-quality ? @tr("Lower quality")
+                    : root.notice.action == NoticeAction.enable-update-check ? @tr("Yes")
+                    : root.notice.action == NoticeAction.open-update ? @tr("Download")
+                    : @tr("Undo");
                 style: ButtonStyle.ghost;
                 focus-on-click: false;
                 clicked => {
                     root.act();
+                }
+            }
+        }
+        if root.notice.action == NoticeAction.enable-update-check: VerticalLayout {
+            alignment: center;
+            Button {
+                label: @tr("No");
+                style: ButtonStyle.ghost;
+                focus-on-click: false;
+                clicked => {
+                    root.decline();
                 }
             }
         }

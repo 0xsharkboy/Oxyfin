@@ -21,12 +21,15 @@ undocumented_unsafe_blocks = "warn"
 [features]
 default = ["mpv"]
 mpv = ["oxyfin-core/mpv", "oxyfin-player/mpv", "dep:raw-window-handle"]
+# Asks the user, then checks GitHub for newer releases: only for builds that cannot update themselves.
+update-check = ["dep:url"]
 
 [dependencies]
 oxyfin-api = { path = "../oxyfin-api" }
 oxyfin-core = { path = "../oxyfin-core", default-features = false }
 oxyfin-player = { path = "../oxyfin-player", default-features = false }
 raw-window-handle = { version = "0.6", optional = true }
+url = { version = "2", optional = true }
 slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "raw-window-handle-06", "unstable-fontique-011", "unstable-winit-030"] }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
@@ -38,6 +41,11 @@ env_logger = { version = "0.11", default-features = false, features = ["auto-col
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = { version = "5", default-features = false, features = ["async-io"] }
+
+[[test]]
+name = "flow_update_check"
+harness = false
+required-features = ["update-check"]
 
 [build-dependencies]
 slint-build = "=1.18.1"

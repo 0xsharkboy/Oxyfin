@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { Theme, Messages } from "../theme.slint";
 import { MouseBack } from "../components/mouse_back.slint";
 import { Button, ButtonStyle } from "../components/button.slint";
 import { TopBar, TopBarPage } from "../components/top_bar.slint";
@@ -225,6 +225,13 @@ export component SettingsScreen inherits Rectangle {
     // Whether Discord shows what plays.
     in property <bool> discord;
     callback discord-changed(on: bool);
+    // Whether this build can check for updates, and whether the user allows it.
+    in property <bool> updates-supported;
+    in property <bool> update-check;
+    callback update-check-changed(on: bool);
+    // A check answered during this run: `newer-version` is then empty when up to date.
+    in property <bool> update-checked;
+    in property <string> newer-version;
     in property <PlaybackChoice> playback;
     callback playback-changed(choice: PlaybackChoice);
     // The Quick Connect code typed to sign another device in.
@@ -642,10 +649,18 @@ export component SettingsScreen inherits Rectangle {
                     SettingSection {
                         title: @tr("About");
 
+                        if root.updates-supported: ChoiceRow {
+                            label: @tr("Check for updates");
+                            options: [@tr("Off"), @tr("On")];
+                            selected: root.update-check ? 1 : 0;
+                            chosen(index) => {
+                                root.update-check-changed(index == 1);
+                            }
+                        }
                         SettingRow {
                             label: @tr("Version");
                             // Brand name, not translated.
-                            value: "Oxyfin \{root.version}";
+                            value: Messages.joined("Oxyfin \{root.version}", Messages.update-status(root.update-checked, root.newer-version));
                         }
                     }
                 }

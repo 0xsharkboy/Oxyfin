@@ -347,6 +347,8 @@ export enum Message {
     removed-from-resume,
     converting,
     slow-stream,
+    update-check-question,
+    update-available,
 }
 
 export global Messages {
@@ -369,6 +371,15 @@ export global Messages {
             return second;
         }
         second == "" ? first : "\{first} \u{b7} \{second}"
+    }
+
+    // What the last update check of this run answered: `newer` is the version found, empty
+    // when up to date; nothing before a check answered.
+    public pure function update-status(checked: bool, newer: string) -> string {
+        if !checked {
+            return "";
+        }
+        newer.is-empty ? @tr("Up to date") : @tr("{} available", newer)
     }
 
     // The kind named on the cards of the series of a person page.
@@ -396,7 +407,8 @@ export global Messages {
         @tr("{}{}.{} s", ms < 0 ? "-" : "+", floor(abs(ms) / 1000), mod(floor(abs(ms) / 100), 10))
     }
 
-    // `detail` is only used by `unsupported-server` and carries "<installed> / <required>" versions.
+    // `detail` is only used by `unsupported-server`, where it carries "<installed> / <required>"
+    // versions, and by `update-available`, where it carries the new version.
     public pure function message-text(m: Message, detail: string) -> string {
         if m == Message.server-unreachable {
             return @tr("Cannot reach the server. Check the address and your connection.");
@@ -457,6 +469,12 @@ export global Messages {
         }
         if m == Message.removed-from-resume {
             return @tr("Removed from Continue Watching");
+        }
+        if m == Message.update-check-question {
+            return @tr("Check for updates when Oxyfin starts? Oxyfin will ask GitHub once a day for the latest version.");
+        }
+        if m == Message.update-available {
+            return @tr("Oxyfin {} is available.", detail);
         }
         ""
     }

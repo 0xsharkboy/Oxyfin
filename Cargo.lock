@@ -3710,6 +3710,7 @@ dependencies = [
  "sys-locale",
  "tempfile",
  "tokio",
+ "url",
  "wiremock",
  "zbus 5.19.0",
 ]
