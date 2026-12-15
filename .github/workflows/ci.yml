@@ -81,6 +81,11 @@ jobs:
       - run: cargo clippy --workspace --all-targets --keep-going ${{ matrix.cargo_flags }} -- -D warnings
       - if: ${{ !cancelled() }}
         run: cargo test --workspace --no-fail-fast ${{ matrix.cargo_flags }}
+      # The downloadable packages are built with it, and its flow tests only build with it.
+      - if: matrix.name == 'ubuntu-latest'
+        run: cargo clippy -p oxyfin --all-targets --features update-check -- -D warnings
+      - if: ${{ !cancelled() && matrix.name == 'ubuntu-latest' }}
+        run: cargo test -p oxyfin --no-fail-fast --features update-check
       - if: always() && matrix.os == 'ubuntu-latest'
         run: df -h /
 
@@ -111,7 +116,7 @@ jobs:
         env:
           # The static C runtime spares users the Visual C++ redistributable.
           RUSTFLAGS: -C target-feature=+crt-static
-        run: cargo build --release --locked -p oxyfin --target x86_64-pc-windows-msvc
+        run: cargo build --release --locked -p oxyfin --features update-check --target x86_64-pc-windows-msvc
       - if: runner.os == 'Windows'
         name: Package
         shell: pwsh
@@ -162,7 +167,7 @@ jobs:
       - name: Build
         env:
           LIBRARY_PATH: ${{ runner.temp }}/libmpv/lib
-        run: cargo build --release --locked -p oxyfin
+        run: cargo build --release --locked -p oxyfin --features update-check
       - name: Collect the binary and libmpv
         run: |
           mkdir -p out
@@ -480,7 +485,7 @@ jobs:
         run: |
           prefix=$(cd "$LIBMPV_PREFIX" && pwd)
           # LD_LIBRARY_PATH lets the linker find the libraries libmpv needs, such as libva.
-          LIBRARY_PATH=$prefix/lib LD_LIBRARY_PATH=$prefix/lib cargo build --release --locked -p oxyfin
+          LIBRARY_PATH=$prefix/lib LD_LIBRARY_PATH=$prefix/lib cargo build --release --locked -p oxyfin --features update-check
       - name: Package
         run: packaging/linux/appimage.sh target/release/oxyfin "$LIBMPV_PREFIX" '${{ steps.version.outputs.version }}' dist
       - uses: actions/upload-artifact@v7

@@ -131,7 +131,7 @@ modules:
         # libmpv2-sys links libmpv by name, without pkg-config.
         LIBRARY_PATH: /app/lib
     build-commands:
-      - cargo --offline build --release --locked -p oxyfin -j "${FLATPAK_BUILDER_N_JOBS}"
+      - cargo --offline build --release --locked -p oxyfin --features update-check -j "${FLATPAK_BUILDER_N_JOBS}"
       - install -Dm755 target/release/oxyfin -t ${FLATPAK_DEST}/bin
       - install -Dm644 data/${FLATPAK_ID}.desktop -t ${FLATPAK_DEST}/share/applications
       - install -Dm644 data/${FLATPAK_ID}.svg -t ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps
