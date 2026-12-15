@@ -48,6 +48,18 @@ pub fn show(window: &AppWindow, session: Option<&SessionInfo>) {
     }
 }
 
+/// Tells in the version row what an update check answered: `newer`, or up to date without it.
+#[cfg(feature = "update-check")]
+pub(crate) fn show_update_answer(window: &AppWindow, newer: Option<&oxyfin_api::Release>) {
+    window.set_settings_newer_version(
+        newer
+            .map(|release| release.version.as_str())
+            .unwrap_or_default()
+            .into(),
+    );
+    window.set_settings_update_checked(true);
+}
+
 /// Size of the image cache as the Diagnostics section shows it: kibibytes, rounded up.
 pub fn cache_kb(bytes: u64) -> i32 {
     i32::try_from(bytes.div_ceil(1024)).unwrap_or(i32::MAX)

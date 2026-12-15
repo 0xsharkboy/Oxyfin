@@ -148,6 +148,8 @@ pub struct App {
     pub(crate) hover: crate::hover::HoverController,
     pub(crate) menu: crate::menu::MenuController,
     pub(crate) prefetch: crate::prefetch::Prefetcher,
+    #[cfg(feature = "update-check")]
+    pub(crate) updates: crate::updates::Updates,
 }
 
 impl App {
@@ -216,6 +218,8 @@ impl App {
             hover: Default::default(),
             menu: Default::default(),
             prefetch: Default::default(),
+            #[cfg(feature = "update-check")]
+            updates: Default::default(),
         });
         app.bind(window);
         app.restore();
@@ -231,6 +235,23 @@ impl App {
         for effect in effects {
             self.apply(effect);
         }
+        #[cfg(feature = "update-check")]
+        self.updates.start(self);
+    }
+
+    /// Asks once whether to check for updates, then checks `feed` at most once a day while
+    /// allowed, from the first screen on.
+    #[cfg(feature = "update-check")]
+    pub fn start_update_check(self: &Rc<Self>, feed: oxyfin_api::ReleaseFeed) {
+        self.updates.arm(feed);
+        self.updates.start(self);
+    }
+
+    /// Replaces what opens the page of a release, for tests that must not start a browser.
+    #[cfg(feature = "update-check")]
+    #[doc(hidden)]
+    pub fn set_link_opener(&self, opener: impl Fn(&str) -> bool + 'static) {
+        self.updates.set_opener(Rc::new(opener));
     }
 
     /// Reads the libmpv version for bug reports and logs it, without waiting for it.
@@ -1375,26 +1396,61 @@ impl App {
     }
 
     fn show_notice(&self, message: Message, action: NoticeAction) {
+        self.show_notice_with(message, "", action);
+    }
+
+    /// Shows `message` with its `detail` and the button of `action`, replacing the notice
+    /// shown. The update check question stays until answered, without a close cross.
+    pub(crate) fn show_notice_with(&self, message: Message, detail: &str, action: NoticeAction) {
         let Some(window) = self.window() else { return };
-        let dismissible = is_persistent(message);
+        #[cfg(feature = "update-check")]
+        self.updates.replaced(&window.get_notice());
+        let persistent = is_persistent(message);
         window.set_notice(NoticeData {
             visible: true,
             message,
-            detail: Default::default(),
-            dismissible,
+            detail: detail.into(),
+            dismissible: persistent && message != Message::UpdateCheckQuestion,
             action,
         });
-        if dismissible {
+        if persistent {
             self.notice_timer.stop();
             return;
         }
-        let weak = window.as_weak();
+        let this = self.this.clone();
         self.notice_timer
             .start(TimerMode::SingleShot, NOTICE_DURATION, move || {
-                if let Some(window) = weak.upgrade() {
-                    hide_notice(&window);
+                if let Some(app) = this.upgrade()
+                    && let Some(window) = app.window()
+                {
+                    app.hide_banner(&window);
                 }
             });
+    }
+
+    /// Whether the notice banner shows.
+    #[cfg(feature = "update-check")]
+    pub(crate) fn banner_busy(&self) -> bool {
+        self.window()
+            .is_some_and(|window| window.get_notice().visible)
+    }
+
+    /// Hides the notice banner, which a waiting update notice may then take.
+    fn hide_banner(&self, window: &AppWindow) {
+        self.notice_timer.stop();
+        hide_notice(window);
+        #[cfg(feature = "update-check")]
+        self.updates.banner_freed(self);
+    }
+
+    /// Hides the notice when it shows `message`.
+    #[cfg(feature = "update-check")]
+    pub(crate) fn withdraw_notice(&self, message: Message) {
+        let Some(window) = self.window() else { return };
+        let notice = window.get_notice();
+        if notice.visible && notice.message == message {
+            self.hide_banner(&window);
+        }
     }
 
     /// Drops the offer of a lower quality, which no longer applies, and its notice.
@@ -1403,8 +1459,7 @@ impl App {
         let Some(window) = self.window() else { return };
         let notice = window.get_notice();
         if notice.visible && notice.action == NoticeAction::LowerQuality {
-            self.notice_timer.stop();
-            hide_notice(&window);
+            self.hide_banner(&window);
         }
     }
 
@@ -1415,26 +1470,50 @@ impl App {
         if !notice.visible || notice.action == NoticeAction::None {
             return;
         }
-        self.notice_timer.stop();
-        hide_notice(&window);
-        if notice.action != NoticeAction::LowerQuality {
-            return self.menu.undo(self);
-        }
-        if let Some(quality) = self.advised.take() {
-            player::show_quality(&window, quality);
-            self.send_playback(PlaybackCommand::SetQuality(quality));
+        self.hide_banner(&window);
+        match notice.action {
+            NoticeAction::LowerQuality => {
+                if let Some(quality) = self.advised.take() {
+                    player::show_quality(&window, quality);
+                    self.send_playback(PlaybackCommand::SetQuality(quality));
+                }
+            }
+            NoticeAction::Undo | NoticeAction::RetryUndo => self.menu.undo(self),
+            #[cfg(feature = "update-check")]
+            NoticeAction::EnableUpdateCheck => self.updates.accept(self),
+            #[cfg(feature = "update-check")]
+            NoticeAction::OpenUpdate => self.updates.download(),
+            #[cfg(not(feature = "update-check"))]
+            NoticeAction::EnableUpdateCheck | NoticeAction::OpenUpdate => {}
+            NoticeAction::None => {}
         }
     }
 
-    /// The user closed the notice; closing the file-token warning acknowledges it.
+    /// The second button of the notice was clicked: No to the update check question.
+    fn decline_notice(self: &Rc<Self>) {
+        let Some(window) = self.window() else { return };
+        let notice = window.get_notice();
+        if !notice.visible || notice.action != NoticeAction::EnableUpdateCheck {
+            return;
+        }
+        self.hide_banner(&window);
+        #[cfg(feature = "update-check")]
+        self.updates.decline(self);
+    }
+
+    /// The user closed the notice; closing the file-token warning acknowledges it, and
+    /// closing an announcement keeps its version from being announced again.
     fn dismiss_notice(&self) {
         let Some(window) = self.window() else { return };
         let notice = window.get_notice();
         if !notice.visible {
             return;
         }
-        self.notice_timer.stop();
-        hide_notice(&window);
+        #[cfg(feature = "update-check")]
+        if notice.message == Message::UpdateAvailable {
+            self.updates.dismiss(self, &notice.detail);
+        }
+        self.hide_banner(&window);
         if notice.message == Message::FileTokenWarning {
             let manager = self.manager();
             self.runtime.spawn_blocking(move || {
@@ -1463,8 +1542,7 @@ impl App {
     fn notice_on(&self, window: &AppWindow, screen: &Screen) {
         let notice = window.get_notice();
         if notice.visible && !keeps_notice(notice.message, screen) {
-            self.notice_timer.stop();
-            hide_notice(window);
+            self.hide_banner(window);
         }
     }
 
@@ -1590,6 +1668,16 @@ impl App {
                 app.set_discord(on);
             }
         });
+        window.set_settings_updates_supported(cfg!(feature = "update-check"));
+        #[cfg(feature = "update-check")]
+        {
+            let this = self.this.clone();
+            window.on_settings_update_check_changed(move |on| {
+                if let Some(app) = this.upgrade() {
+                    app.updates.choose(&app, on);
+                }
+            });
+        }
         let this = self.this.clone();
         window.on_settings_language_changed(move |index| {
             if let Some(app) = this.upgrade() {
@@ -1614,6 +1702,7 @@ impl App {
         });
         window.on_dismiss_notice(with(|app| app.dismiss_notice()));
         window.on_notice_action(with(|app| app.notice_action()));
+        window.on_decline_notice(with(|app| app.decline_notice()));
         window.on_library_retry(with(|app| app.library.retry(app)));
         window.on_search_retry(with(|app| app.search.retry(app)));
         window.on_search_retry_more(with(|app| app.search.retry_more(app)));
@@ -1985,6 +2074,9 @@ impl App {
                         ));
                         window.set_settings_start_fullscreen(self.manager.start_fullscreen());
                         window.set_settings_discord(self.manager.discord());
+                        window.set_settings_update_check(
+                            self.manager.update_check() == oxyfin_core::UpdateCheck::On,
+                        );
                         window.set_settings_playback(settings::playback_choice(
                             self.manager.playback_prefs(),
                         ));
@@ -2150,6 +2242,8 @@ fn is_persistent(message: Message) -> bool {
             | Message::FileTokenWarning
             | Message::StorageError
             | Message::SlowStream
+            | Message::UpdateCheckQuestion
+            | Message::UpdateAvailable
     )
 }
 
@@ -2160,6 +2254,7 @@ fn keeps_notice(message: Message, screen: &Screen) -> bool {
         Message::SessionExpired | Message::StorageError => {
             matches!(screen, Screen::SignIn | Screen::QuickConnect)
         }
+        Message::UpdateCheckQuestion | Message::UpdateAvailable => true,
         _ => false,
     }
 }
@@ -2173,6 +2268,8 @@ mod tests {
         assert!(is_persistent(Message::SessionExpired));
         assert!(is_persistent(Message::FileTokenWarning));
         assert!(is_persistent(Message::StorageError));
+        assert!(is_persistent(Message::UpdateCheckQuestion));
+        assert!(is_persistent(Message::UpdateAvailable));
         assert!(!is_persistent(Message::CommandFailed));
         assert!(!is_persistent(Message::PlaybackUnavailable));
         assert!(!is_persistent(Message::LoadFailed));
@@ -2185,5 +2282,7 @@ mod tests {
         assert!(keeps_notice(Message::SessionExpired, &Screen::QuickConnect));
         assert!(!keeps_notice(Message::SessionExpired, &Screen::Home));
         assert!(!keeps_notice(Message::CommandFailed, &Screen::Player));
+        assert!(keeps_notice(Message::UpdateCheckQuestion, &Screen::Home));
+        assert!(keeps_notice(Message::UpdateAvailable, &Screen::Settings));
     }
 }

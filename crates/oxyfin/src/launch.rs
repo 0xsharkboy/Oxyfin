@@ -18,6 +18,9 @@ pub const MEMORY_TOKENS_VAR: &str = "OXYFIN_MEMORY_TOKENS";
 /// Scale factor of the window, for backends that read none from the system.
 pub const SCALE_FACTOR_VAR: &str = "OXYFIN_SCALE_FACTOR";
 
+/// Base address of the release feed in place of the GitHub API, in builds that check for updates.
+pub const RELEASE_FEED_VAR: &str = "OXYFIN_RELEASE_FEED";
+
 /// Whether the command-line arguments, without the program name, ask for fullscreen.
 pub fn fullscreen_requested<A: AsRef<OsStr>>(args: impl IntoIterator<Item = A>) -> bool {
     args.into_iter()

@@ -287,6 +287,13 @@ export component AppWindow inherits Window {
     callback settings-start-fullscreen-changed(on: bool);
     in property <bool> settings-discord;
     callback settings-discord-changed(on: bool);
+    // Whether this build can check for updates, which the user allows with `settings-update-check`.
+    in property <bool> settings-updates-supported;
+    in property <bool> settings-update-check;
+    callback settings-update-check-changed(on: bool);
+    // A check answered during this run: `settings-newer-version` is then empty when up to date.
+    in property <bool> settings-update-checked;
+    in property <string> settings-newer-version;
     in property <PlaybackChoice> settings-playback;
     callback settings-playback-changed(choice: PlaybackChoice);
     in-out property <string> settings-authorize-code;
@@ -311,6 +318,7 @@ export component AppWindow inherits Window {
     in property <NoticeData> notice;
     callback dismiss-notice();
     callback notice-action();
+    callback decline-notice();
 
     // True while the pointer rests on something that must not move, or a menu is open over it.
     out property <bool> content-held: Pointed.holder != 0 || ContextMenu.open;
@@ -856,6 +864,13 @@ export component AppWindow inherits Window {
             discord-changed(on) => {
                 root.settings-discord-changed(on);
             }
+            updates-supported: root.settings-updates-supported;
+            update-check: root.settings-update-check;
+            update-check-changed(on) => {
+                root.settings-update-check-changed(on);
+            }
+            update-checked: root.settings-update-checked;
+            newer-version: root.settings-newer-version;
             playback: root.settings-playback;
             playback-changed(choice) => {
                 root.settings-playback-changed(choice);
@@ -909,6 +924,9 @@ export component AppWindow inherits Window {
             }
             act => {
                 root.notice-action();
+            }
+            decline => {
+                root.decline-notice();
             }
         }
 

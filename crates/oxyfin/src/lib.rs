@@ -15,6 +15,8 @@ pub mod images;
 #[cfg(target_os = "linux")]
 pub mod inhibit;
 pub mod launch;
+#[cfg(feature = "update-check")]
+mod links;
 pub mod locale;
 pub mod logs;
 pub mod media;
@@ -28,6 +30,8 @@ pub mod screens;
 pub mod state;
 #[cfg(all(feature = "mpv", any(target_os = "windows", target_os = "macos")))]
 pub mod system_media;
+#[cfg(feature = "update-check")]
+mod updates;
 #[cfg(feature = "mpv")]
 pub mod video;
 

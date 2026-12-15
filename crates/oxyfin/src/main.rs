@@ -17,6 +17,23 @@ const DISCORD_GRACE: Duration = Duration::from_secs(1);
 /// How long the window waits for the fallback fonts to be looked at.
 const FONTS_GRACE: Duration = Duration::from_millis(300);
 
+/// The feed the update check reads: GitHub, or the base address set in
+/// [`launch::RELEASE_FEED_VAR`].
+#[cfg(feature = "update-check")]
+fn release_feed() -> Result<oxyfin_api::ReleaseFeed, Box<dyn std::error::Error>> {
+    let version = env!("CARGO_PKG_VERSION");
+    match std::env::var(launch::RELEASE_FEED_VAR) {
+        Ok(base) => {
+            log::info!("the update check reads {}", launch::RELEASE_FEED_VAR);
+            Ok(oxyfin_api::ReleaseFeed::new(
+                url::Url::parse(&base)?,
+                version,
+            )?)
+        }
+        Err(_) => Ok(oxyfin_api::ReleaseFeed::github(version)?),
+    }
+}
+
 #[allow(clippy::print_stdout)]
 fn main() -> ExitCode {
     if launch::version_requested(std::env::args_os().skip(1)) {
@@ -113,6 +130,11 @@ fn run(paths: Paths) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(all(target_os = "linux", feature = "mpv"))]
     app.start_inhibitor();
     app.start_discord();
+    #[cfg(feature = "update-check")]
+    match release_feed() {
+        Ok(feed) => app.start_update_check(feed),
+        Err(error) => log::warn!("cannot prepare the update check: {error}"),
+    }
     let fullscreen =
         launch::fullscreen_requested(std::env::args_os().skip(1)) || app.start_fullscreen();
     window.window().set_fullscreen(fullscreen);
