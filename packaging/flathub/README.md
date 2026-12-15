@@ -1,6 +1,6 @@
 # Flathub submission
 
-This directory holds the manifest to submit to [flathub/flathub](https://github.com/flathub/flathub), for reference. It is `flatpak/io.github._0xsharkboy.Oxyfin.yml` with the app built from a git tag instead of the working tree; CI fails if the two drift apart, and lints both. `cargo-sources.json` is a link to `flatpak/cargo-sources.json`.
+This directory holds the manifest to submit to [flathub/flathub](https://github.com/flathub/flathub), for reference. It is `flatpak/io.github._0xsharkboy.Oxyfin.yml` with the app built from a git tag instead of the working tree and without the `update-check` feature, as Flathub updates the app itself; CI fails if the two drift apart, and lints both. `cargo-sources.json` is a link to `flatpak/cargo-sources.json`.
 
 ## Before submitting
 
