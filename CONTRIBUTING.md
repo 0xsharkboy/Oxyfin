@@ -225,6 +225,8 @@ scripts/jellyfin-demo-server.sh down           # removes the container and the m
 
 The opt-in update check is behind the `update-check` cargo feature of the `oxyfin` crate, off by default. It is enabled only in the builds of the downloadable packages: the Windows zip, the macOS disk image, the AppImage and the Flatpak bundle (the CI jobs and `flatpak/io.github._0xsharkboy.Oxyfin.yml`). Source builds, the Nix flake, the AUR package and any distribution package contact nothing but the server.
 
+Versions from `1.0` on are offered only releases that are not marked as pre-releases; `0.x` versions are offered pre-releases too. Only plain `X.Y.Z` tags are ever announced.
+
 `OXYFIN_RELEASE_FEED` points the check at another release feed, such as a local stub for headless checks. It is read only by builds with the feature: when set, its value is the base address of the feed in place of the GitHub API (an invalid address makes the check fail), and the log says so. It does nothing otherwise.
 
 Its flow tests need the feature, so `cargo test --workspace` does not build them. Run them with:
@@ -322,8 +324,8 @@ Publishing to the AUR is done by the maintainer.
 
 ## Releases
 
-- Versions follow [SemVer](https://semver.org). They stay in `0.x` while Oxyfin is an early pre-release, where a minor version may break things; `1.0` will mark the first release meant for everyday use.
-- Each release is an annotated `vX.Y.Z` tag on `main`, with a GitHub release marked as a pre-release while the version is `0.x`.
+- Versions follow [SemVer](https://semver.org). Oxyfin reached `1.0` with its first release meant for everyday use: a patch version fixes bugs, a minor version adds features, and a major version may change how things work or drop something.
+- Each release is an annotated `vX.Y.Z` tag on `main`, with a GitHub release. The releases of `0.x` versions were marked as pre-releases.
 - Before tagging, add the release to `<releases>` in `data/io.github._0xsharkboy.Oxyfin.metainfo.xml`, with the tag date, a `<url type="details">` to its GitHub release, and a description made of one paragraph, then a list of highlights. It becomes the release notes on GitHub and in software centers. Keep the screenshot URLs pinned to an existing tag or commit, since Flathub refuses branch URLs, and move the pin only when the images change. The release pull request that changes them pins them to its own tag; until the tag exists, the Flatpak job of CI points them at the commit it builds, since `appstreamcli compose` drops screenshots it cannot download. Validate the file with `appstreamcli validate --no-net`.
 - `CHANGELOG.md` is generated from commit messages with `git-cliff` (configured in `cliff.toml`; `nix shell nixpkgs#git-cliff` provides it). Before tagging, run `git cliff --tag vX.Y.Z -o CHANGELOG.md`, commit the result, then tag that commit. Only `feat`, `fix` and `perf` commits are listed, and `spike` commits are left out.
 
