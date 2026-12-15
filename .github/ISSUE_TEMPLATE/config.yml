@@ -1,5 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions and ideas
-    url: https://github.com/0xsharkboy/Oxyfin/discussions
-    about: Ask questions and discuss ideas in GitHub Discussions.
+  - name: Questions and help
+    url: https://github.com/0xsharkboy/Oxyfin/discussions/categories/q-a
+    about: Ask how to install, set up or use Oxyfin.
+  - name: Ideas to discuss
+    url: https://github.com/0xsharkboy/Oxyfin/discussions/categories/ideas
+    about: Talk through a broader idea before it becomes a feature request.
+  - name: Security vulnerability
+    url: https://github.com/0xsharkboy/Oxyfin/security/policy
+    about: Report it privately, never in a public issue.
+  - name: Jellyfin server problem
+    url: https://github.com/jellyfin/jellyfin/issues
+    about: Problems that also happen in the Jellyfin web interface belong to the Jellyfin server.

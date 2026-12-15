@@ -2,11 +2,26 @@ name: Bug report
 description: Something does not work as expected.
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please never paste your server address, user name, password or tokens: "Copy logs" already hides them.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the [open and closed issues](https://github.com/0xsharkboy/Oxyfin/issues?q=is%3Aissue) and found no report of this bug.
+          required: true
+        - label: I use the [latest release](https://github.com/0xsharkboy/Oxyfin/releases/latest), or the bug is still there in it.
+          required: true
+        - label: I checked the [known limits](https://github.com/0xsharkboy/Oxyfin/blob/main/ROADMAP.md#known-limits).
+          required: true
   - type: textarea
     id: what-happened
     attributes:
       label: What happened
-      description: What you did, what you expected, and what happened instead.
+      description: What you did, what you expected, and what happened instead. Screenshots or a short screen recording help a lot.
     validations:
       required: true
   - type: textarea
@@ -14,36 +29,72 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open ...
-        2. Click ...
+        1. Open a movie
+        2. Choose 720p in the player settings
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Once so far
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Oxyfin version or commit
-      description: Shown in Settings, or printed by oxyfin --version.
+      label: Oxyfin version
+      description: Shown at the bottom of Settings, or printed by `oxyfin --version`.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: How you installed Oxyfin
+      options:
+        - Windows zip
+        - macOS disk image
+        - Linux AppImage
+        - Linux Flatpak bundle
+        - AUR (oxyfin-git)
+        - Nix
+        - Built from source
+        - Other (say which below)
     validations:
       required: true
   - type: input
     id: os
     attributes:
-      label: Operating system, desktop and package
-      placeholder: Fedora 43, GNOME (Wayland), Flatpak bundle
+      label: Operating system and desktop
+      description: On Linux, include the desktop and whether it runs Wayland or X11.
+      placeholder: Fedora 43, GNOME on Wayland
     validations:
       required: true
   - type: input
     id: gpu
     attributes:
       label: GPU and driver
-      placeholder: AMD Barcelo, Mesa 25.2
+      description: Needed for video, playback and display problems.
+      placeholder: AMD Radeon 780M, Mesa 26.1
   - type: input
     id: jellyfin
     attributes:
       label: Jellyfin server version
+      description: Shown in the Jellyfin dashboard.
+      placeholder: "10.11.4"
+  - type: textarea
+    id: playback
+    attributes:
+      label: Playback details
+      description: For playback problems, press I during playback and paste or screenshot the statistics (method, codec, decoding, dropped frames). Say which quality was chosen.
   - type: textarea
     id: logs
     attributes:
       label: Logs
-      description: In Oxyfin, open Settings > Diagnostics and click Copy logs, then paste here. Copy logs replaces the server address with <server> and the log holds no tokens or passwords. If the copy fails, click Open folder and attach oxyfin.log; that file still shows the server address, so mask it if you prefer.
+      description: In Oxyfin, open Settings › Diagnostics and click Copy logs, then paste here. Copy logs replaces the server address with `<server>`, and the log holds no tokens or passwords. If the copy fails, click Open folder and attach `oxyfin.log`; that file still shows the server address, so mask it first.
       render: text
