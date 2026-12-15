@@ -19,13 +19,14 @@
     </p>
     <p>Features:</p>
     <ul>
-      <li>Sign in with a password or Quick Connect</li>
+      <li>Sign in with a password or Quick Connect, with servers on the local network found for you</li>
       <li>Home screen with Continue Watching, Next Up and recently added media</li>
-      <li>Movie and show libraries, search, movie and series pages</li>
-      <li>Playback through libmpv, with resume and progress sync</li>
+      <li>Movie and show libraries with filters and sorting, search, collections, cast and similar titles</li>
+      <li>Playback through libmpv with hardware decoding, resume and progress sync</li>
+      <li>Skip intros and credits, chapters, trickplay thumbnails, subtitle search and streaming quality choice</li>
+      <li>Media keys and system media controls, and an optional Discord presence</li>
       <li>English and French interface</li>
     </ul>
-    <p>Oxyfin is in early development: expect missing features and bugs.</p>
   </description>
 
   <launchable type="desktop-id">io.github._0xsharkboy.Oxyfin.desktop</launchable>
@@ -90,6 +91,22 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.0.0" date="2026-12-15">
+      <description>
+        <p>
+          Oxyfin 1.0 is the first release meant for everyday use: browsing and watching your
+          Jellyfin movies and shows in a native desktop app, on Linux, Windows and macOS.
+        </p>
+        <ul>
+          <li>Everything a Jellyfin client needs for movies and shows, from sign-in to playback with resume and progress sync</li>
+          <li>Hardware decoding through libmpv, including direct VAAPI on Wayland and X11</li>
+          <li>Downloads for Windows, macOS (Apple Silicon and Intel) and Linux (Flatpak and AppImage)</li>
+          <li>From now on, the update check offers stable releases only to stable versions</li>
+          <li>Fuller bug report and feature request forms, and a security policy for private reports</li>
+        </ul>
+      </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v1.0.0</url>
+    </release>
     <release version="0.2.3" date="2026-12-15">
       <description>
         <p>
