@@ -27,6 +27,8 @@ struct RawRelease {
     html_url: String,
     #[serde(default)]
     draft: bool,
+    #[serde(default)]
+    prerelease: bool,
 }
 
 /// Reads the list of Oxyfin releases from a GitHub-compatible API.
@@ -61,8 +63,9 @@ impl ReleaseFeed {
         Self::new(base, app_version)
     }
 
-    /// The most recent release that is not a draft, or `None` when there is none.
-    pub async fn newest(&self) -> Result<Option<Release>> {
+    /// The most recent release that is not a draft, skipping pre-releases unless
+    /// `prereleases` is set, or `None` when there is none.
+    pub async fn newest(&self, prereleases: bool) -> Result<Option<Release>> {
         let transport = |source: reqwest::Error| Error::Transport {
             route: ROUTE.to_owned(),
             source: source.without_url(),
@@ -84,14 +87,17 @@ impl ReleaseFeed {
                 route: ROUTE.to_owned(),
                 source,
             })?;
-        Ok(releases.into_iter().find(|r| !r.draft).map(|r| Release {
-            version: r
-                .tag_name
-                .strip_prefix('v')
-                .unwrap_or(&r.tag_name)
-                .to_owned(),
-            url: r.html_url,
-        }))
+        Ok(releases
+            .into_iter()
+            .find(|r| !r.draft && (prereleases || !r.prerelease))
+            .map(|r| Release {
+                version: r
+                    .tag_name
+                    .strip_prefix('v')
+                    .unwrap_or(&r.tag_name)
+                    .to_owned(),
+                url: r.html_url,
+            }))
     }
 }
 
@@ -119,7 +125,7 @@ mod tests {
             .respond_with(ResponseTemplate::new(200).set_body_json(body))
             .mount(&mock)
             .await;
-        let release = feed(&mock).await.newest().await.unwrap();
+        let release = feed(&mock).await.newest(true).await.unwrap();
         assert_eq!(
             release,
             Some(Release {
@@ -127,6 +133,21 @@ mod tests {
                 url: format!("{TAG_URL}/v0.2.3"),
             })
         );
+    }
+
+    #[tokio::test]
+    async fn newest_can_skip_prereleases() {
+        let mock = MockServer::start().await;
+        let body = serde_json::json!([
+            {"tag_name": "v1.1.0", "html_url": format!("{TAG_URL}/v1.1.0"), "draft": false, "prerelease": true},
+            {"tag_name": "v1.0.1", "html_url": format!("{TAG_URL}/v1.0.1"), "draft": false, "prerelease": false},
+        ]);
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(body))
+            .mount(&mock)
+            .await;
+        let release = feed(&mock).await.newest(false).await.unwrap();
+        assert_eq!(release.map(|r| r.version), Some("1.0.1".to_owned()));
     }
 
     #[tokio::test]
@@ -141,7 +162,7 @@ mod tests {
             .expect(1)
             .mount(&mock)
             .await;
-        feed(&mock).await.newest().await.unwrap();
+        feed(&mock).await.newest(true).await.unwrap();
     }
 
     #[tokio::test]
@@ -151,7 +172,7 @@ mod tests {
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([])))
             .mount(&mock)
             .await;
-        assert_eq!(feed(&mock).await.newest().await.unwrap(), None);
+        assert_eq!(feed(&mock).await.newest(true).await.unwrap(), None);
     }
 
     #[tokio::test]
@@ -161,6 +182,6 @@ mod tests {
             .respond_with(ResponseTemplate::new(403))
             .mount(&mock)
             .await;
-        assert!(feed(&mock).await.newest().await.is_err());
+        assert!(feed(&mock).await.newest(true).await.is_err());
     }
 }
