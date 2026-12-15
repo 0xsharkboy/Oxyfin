@@ -2,17 +2,57 @@ name: Feature request
 description: Suggest something Oxyfin should do.
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Oxyfin is a native desktop client for Jellyfin movies and shows; ideas that need a change on the Jellyfin server belong to the [Jellyfin project](https://github.com/jellyfin/jellyfin).
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the [issues](https://github.com/0xsharkboy/Oxyfin/issues?q=is%3Aissue) and the [ideas in Discussions](https://github.com/0xsharkboy/Oxyfin/discussions/categories/ideas) for the same request.
+          required: true
+        - label: I checked the [roadmap](https://github.com/0xsharkboy/Oxyfin/blob/main/ROADMAP.md); it is not already planned.
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Browsing (home, libraries, search, detail pages)
+        - Player
+        - Settings and accounts
+        - Packaging and installation
+        - Accessibility
+        - Other
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
       label: Problem
-      description: What are you trying to do, and what gets in the way?
+      description: What are you trying to do, and what gets in the way today?
+      placeholder: When I watch a series, I have to ...
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
       label: Proposal
-      description: How you would like it to work. Check ROADMAP.md first, it may already be planned.
+      description: How you would like it to work. Mockups or screenshots of other apps are welcome.
     validations:
       required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other ways around the problem you tried or considered, and how other Jellyfin clients handle it.
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you like to work on it?
+      options:
+        - "No"
+        - Yes, with some guidance
+        - "Yes"
