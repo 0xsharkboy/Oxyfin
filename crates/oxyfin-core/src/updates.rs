@@ -31,6 +31,10 @@ pub fn check_due(choice: UpdateCheck, last: Option<u64>, now: u64) -> bool {
 /// Whether `candidate` is a strictly newer plain version than `running`. Anything
 /// that does not parse, such as a suffixed tag, is not newer.
 pub fn is_newer(candidate: &str, running: &str) -> bool {
+    let three_parts = |version: &str| version.split('.').count() == 3;
+    if !three_parts(candidate) || !three_parts(running) {
+        return false;
+    }
     match (
         candidate.parse::<ServerVersion>(),
         running.parse::<ServerVersion>(),
@@ -106,6 +110,8 @@ mod tests {
         assert!(!is_newer("0.2.2", "0.2.2"));
         assert!(!is_newer("0.2.1", "0.2.2"));
         assert!(!is_newer("0.3.0-rc1", "0.2.2"));
+        assert!(!is_newer("0.3.0.1", "0.2.2"));
+        assert!(!is_newer("0.3.0.rc1", "0.2.2"));
         assert!(!is_newer("nightly", "0.2.2"));
         assert!(!is_newer("0.2.3", "dev"));
     }
