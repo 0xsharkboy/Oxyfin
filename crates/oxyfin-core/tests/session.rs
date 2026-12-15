@@ -9,7 +9,7 @@ use common::{FailingStore, fixture, manager, memory_vault};
 use oxyfin_core::{
     CoreError, MemoryStore, Paths, PlaybackPrefs, QUALITIES, Quality, SecretStore, SessionManager,
     SignedIn, SubtitleBackground, SubtitleSize, SubtitleStyle, TokenStorage, TokenVault,
-    account_key,
+    UpdateCheck, account_key,
 };
 use serde_json::json;
 use tempfile::TempDir;
@@ -581,6 +581,30 @@ async fn start_fullscreen_is_saved_across_launches() {
 
     let next = manager(&mock, &dir, memory_vault());
     assert!(next.start_fullscreen());
+}
+
+#[tokio::test]
+async fn update_check_state_is_saved_across_launches() {
+    let mock = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let first = manager(&mock, &dir, memory_vault());
+    assert_eq!(first.update_check(), UpdateCheck::NotAsked);
+    assert_eq!(first.last_update_check(), None);
+    assert_eq!(first.dismissed_update(), None);
+    first.set_update_check(UpdateCheck::On).unwrap();
+    first.set_last_update_check(1_700_000_000).unwrap();
+    first.set_dismissed_update("0.2.3").unwrap();
+    assert_eq!(first.update_check(), UpdateCheck::On);
+
+    let next = manager(&mock, &dir, memory_vault());
+    assert_eq!(next.update_check(), UpdateCheck::On);
+    assert_eq!(next.last_update_check(), Some(1_700_000_000));
+    assert_eq!(next.dismissed_update().as_deref(), Some("0.2.3"));
+    next.set_update_check(UpdateCheck::Off).unwrap();
+    assert_eq!(
+        manager(&mock, &dir, memory_vault()).update_check(),
+        UpdateCheck::Off
+    );
 }
 
 #[tokio::test]

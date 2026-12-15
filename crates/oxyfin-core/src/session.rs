@@ -8,7 +8,7 @@ use oxyfin_api::{ClientInfo, DiscoveredServer, Server, Session, UserId};
 
 use crate::{
     Config, CoreError, Paths, PlaybackPrefs, QUICK_CONNECT_POLL_INTERVAL, Quality, Result,
-    SavedSession, SubtitleStyle, TokenStorage, TokenVault, account_key,
+    SavedSession, SubtitleStyle, TokenStorage, TokenVault, UpdateCheck, account_key,
 };
 
 /// How long a discovery waits for servers to answer.
@@ -189,6 +189,39 @@ impl SessionManager {
     /// Saves whether Discord shows what plays. The saved choice is unchanged on failure.
     pub fn set_discord(&self, on: bool) -> Result<()> {
         self.update(|config| config.discord = on)
+    }
+
+    /// Returns what the user chose about checking for new releases, as last saved.
+    pub fn update_check(&self) -> UpdateCheck {
+        self.config().update_check
+    }
+
+    /// Saves what the user chose about checking for new releases. The saved choice is
+    /// unchanged on failure.
+    pub fn set_update_check(&self, choice: UpdateCheck) -> Result<()> {
+        self.update(|config| config.update_check = choice)
+    }
+
+    /// Returns the Unix seconds of the last successful update check, as last saved.
+    pub fn last_update_check(&self) -> Option<u64> {
+        self.config().last_update_check
+    }
+
+    /// Saves the Unix seconds of a successful update check. The saved time is unchanged on
+    /// failure.
+    pub fn set_last_update_check(&self, secs: u64) -> Result<()> {
+        self.update(|config| config.last_update_check = Some(secs))
+    }
+
+    /// Returns the version whose announcement the user closed, as last saved.
+    pub fn dismissed_update(&self) -> Option<String> {
+        self.config().dismissed_update.clone()
+    }
+
+    /// Saves the version whose announcement the user closed. The saved version is unchanged
+    /// on failure.
+    pub fn set_dismissed_update(&self, version: &str) -> Result<()> {
+        self.update(|config| config.dismissed_update = Some(version.to_owned()))
     }
 
     /// Returns whether the player shows the time left, as last saved.
