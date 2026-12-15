@@ -11,9 +11,10 @@ use oxyfin_core::{UpdateCheck, check_due, newer_release, worth_announcing};
 
 use crate::app::App;
 use crate::screens::settings::{self, VERSION};
+use crate::state::Screen;
 use crate::{Message, NoticeAction, NoticeData};
 
-/// Opens the page of a release and tells whether it was handed to the system.
+/// Opens the page of a release and tells whether it was accepted and dispatched.
 type LinkOpener = dyn Fn(&str) -> bool;
 
 /// A notice of the update check, shown when the banner is free.
@@ -63,10 +64,7 @@ impl Updates {
 
     /// Asks the question or starts a due check, once the first screen shows.
     pub(crate) fn start(&self, app: &Rc<App>) {
-        if self.started.get()
-            || self.feed.borrow().is_none()
-            || app.screen() == crate::state::Screen::Starting
-        {
+        if self.started.get() || self.feed.borrow().is_none() || app.screen() == Screen::Starting {
             return;
         }
         self.started.set(true);
@@ -79,12 +77,12 @@ impl Updates {
         }
     }
 
-    /// Shows `notice` now if the banner is free, or once it is.
+    /// Shows `notice` now if the banner is free and no video plays, or once it is.
     fn offer(&self, app: &App, notice: Notice) {
-        if app.banner_busy() {
-            *self.waiting.borrow_mut() = Some(notice);
-        } else {
+        if may_show(&app.screen(), app.banner_busy()) {
             self.show(app, notice);
+        } else {
+            *self.waiting.borrow_mut() = Some(notice);
         }
     }
 
@@ -109,8 +107,11 @@ impl Updates {
         }
     }
 
-    /// The banner was hidden: the notice waiting for it shows.
+    /// The banner was hidden or the player left: the notice waiting shows, if it may.
     pub(crate) fn banner_freed(&self, app: &App) {
+        if !may_show(&app.screen(), app.banner_busy()) {
+            return;
+        }
         let waiting = self.waiting.borrow_mut().take();
         if let Some(notice) = waiting {
             self.show(app, notice);
@@ -144,7 +145,8 @@ impl Updates {
     }
 
     /// Saves whether checking is allowed, from the question or the Settings switch, and checks
-    /// when allowed and due. The question no longer applies.
+    /// when allowed and due. The question no longer applies, and an announcement goes once
+    /// checking is refused.
     pub(crate) fn choose(&self, app: &Rc<App>, on: bool) {
         let choice = if on {
             UpdateCheck::On
@@ -155,10 +157,21 @@ impl Updates {
             log::error!("cannot save the update check choice: {error}");
             app.notify(Message::StorageError);
         }
-        if matches!(*self.waiting.borrow(), Some(Notice::Question)) {
+        let refused = !on;
+        let drop_waiting = match &*self.waiting.borrow() {
+            Some(Notice::Question) => true,
+            Some(Notice::Announcement(_)) => refused,
+            None => false,
+        };
+        if drop_waiting {
             self.waiting.borrow_mut().take();
         }
         app.withdraw_notice(Message::UpdateCheckQuestion);
+        if refused {
+            self.unrecorded.set(None);
+            self.announced.borrow_mut().take();
+            app.withdraw_notice(Message::UpdateAvailable);
+        }
         let saved = app.manager().update_check();
         if let Some(window) = app.window() {
             window.set_settings_update_check(saved == UpdateCheck::On);
@@ -235,6 +248,11 @@ impl Updates {
     }
 }
 
+/// Whether an update notice may show now: never over another notice or over the player.
+fn may_show(screen: &Screen, banner_busy: bool) -> bool {
+    !banner_busy && *screen != Screen::Player
+}
+
 /// Saves `at` as the time of the last successful check.
 fn record(app: &App, at: u64) {
     if let Err(error) = app.manager().set_last_update_check(at) {
@@ -247,4 +265,17 @@ fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_secs())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn update_notices_wait_for_a_free_banner_away_from_the_player() {
+        assert!(may_show(&Screen::Home, false));
+        assert!(may_show(&Screen::Settings, false));
+        assert!(!may_show(&Screen::Home, true));
+        assert!(!may_show(&Screen::Player, false));
+    }
 }

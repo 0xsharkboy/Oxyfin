@@ -38,7 +38,7 @@ type Scenario = fn() -> Result<(), String>;
 
 fn main() -> ExitCode {
     let filter = std::env::args().skip(1).find(|arg| !arg.starts_with('-'));
-    let scenarios: [(&str, Scenario); 9] = [
+    let scenarios: [(&str, Scenario); 11] = [
         ("asks_once_then_remembers_no", asks_once_then_remembers_no),
         ("yes_checks_and_announces", yes_checks_and_announces),
         (
@@ -65,6 +65,14 @@ fn main() -> ExitCode {
         (
             "up_to_date_tells_the_settings",
             up_to_date_tells_the_settings,
+        ),
+        (
+            "switch_off_drops_the_announcement",
+            switch_off_drops_the_announcement,
+        ),
+        (
+            "a_replaced_question_comes_back",
+            a_replaced_question_comes_back,
         ),
     ];
     i_slint_backend_testing::init_integration_test_with_system_time();
@@ -218,6 +226,15 @@ impl World {
         self.keyring
             .delete(&account)
             .map_err(|error| error.to_string())
+    }
+
+    /// Makes the server reject the session once `delay` passed, as when the token was revoked.
+    fn reject_session_after(&self, delay: Duration) {
+        let rejection = Mock::given(method("GET"))
+            .and(path("/Users/Me"))
+            .respond_with(ResponseTemplate::new(401).set_delay(delay))
+            .with_priority(1);
+        self.runtime.block_on(self.jellyfin.register(rejection));
     }
 
     fn change(&self, change: impl FnOnce(&mut Config)) -> Result<(), String> {
@@ -620,5 +637,54 @@ fn up_to_date_tells_the_settings() -> Result<(), String> {
             return Err("an up to date answer was not recorded".into());
         }
         Ok(())
+    })
+}
+
+fn switch_off_drops_the_announcement() -> Result<(), String> {
+    let world = World::new(newer());
+    world.token_in_file()?;
+    world.change(|config| config.update_check = UpdateCheck::On)?;
+    let paths = world.paths.clone();
+    let requests = Arc::clone(&world.requests);
+    world.run(|launch| async move {
+        launch.home().await?;
+        launch.wait_notice(Message::FileTokenWarning).await?;
+        wait_until("the check", || requests.load(Ordering::SeqCst) == 1).await?;
+        pause(SETTLE).await;
+        launch.open_settings().await?;
+        wait_until("the update check shown on", || launch.switched_on()).await?;
+        click(&launch.window, &launch.switch_chip("Off")?);
+        wait_until("the update check saved off", || {
+            saved(&paths).is_ok_and(|config| config.update_check == UpdateCheck::Off)
+        })
+        .await?;
+        click(&launch.window, &launch.banner_button("Close")?);
+        launch
+            .no_notice("once Off dropped the waiting announcement")
+            .await?;
+        if saved(&paths)?.last_update_check.is_some() {
+            return Err("a dropped announcement recorded its check".into());
+        }
+
+        click(&launch.window, &launch.switch_chip("On")?);
+        launch.wait_notice(Message::UpdateAvailable).await?;
+        click(&launch.window, &launch.switch_chip("Off")?);
+        wait_until("the announcement withdrawn", || {
+            !launch.window.get_notice().visible
+        })
+        .await?;
+        launch.no_notice("once Off withdrew the announcement").await
+    })
+}
+
+fn a_replaced_question_comes_back() -> Result<(), String> {
+    let world = World::new(newer());
+    world.reject_session_after(Duration::from_millis(800));
+    world.run(|launch| async move {
+        launch.home().await?;
+        launch.wait_notice(Message::UpdateCheckQuestion).await?;
+        launch.wait_notice(Message::SessionExpired).await?;
+        click(&launch.window, &launch.banner_button("Close")?);
+        launch.wait_notice(Message::UpdateCheckQuestion).await
     })
 }

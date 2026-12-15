@@ -1538,12 +1538,17 @@ impl App {
         }
     }
 
-    /// Hides the notice unless it still applies to `screen`.
+    /// Hides the notice unless it still applies to `screen`; an update notice hidden there
+    /// waits to come back, and one waiting shows once `screen` allows it.
     fn notice_on(&self, window: &AppWindow, screen: &Screen) {
         let notice = window.get_notice();
         if notice.visible && !keeps_notice(notice.message, screen) {
+            #[cfg(feature = "update-check")]
+            self.updates.replaced(&notice);
             self.hide_banner(window);
         }
+        #[cfg(feature = "update-check")]
+        self.updates.banner_freed(self);
     }
 
     /// Runs `task` on the runtime, then `then` on the Slint thread with its output.
@@ -2254,7 +2259,7 @@ fn keeps_notice(message: Message, screen: &Screen) -> bool {
         Message::SessionExpired | Message::StorageError => {
             matches!(screen, Screen::SignIn | Screen::QuickConnect)
         }
-        Message::UpdateCheckQuestion | Message::UpdateAvailable => true,
+        Message::UpdateCheckQuestion | Message::UpdateAvailable => *screen != Screen::Player,
         _ => false,
     }
 }
@@ -2284,5 +2289,7 @@ mod tests {
         assert!(!keeps_notice(Message::CommandFailed, &Screen::Player));
         assert!(keeps_notice(Message::UpdateCheckQuestion, &Screen::Home));
         assert!(keeps_notice(Message::UpdateAvailable, &Screen::Settings));
+        assert!(!keeps_notice(Message::UpdateCheckQuestion, &Screen::Player));
+        assert!(!keeps_notice(Message::UpdateAvailable, &Screen::Player));
     }
 }

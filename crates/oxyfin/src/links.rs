@@ -1,16 +1,21 @@
 //! Opens the page of an Oxyfin release in the browser, off the interface thread.
 
-/// The only pages [`open_release_page`] opens.
-const RELEASE_PAGES: &str = "https://github.com/0xsharkboy/Oxyfin/releases/";
+#[cfg(target_os = "linux")]
+use std::sync::atomic::AtomicU32;
 
-/// Opens `url`, the page of an Oxyfin release, in the browser and tells whether it was handed
-/// to the system. Any other address is refused and logged.
+use url::Url;
+
+/// Path segments every release page starts with.
+const RELEASE_PATH: [&str; 3] = ["0xsharkboy", "Oxyfin", "releases"];
+
+/// Opens `url`, the page of an Oxyfin release, in the browser and tells whether it was accepted
+/// and dispatched to the opener thread; whether a browser then shows it is only logged. Any
+/// other address is refused and logged.
 pub fn open_release_page(url: &str) -> bool {
-    if !url.starts_with(RELEASE_PAGES) {
+    let Some(url) = release_page(url) else {
         log::warn!("refusing to open a release page outside the Oxyfin releases");
         return false;
-    }
-    let url = url.to_owned();
+    };
     let spawned = std::thread::Builder::new()
         .name("open-release".into())
         .spawn(move || open(&url));
@@ -19,6 +24,39 @@ pub fn open_release_page(url: &str) -> bool {
         return false;
     }
     true
+}
+
+/// `raw` normalized, when it is an Oxyfin release page on GitHub over HTTPS.
+fn release_page(raw: &str) -> Option<String> {
+    if raw
+        .chars()
+        .any(|c| c.is_whitespace() || c == '"' || c == ',')
+    {
+        return None;
+    }
+    // Parsing resolves dot segments, so they are refused in the raw text first.
+    let raw_path = raw.split(['?', '#']).next().unwrap_or_default();
+    if raw_path.split(['/', '\\']).any(dot_segment) {
+        return None;
+    }
+    let url = Url::parse(raw).ok()?;
+    let mut segments = url.path_segments()?;
+    let release = url.scheme() == "https"
+        && url.host_str() == Some("github.com")
+        && url.port().is_none()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && RELEASE_PATH
+            .iter()
+            .all(|expected| segments.next() == Some(*expected))
+        && !segments.any(dot_segment);
+    release.then(|| url.to_string())
+}
+
+/// Whether `segment` is `.` or `..`, percent-encoded or not.
+fn dot_segment(segment: &str) -> bool {
+    let decoded = segment.to_ascii_lowercase().replace("%2e", ".");
+    decoded == "." || decoded == ".."
 }
 
 #[cfg(target_os = "linux")]
@@ -59,6 +97,7 @@ fn run(program: &str, url: &str) {
 fn portal_open(url: &str) -> Result<(), String> {
     use std::collections::HashMap;
     use std::pin::Pin;
+    use std::sync::atomic::Ordering;
     use std::time::Duration;
 
     use zbus::connection::Builder;
@@ -83,7 +122,11 @@ fn portal_open(url: &str) -> Result<(), String> {
             .unique_name()
             .map(|name| name.as_str().trim_start_matches(':').replace('.', "_"))
             .unwrap_or_default();
-        let token = format!("oxyfin_{}", std::process::id());
+        let token = format!(
+            "oxyfin_{}_{}",
+            std::process::id(),
+            REQUESTS.fetch_add(1, Ordering::Relaxed)
+        );
         let request = zbus::Proxy::new(
             &connection,
             PORTAL,
@@ -128,6 +171,10 @@ fn portal_open(url: &str) -> Result<(), String> {
     })
 }
 
+/// Number of portal requests made, which keeps their handle tokens apart.
+#[cfg(target_os = "linux")]
+static REQUESTS: AtomicU32 = AtomicU32::new(0);
+
 /// How long the session bus and the portal have to take the request.
 #[cfg(target_os = "linux")]
 const CALL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -136,11 +183,35 @@ const CALL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 mod tests {
     use super::*;
 
+    const PAGE: &str = "https://github.com/0xsharkboy/Oxyfin/releases/tag/v0.2.3";
+
     #[test]
     fn refuses_foreign_release_urls() {
-        assert!(!open_release_page("https://evil.example/x"));
-        assert!(!open_release_page(
-            "http://github.com/0xsharkboy/Oxyfin/releases/tag/v1"
-        ));
+        for url in [
+            "https://evil.example/x",
+            "http://github.com/0xsharkboy/Oxyfin/releases/tag/v1",
+            "https://github.com/0xsharkboy/Oxyfin/releases/../../../evil/repo",
+            "https://github.com/0xsharkboy/Oxyfin/releases/%2e%2e/%2E%2E/evil",
+            "https://github.com/0xsharkboy/Oxyfin/releases/..\\..\\evil",
+            "https://github.com/0xsharkboy/Oxyfin/releases/tag/v1 --flag",
+            "https://github.com/0xsharkboy/Oxyfin/releases/tag/v1,https://evil.example",
+            "https://user:pass@github.com/0xsharkboy/Oxyfin/releases/tag/v1",
+            "https://github.com:8443/0xsharkboy/Oxyfin/releases/tag/v1",
+            "https://github.com.evil.example/0xsharkboy/Oxyfin/releases/tag/v1",
+            "https://github.com/0xsharkboy/Oxyfin/issues",
+            "https://github.com/0xsharkboy/Oxyfin/releases\"",
+        ] {
+            assert_eq!(release_page(url), None, "{url}");
+            assert!(!open_release_page(url), "{url}");
+        }
+    }
+
+    #[test]
+    fn accepts_and_normalizes_release_pages() {
+        assert_eq!(release_page(PAGE).as_deref(), Some(PAGE));
+        assert_eq!(
+            release_page("HTTPS://GitHub.com/0xsharkboy/Oxyfin/releases/tag/v0.2.3").as_deref(),
+            Some(PAGE)
+        );
     }
 }
