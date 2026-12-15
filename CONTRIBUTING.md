@@ -221,6 +221,21 @@ eval "$(scripts/jellyfin-demo-server.sh up)"   # exports OXYFIN_DEMO_SERVER, _US
 scripts/jellyfin-demo-server.sh down           # removes the container and the media
 ```
 
+### Update check
+
+The opt-in update check is behind the `update-check` cargo feature of the `oxyfin` crate, off by default. It is enabled only in the builds of the downloadable packages: the Windows zip, the macOS disk image, the AppImage and the Flatpak bundle (the CI jobs and `flatpak/io.github._0xsharkboy.Oxyfin.yml`). Source builds, the Nix flake, the AUR package and any distribution package contact nothing but the server.
+
+`OXYFIN_RELEASE_FEED` points the check at another release feed, such as a local stub for headless checks. It is read only by builds with the feature: when set, its value is the base address of the feed in place of the GitHub API (an invalid address makes the check fail), and the log says so. It does nothing otherwise.
+
+Its flow tests need the feature, so `cargo test --workspace` does not build them. Run them with:
+
+```sh
+cargo test -p oxyfin --features update-check
+cargo clippy -p oxyfin --all-targets --features update-check -- -D warnings
+```
+
+CI runs both on Linux.
+
 ### Headless app
 
 `scripts/headless-app.sh` runs Oxyfin without a window, with Slint's embedded MCP server, so the interface can be driven and captured from the shell (mainly by coding agents checking the design against the reference). It builds into `target/headless` with `slint/mcp` and the software renderer, then runs the app with throwaway config, data and cache directories and tokens kept in memory, so nothing is left behind. It prints `OXYFIN_MCP_URL=...` once the server answers and stops the app when it is stopped.
@@ -332,6 +347,8 @@ Each CI run builds four packages, which the Release job attaches to the GitHub r
 | `oxyfin-X.Y.Z-macos-universal.dmg` | `packaging/macos/bundle.sh`: `Oxyfin.app` for macOS 11 or later. `packaging/macos/build-libmpv.sh` builds one `libmpv.2.dylib` per architecture from pinned sources (FFmpeg, libplacebo, libass and their dependencies linked in statically, each checked by SHA-256), CI builds `oxyfin` against it on an Apple Silicon and an Intel runner, and `lipo` merges both. |
 | `oxyfin-X.Y.Z-linux-x86_64.flatpak` | The Flatpak manifest, see [Flatpak](#flatpak). |
 | `oxyfin-X.Y.Z-linux-x86_64.AppImage` | `packaging/linux/appimage.sh`, in an Ubuntu 22.04 container so that it needs glibc 2.35 at most. `packaging/linux/build-libmpv.sh` builds libmpv from the pinned sources of the macOS build (shared in `packaging/libmpv/common.sh`) plus OpenSSL, libva and the headers of NVDEC, linuxdeploy bundles it with the libraries the binary needs except those of the [AppImage excludelist](https://github.com/AppImageCommunity/pkg2appimage/blob/master/excludelist), D-Bus, PulseAudio and xkbcommon, which come from the host, and appimagetool packs it with a pinned runtime. `packaging/linux/AppRun` points the bundled OpenSSL at the system certificates. |
+
+All four are built with the `update-check` feature (see [Update check](#update-check)).
 
 See the `package`, `macos-build`, `macos-package`, `flatpak` and `appimage` jobs of `.github/workflows/ci.yml` for how they are called, and the smoke test jobs for how each is checked.
 
