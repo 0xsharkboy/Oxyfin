@@ -6,7 +6,7 @@ use std::fs;
 use serde::{Deserialize, Serialize};
 
 use crate::subtitles::lenient;
-use crate::{CoreError, Paths, PlaybackPrefs, Quality, Result, SubtitleStyle};
+use crate::{CoreError, Paths, PlaybackPrefs, Quality, Result, SubtitleStyle, UpdateCheck};
 
 const FILE_NAME: &str = "config.json";
 
@@ -70,6 +70,17 @@ pub struct Config {
     /// system. Unreadable content follows the system.
     #[serde(default, deserialize_with = "lenient")]
     pub language: Option<String>,
+    /// Whether the user allowed checking for new releases. Unreadable content counts as
+    /// not asked yet.
+    #[serde(default, deserialize_with = "lenient")]
+    pub update_check: UpdateCheck,
+    /// Unix seconds of the last successful update check. Unreadable content counts as
+    /// never checked.
+    #[serde(default, deserialize_with = "lenient")]
+    pub last_update_check: Option<u64>,
+    /// Version whose announcement the user closed. Unreadable content counts as none.
+    #[serde(default, deserialize_with = "lenient")]
+    pub dismissed_update: Option<String>,
 }
 
 fn storage<E: std::fmt::Display>(error: E) -> CoreError {
@@ -91,6 +102,9 @@ impl Config {
             time_remaining: false,
             volume: None,
             language: None,
+            update_check: UpdateCheck::default(),
+            last_update_check: None,
+            dismissed_update: None,
         }
     }
 
@@ -355,6 +369,50 @@ mod tests {
             };
             assert_eq!(config.subtitles, expected, "with {subtitles}");
         }
+    }
+
+    #[test]
+    fn update_fields_default_when_absent() {
+        let (_dir, paths) = temp();
+        fs::create_dir_all(&paths.config_dir).unwrap();
+        fs::write(
+            paths.config_dir.join("config.json"),
+            r#"{"device_id":"abc"}"#,
+        )
+        .unwrap();
+        let config = Config::load_or_create(&paths).unwrap();
+        assert_eq!(config.update_check, UpdateCheck::NotAsked);
+        assert_eq!(config.last_update_check, None);
+        assert_eq!(config.dismissed_update, None);
+    }
+
+    #[test]
+    fn unreadable_update_check_falls_back() {
+        let (_dir, paths) = temp();
+        fs::create_dir_all(&paths.config_dir).unwrap();
+        fs::write(
+            paths.config_dir.join("config.json"),
+            r#"{"device_id":"abc","update_check":42,"last_update_check":"soon","dismissed_update":7}"#,
+        )
+        .unwrap();
+        let config = Config::load_or_create(&paths).unwrap();
+        assert_eq!(config.device_id, "abc");
+        assert_eq!(config.update_check, UpdateCheck::NotAsked);
+        assert_eq!(config.last_update_check, None);
+        assert_eq!(config.dismissed_update, None);
+    }
+
+    #[test]
+    fn update_fields_round_trip() {
+        let (_dir, paths) = temp();
+        let mut config = Config::load_or_create(&paths).unwrap();
+        config.update_check = UpdateCheck::On;
+        config.last_update_check = Some(1_700_000_000);
+        config.dismissed_update = Some("0.2.3".into());
+        config.save(&paths).unwrap();
+        let json = fs::read_to_string(paths.config_dir.join("config.json")).unwrap();
+        assert!(json.contains(r#""update_check": "on""#));
+        assert_eq!(Config::load_or_create(&paths).unwrap(), config);
     }
 
     #[test]

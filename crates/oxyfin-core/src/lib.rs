@@ -70,6 +70,7 @@ mod secrets;
 mod session;
 mod subtitles;
 mod trickplay;
+mod updates;
 
 pub use catalog::{BrowseQuery, BrowseSource, Catalog, ContentKind, SortField, WatchFilter};
 pub use config::{Config, SavedSession};
@@ -108,3 +109,6 @@ pub use subtitles::{
     SubtitleBackground, SubtitleColor, SubtitlePosition, SubtitleSize, SubtitleStyle,
 };
 pub use trickplay::{TRICKPLAY_WIDTH, Trickplay, TrickplaySheet, TrickplayTile};
+pub use updates::{
+    CHECK_INTERVAL_SECS, UpdateCheck, check_due, is_newer, newer_release, worth_announcing,
+};
