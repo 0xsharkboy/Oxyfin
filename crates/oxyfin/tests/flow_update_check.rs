@@ -137,7 +137,7 @@ fn newer() -> ResponseTemplate {
 /// A feed listing `version`.
 fn listing(version: &str) -> ResponseTemplate {
     let body = format!(
-        r#"[{{"tag_name":"v{version}","html_url":"{}","draft":false,"prerelease":true}}]"#,
+        r#"[{{"tag_name":"v{version}","html_url":"{}","draft":false,"prerelease":false}}]"#,
         release_url(version)
     );
     ResponseTemplate::new(200).set_body_raw(body, "application/json")
