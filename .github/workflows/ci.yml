@@ -81,11 +81,11 @@ jobs:
       - run: cargo clippy --workspace --all-targets --keep-going ${{ matrix.cargo_flags }} -- -D warnings
       - if: ${{ !cancelled() }}
         run: cargo test --workspace --no-fail-fast ${{ matrix.cargo_flags }}
-      # The downloadable packages are built with it, and its flow tests only build with it.
+      # The downloadable packages are built with it, and its flow tests only build with it. One entry is enough as the code is not platform specific.
       - if: matrix.name == 'ubuntu-latest'
         run: cargo clippy -p oxyfin --all-targets --features update-check -- -D warnings
       - if: ${{ !cancelled() && matrix.name == 'ubuntu-latest' }}
-        run: cargo test -p oxyfin --no-fail-fast --features update-check
+        run: cargo test -p oxyfin --no-fail-fast --features update-check --lib --test flow_update_check
       - if: always() && matrix.os == 'ubuntu-latest'
         run: df -h /
 
@@ -342,8 +342,8 @@ jobs:
         run: echo "version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "oxyfin") | .version')" >> "$GITHUB_OUTPUT"
       - name: Lint the manifests
         run: |
-          # The Flathub manifest differs from this one only by the sources of the app.
-          strip() { sed '/^  - name: oxyfin$/,$ { /^    sources:$/,$d }' "$1"; }
+          # The Flathub manifest differs from this one only by the sources of the app and by leaving out the update check.
+          strip() { sed -e 's/ --features update-check//' -e '/^  - name: oxyfin$/,$ { /^    sources:$/,$d }' "$1"; }
           diff -u <(strip "$MANIFEST") <(strip "$FLATHUB_MANIFEST")
           docker pull --quiet "$LINTER"
           for manifest in "$MANIFEST" "$FLATHUB_MANIFEST"; do
