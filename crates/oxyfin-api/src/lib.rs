@@ -29,6 +29,7 @@ mod json;
 mod models;
 mod playback;
 mod quick_connect;
+mod releases;
 mod segments;
 mod server;
 mod session;
@@ -54,6 +55,7 @@ pub use models::{
 };
 pub use playback::{PlayMethod, PlaybackOptions, PlaybackReport, StreamSource};
 pub use quick_connect::{QuickConnectSecret, QuickConnectState};
+pub use releases::{Release, ReleaseFeed};
 pub use server::Server;
 pub use session::Session;
 pub use subtitles::RemoteSubtitleInfo;
