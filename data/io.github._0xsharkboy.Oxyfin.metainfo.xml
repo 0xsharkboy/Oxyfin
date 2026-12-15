@@ -90,6 +90,21 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.3" date="2026-12-15">
+      <description>
+        <p>
+          Oxyfin 0.2.3 can tell you when a new version is out, in the downloads that do not update
+          themselves. It only does so if you agree.
+        </p>
+        <ul>
+          <li>In the Windows, macOS, AppImage and Flatpak downloads, Oxyfin asks at first launch whether to check for updates</li>
+          <li>If you agree, it asks GitHub once a day for the latest version and offers to open its download page; a switch in Settings changes your answer</li>
+          <li>Settings shows whether your version is up to date</li>
+          <li>Builds from Nix, the AUR and app stores never check, since they update themselves</li>
+        </ul>
+      </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v0.2.3</url>
+    </release>
     <release version="0.2.2" date="2026-12-14">
       <description>
         <p>

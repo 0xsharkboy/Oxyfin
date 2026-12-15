@@ -2,6 +2,19 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
+## 0.2.3 (2026-12-15)
+
+### Features
+
+- **api**: read the newest Oxyfin release from GitHub
+- **core**: remember the update check choice and decide when to check
+- **core**: save the update check state through the session manager
+- **ui**: ask to check for updates and announce new versions
+
+### Bug fixes
+
+- **ui**: harden the update check edges
+- **core**: announce only three-part release versions
 ## 0.2.2 (2026-12-14)
 
 ### Features
