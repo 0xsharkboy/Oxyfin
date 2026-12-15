@@ -51,6 +51,7 @@ This file is the single source of truth for planned work. An item is checked onl
 - [x] Linux AppImage: built, smoke-tested and attached to each release by CI; tested on NixOS (AMD, Wayland) through appimage-run
 - [x] Media keys on Windows (SMTC) and macOS (MPNowPlayingInfoCenter)
 - [x] Direct VAAPI on X11: the window prefers EGL over GLX through a patched copy of glutin-winit in `vendor/` (GLX stays the fallback); tested on AMD under XWayland (4K HEVC 10-bit, hwdec vaapi, no dropped frames). Drop the copy once a Slint release prefers EGL on X11
+- [ ] Update notification in the downloadable packages (opt-in at first launch)
 
 ## Milestone 4: New uses
 
