@@ -4926,3 +4926,130 @@ async fn a_pgs_file_beside_the_movie_is_loaded_as_is_and_shown() {
         .wait_call(|call| *call == Call::SelectSubtitle(Some(TrackId(2))))
         .await;
 }
+
+/// [`transcode_info`] with a French PGS file (4) the server draws into the
+/// picture, drawn when `burned`.
+fn image_transcode_info(burned: bool) -> Value {
+    let mut info = transcode_info();
+    let source = &mut info["MediaSources"][0];
+    if burned {
+        let url = source["TranscodingUrl"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        source["TranscodingUrl"] =
+            json!(format!("{url}&SubtitleStreamIndex=4&SubtitleMethod=Encode"));
+    }
+    let streams = source["MediaStreams"].as_array_mut();
+    streams.unwrap_or_else(|| panic!("no streams")).push(json!({
+        "Index": 4,
+        "Type": "Subtitle",
+        "Codec": "PGSSUB",
+        "Language": "fre",
+        "IsExternal": true,
+        "IsTextSubtitleStream": false,
+        "DeliveryMethod": "Encode",
+    }));
+    info
+}
+
+/// The subtitle options of a `Ready` event, with whether each is selected.
+fn subtitle_choices(ready: &PlaybackEvent) -> Vec<(i32, bool)> {
+    let PlaybackEvent::Ready { subtitles, .. } = ready else {
+        panic!("not ready: {ready:?}");
+    };
+    subtitles
+        .iter()
+        .map(|subtitle| (subtitle.index, subtitle.selected))
+        .collect()
+}
+
+/// Plays the movie as a transcode that draws its PGS file once asked to, and
+/// picks that subtitle at 4 s; returns once the burning transcode is ready.
+async fn burning_transcode() -> Harness {
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path(PLAYBACK_INFO))
+        .and(body_partial_json(json!({ "SubtitleStreamIndex": 4 })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(image_transcode_info(true)))
+        .with_priority(1)
+        .mount(&mock)
+        .await;
+    mount_playback_info(&mock, image_transcode_info(false)).await;
+    mount_status(&mock, "DELETE", ENCODINGS, 204).await;
+    let mut h = harness_on(mock, quiet()).await;
+    h.play(PlayMode::FromStart).await;
+    let ready = h.loaded_with(transcode_tracks()).await;
+    assert_eq!(subtitle_choices(&ready), [(4, false)]);
+    h.move_to(Duration::from_secs(4)).await;
+
+    h.handle.send(PlaybackCommand::SelectSubtitle(Some(4)));
+    let reload = h.wait_load(2).await;
+    assert_eq!(reload.start, Some(Duration::from_secs(4)));
+    assert!(
+        reload.location.contains("SubtitleStreamIndex=4"),
+        "{}",
+        reload.location
+    );
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 2).await;
+    assert_eq!(infos[1]["MediaSourceId"], json!(MOVIE_ID));
+    assert_eq!(infos[1]["SubtitleStreamIndex"], json!(4));
+    assert_eq!(infos[1]["AudioStreamIndex"], json!(2));
+    let ready = h.loaded_with(transcode_tracks()).await;
+    assert_eq!(subtitle_choices(&ready), [(4, true)]);
+    h
+}
+
+#[tokio::test]
+async fn an_image_subtitle_picked_during_a_transcode_is_burned_into_it() {
+    let h = burning_transcode().await;
+    let starts = wait_requests(&h.mock, START, 2).await;
+    assert_eq!(starts[1]["SubtitleStreamIndex"], json!(4));
+    assert_eq!(starts[1]["PlayMethod"], json!("Transcode"));
+}
+
+#[tokio::test]
+async fn subtitles_off_stop_the_burning() {
+    let mut h = burning_transcode().await;
+    h.move_to(Duration::from_secs(6)).await;
+    h.handle.send(PlaybackCommand::SelectSubtitle(None));
+    let reload = h.wait_load(3).await;
+    assert_eq!(reload.start, Some(Duration::from_secs(6)));
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 3).await;
+    assert_eq!(infos[2]["SubtitleStreamIndex"], json!(-1));
+    assert_eq!(infos[2]["AudioStreamIndex"], json!(2));
+}
+
+#[tokio::test]
+async fn a_text_subtitle_picked_while_burning_comes_as_a_file() {
+    let h = burning_transcode().await;
+    h.handle.send(PlaybackCommand::SelectSubtitle(Some(0)));
+    h.wait_load(3).await;
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 3).await;
+    assert_eq!(infos[2]["SubtitleStreamIndex"], json!(0));
+    assert_eq!(infos[2]["AudioStreamIndex"], json!(2));
+}
+
+#[tokio::test]
+async fn a_quality_change_keeps_the_burned_subtitle() {
+    let h = burning_transcode().await;
+    h.handle.send(PlaybackCommand::SetQuality(QUALITIES[3]));
+    h.wait_load(3).await;
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 3).await;
+    assert_eq!(infos[2]["SubtitleStreamIndex"], json!(4));
+}
+
+#[tokio::test]
+async fn direct_play_does_not_reload_for_an_image_subtitle() {
+    let mock = MockServer::start().await;
+    mount_playback_info(&mock, image_subtitle_info()).await;
+    let mut h = harness_on(mock, quiet()).await;
+    h.play(PlayMode::FromStart).await;
+    h.loaded_with(image_subtitle_tracks()).await;
+    h.handle.send(PlaybackCommand::SelectSubtitle(None));
+    h.handle.send(PlaybackCommand::SelectSubtitle(Some(4)));
+    h.player
+        .wait_call(|call| *call == Call::SelectSubtitle(Some(TrackId(7))))
+        .await;
+    assert_eq!(h.loads().len(), 1);
+}

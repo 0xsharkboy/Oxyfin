@@ -229,7 +229,8 @@ impl Current {
                 .find(|track| track.kind == kind && track.is_selected)
                 .and_then(|track| map.jellyfin_index(kind, track.id))
         };
-        let selection = (selected(TrackKind::Audio), selected(TrackKind::Subtitle));
+        let subtitle = selected(TrackKind::Subtitle).or_else(|| map.burned());
+        let selection = (selected(TrackKind::Audio), subtitle);
         let changed = selection != (self.audio, self.subtitle);
         (self.audio, self.subtitle) = selection;
         self.map = Some(map);

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use oxyfin_api::{MediaStream, MediaStreamType};
+use oxyfin_api::{MediaStream, MediaStreamType, SubtitleDeliveryMethod};
 use oxyfin_player::{Track, TrackId, TrackKind};
 
 use super::{AudioOption, SubtitleOption};
@@ -13,8 +13,11 @@ pub(crate) enum Delivery {
     /// The file itself: its tracks are the streams of the source.
     Direct,
     /// A server transcode: one audio track, the stream `audio`, and no
-    /// subtitle track.
-    Transcoded { audio: Option<i32> },
+    /// subtitle track; the subtitle stream `burned` is drawn into its picture.
+    Transcoded {
+        audio: Option<i32>,
+        burned: Option<i32>,
+    },
 }
 
 /// Correspondence between the streams of a media source and the tracks of the
@@ -65,7 +68,7 @@ impl TrackMap {
             let index = match (track.stream_index, track.is_external) {
                 (Some(ff), false) => match delivery {
                     Delivery::Direct => i32::try_from(ff + offset).ok(),
-                    Delivery::Transcoded { audio } => {
+                    Delivery::Transcoded { audio, .. } => {
                         audio.filter(|_| track.kind == TrackKind::Audio)
                     }
                 },
@@ -116,6 +119,14 @@ impl TrackMap {
         self.to_jellyfin.get(&(kind, id)).copied()
     }
 
+    /// The subtitle stream drawn into the picture of a transcode.
+    pub(crate) fn burned(&self) -> Option<i32> {
+        match self.delivery {
+            Delivery::Direct => None,
+            Delivery::Transcoded { burned, .. } => burned,
+        }
+    }
+
     fn selected(&self, kind: TrackKind, index: i32) -> bool {
         self.to_mpv
             .get(&(kind, index))
@@ -145,12 +156,16 @@ impl TrackMap {
     }
 
     /// The subtitle tracks of the media source that mpv knows, in server order.
+    /// During a transcode, also the subtitles the server draws into the
+    /// picture: picking one needs a new transcode.
     pub(crate) fn subtitle_options(&self) -> Vec<SubtitleOption> {
+        let transcoded = matches!(self.delivery, Delivery::Transcoded { .. });
         self.streams
             .iter()
             .filter(|s| {
                 s.r#type == MediaStreamType::Subtitle
-                    && self.to_mpv.contains_key(&(TrackKind::Subtitle, s.index))
+                    && (self.to_mpv.contains_key(&(TrackKind::Subtitle, s.index))
+                        || (transcoded && burnable(s)))
             })
             .map(|s| SubtitleOption {
                 index: s.index,
@@ -158,7 +173,8 @@ impl TrackMap {
                 language: s.language.clone(),
                 forced: s.is_forced,
                 external: s.is_external,
-                selected: self.selected(TrackKind::Subtitle, s.index),
+                selected: self.selected(TrackKind::Subtitle, s.index)
+                    || self.burned() == Some(s.index),
             })
             .collect()
     }
@@ -170,6 +186,13 @@ fn label(stream: &MediaStream) -> String {
         .or_else(|| non_empty(&stream.title))
         .or_else(|| stream.language.clone())
         .unwrap_or_default()
+}
+
+/// Whether the server draws `stream` into the picture of a transcode: an image
+/// subtitle, which cannot be delivered as a file.
+pub(crate) fn burnable(stream: &MediaStream) -> bool {
+    stream.r#type == MediaStreamType::Subtitle
+        && stream.delivery_method == Some(SubtitleDeliveryMethod::Encode)
 }
 
 /// The format to ask the server for an external subtitle file of a codec: a
@@ -352,7 +375,10 @@ mod tests {
             &tracks,
             &[(0, TrackId(2))],
             &[],
-            Delivery::Transcoded { audio: Some(3) },
+            Delivery::Transcoded {
+                audio: Some(3),
+                burned: None,
+            },
         );
         assert_eq!(map.mpv_audio(3), Some(TrackId(1)));
         assert_eq!(map.mpv_audio(2), None);
@@ -418,5 +444,41 @@ mod tests {
             assert_eq!(subtitle_format(Some(codec)), None, "{codec}");
         }
         assert!(!image_format(Some("subrip")));
+    }
+
+    #[test]
+    fn a_transcode_offers_the_subtitles_it_can_burn() {
+        let mut text = stream(0, MediaStreamType::Subtitle, true);
+        text.delivery_method = Some(SubtitleDeliveryMethod::External);
+        let mut pgs = stream(1, MediaStreamType::Subtitle, true);
+        pgs.delivery_method = Some(SubtitleDeliveryMethod::Encode);
+        let mut vobsub = stream(2, MediaStreamType::Subtitle, false);
+        vobsub.delivery_method = Some(SubtitleDeliveryMethod::Encode);
+        let streams = [
+            text,
+            pgs,
+            vobsub,
+            stream(3, MediaStreamType::Video, false),
+            stream(4, MediaStreamType::Audio, false),
+        ];
+        let tracks = [
+            track(1, TrackKind::Video, Some(0)),
+            track(1, TrackKind::Audio, Some(1)),
+        ];
+        let options = |burned| {
+            let delivery = Delivery::Transcoded {
+                audio: Some(4),
+                burned,
+            };
+            TrackMap::new(&streams, &tracks, &[], &[], delivery)
+                .subtitle_options()
+                .iter()
+                .map(|option| (option.index, option.selected))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(options(None), [(1, false), (2, false)]);
+        assert_eq!(options(Some(2)), [(1, false), (2, true)]);
+        let direct = TrackMap::new(&streams, &tracks, &[], &[], Delivery::Direct);
+        assert!(direct.subtitle_options().is_empty());
     }
 }
