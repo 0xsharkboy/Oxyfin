@@ -1125,6 +1125,7 @@ impl PlaybackController {
                 subtitle_stream_index: Some(asked_subtitle(&current.source, resume.subtitle)),
                 max_height: self.quality.max_height(),
                 transcode_only,
+                ..PlaybackOptions::default()
             },
             resume: Some(resume),
         }
