@@ -553,10 +553,8 @@ jobs:
           echo "update information: $info"
           test "$info" = 'gh-releases-zsync|0xsharkboy|Oxyfin|latest|oxyfin-*-linux-x86_64.AppImage.zsync'
           # The pattern must match the .zsync asset that is published next to the AppImage.
-          case "$name.zsync" in
-            oxyfin-*-linux-x86_64.AppImage.zsync) ;;
-            *) echo "error: $name.zsync does not match the update information" >&2; exit 1 ;;
-          esac
+          # shellcheck disable=SC2053
+          [[ "$name.zsync" == ${info##*|} ]] || { echo "error: $name.zsync does not match the update information" >&2; exit 1; }
           zsync=$APP.zsync
           test -s "$zsync"
           head -c 300 "$zsync" | cat -v
