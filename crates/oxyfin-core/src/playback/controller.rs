@@ -29,7 +29,7 @@ use super::stalls::lower_quality;
 use super::track_memory::{
     AudioPick, SubtitlePick, TrackChoice, TrackMemory, best_audio, best_subtitle,
 };
-use super::tracks::{Delivery, TrackMap, subtitle_format};
+use super::tracks::{Delivery, TrackMap, image_format, subtitle_format};
 use super::types::{
     PlayMode, PlaybackCommand, PlaybackError, PlaybackEvent, PlaybackPrefs, PlaybackTimings,
     StatsReport,
@@ -774,14 +774,12 @@ impl PlaybackController {
             .map(|map| map.tracks().to_vec())
             .unwrap_or_default();
         for stream in added(&old, &new) {
+            let Some(format) = subtitle_format(stream.codec.as_deref()) else {
+                continue;
+            };
             let url = self
                 .session
-                .subtitle_url(
-                    &current.item,
-                    &current.source.id,
-                    stream.index,
-                    subtitle_format(stream.codec.as_deref()),
-                )
+                .subtitle_url(&current.item, &current.source.id, stream.index, format)
                 .to_string();
             let title = stream.display_title.as_deref().or(stream.title.as_deref());
             let language = stream.language.as_deref();
@@ -1392,6 +1390,7 @@ impl PlaybackController {
             return;
         };
         let transcoded = matches!(current.delivery, Delivery::Transcoded { .. });
+        let mut later_urls = Vec::new();
         let subtitles = current
             .source
             .media_streams
@@ -1409,21 +1408,20 @@ impl PlaybackController {
                     None => continue,
                 }
             } else if stream.is_external {
+                let Some(format) = subtitle_format(stream.codec.as_deref()) else {
+                    continue;
+                };
                 self.session
-                    .subtitle_url(
-                        &current.item,
-                        &current.source.id,
-                        stream.index,
-                        subtitle_format(stream.codec.as_deref()),
-                    )
+                    .subtitle_url(&current.item, &current.source.id, stream.index, format)
                     .to_string()
             } else {
                 continue;
             };
             let title = stream.display_title.as_deref().or(stream.title.as_deref());
             let language = stream.language.as_deref();
-            if transcoded {
-                // The server may first extract it from the source file, which takes minutes.
+            // The server may first extract a transcode's file, and an image file can be large.
+            if transcoded || image_format(stream.codec.as_deref()) {
+                later_urls.push(stream.index);
                 if let Err(error) = self
                     .player
                     .add_external_subtitle_later(&url, title, language)
@@ -1494,14 +1492,8 @@ impl PlaybackController {
         }
         .filter(|index| *index >= 0);
         let subtitle = wanted.and_then(|index| map.mpv_subtitle(index));
-        current.pending_subtitle = wanted.filter(|index| {
-            transcoded
-                && subtitle.is_none()
-                && current
-                    .external_urls
-                    .iter()
-                    .any(|(added, _)| added == index)
-        });
+        current.pending_subtitle =
+            wanted.filter(|index| subtitle.is_none() && later_urls.contains(index));
         if self.player.select_subtitle(subtitle).is_ok() {
             mark_selected(&mut tracks, TrackKind::Subtitle, subtitle);
             current.expected_subtitle = Some(subtitle);
