@@ -47,6 +47,8 @@ From 0.2.0 on, every release on the [Releases page](https://github.com/0xsharkbo
 | **Linux**, x86_64 | `oxyfin-VERSION-linux-x86_64.flatpak` | `flatpak install --user oxyfin-*.flatpak` |
 | **Linux**, x86_64, glibc 2.35 or later | `oxyfin-VERSION-linux-x86_64.AppImage` | `chmod +x oxyfin-*.AppImage`, then run it. |
 
+The `.zsync` file on the release page is read by AppImage update tools; it is not a download.
+
 **Windows.** The build is not signed: if SmartScreen warns, choose "More info", then "Run anyway".
 
 **macOS.** The app is signed ad hoc but not notarized, so Gatekeeper blocks the first launch. Right-click (or Control-click) Oxyfin in Applications and choose Open, then Open again in the dialog. If no Open button shows, go to System Settings › Privacy & Security and choose "Open Anyway". This is needed once.
