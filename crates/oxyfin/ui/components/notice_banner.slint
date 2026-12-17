@@ -13,6 +13,8 @@ export enum NoticeAction {
     retry-undo,
     // Plays at the lower quality the player advised.
     lower-quality,
+    // Plays the item through a server conversion of its video, which the player cannot decode.
+    convert-video,
     // Allows checking for updates; a second button refuses it.
     enable-update-check,
     // Opens the page of the release announced.
@@ -68,6 +70,7 @@ export component NoticeBanner inherits Rectangle {
             Button {
                 label: root.notice.action == NoticeAction.retry-undo ? @tr("Retry")
                     : root.notice.action == NoticeAction.lower-quality ? @tr("Lower quality")
+                    : root.notice.action == NoticeAction.convert-video ? @tr("Convert")
                     : root.notice.action == NoticeAction.enable-update-check ? @tr("Yes")
                     : root.notice.action == NoticeAction.open-update ? @tr("Download")
                     : @tr("Undo");
