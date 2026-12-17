@@ -57,6 +57,9 @@ pub struct PlaybackOptions {
     pub max_height: Option<u32>,
     /// Whether the server must convert the file, as it cannot be played as is.
     pub transcode_only: bool,
+    /// Whether a transcode must encode the video again rather than copy it, as the player
+    /// cannot decode it.
+    pub convert_video: bool,
 }
 
 /// Playback state sent to the server.
@@ -242,7 +245,7 @@ impl Session {
             enable_direct_play: !options.transcode_only,
             enable_direct_stream: !options.transcode_only,
             enable_transcoding: true,
-            allow_video_stream_copy: true,
+            allow_video_stream_copy: !options.convert_video,
             allow_audio_stream_copy: true,
             auto_open_live_stream: false,
             device_profile: device_profile(options),
