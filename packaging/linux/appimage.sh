@@ -118,7 +118,8 @@ fi
 
 appimage=$out_dir/oxyfin-$version-linux-x86_64.AppImage
 update_information='gh-releases-zsync|0xsharkboy|Oxyfin|latest|oxyfin-*-linux-x86_64.AppImage.zsync'
-ARCH=x86_64 "$work/appimagetool" --runtime-file "$work/runtime" --updateinformation "$update_information" "$appdir" "$appimage"
+# appimagetool writes the .zsync file to the working directory.
+(cd "$out_dir" && ARCH=x86_64 "$work/appimagetool" --runtime-file "$work/runtime" --updateinformation "$update_information" "$appdir" "$appimage")
 if [ ! -f "$appimage.zsync" ]; then
     echo "error: appimagetool wrote no $(basename "$appimage").zsync, is zsyncmake installed?" >&2
     exit 1
