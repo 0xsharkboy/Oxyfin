@@ -7,6 +7,7 @@ once it accepts connections. CI plays a file through it to check that libmpv spe
 
 import functools
 import http.server
+import socketserver
 import ssl
 import sys
 
@@ -23,12 +24,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.log_message('"%s" %s %s', self.requestline, code, self.request.version())
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # HTTPServer looks up the host name of the address, which can stall for long on macOS runners.
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.minimum_version = ssl.TLSVersion.TLSv1_3
 context.load_cert_chain(CERT, KEY)
-server = http.server.ThreadingHTTPServer(
-    ("127.0.0.1", PORT), functools.partial(Handler, directory=DIRECTORY)
-)
+server = Server(("127.0.0.1", PORT), functools.partial(Handler, directory=DIRECTORY))
 server.socket = context.wrap_socket(server.socket, server_side=True)
 print("listening", file=sys.stderr, flush=True)
 server.serve_forever()
