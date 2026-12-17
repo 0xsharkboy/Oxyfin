@@ -5157,7 +5157,89 @@ async fn a_vobsub_file_picked_in_direct_play_starts_a_burning_conversion() {
     assert_eq!(reload.start, Some(Duration::from_secs(3)));
     let infos = wait_requests(&h.mock, PLAYBACK_INFO, 2).await;
     assert_eq!(infos[1]["SubtitleStreamIndex"], json!(0));
+    assert_eq!(infos[1]["AudioStreamIndex"], json!(2));
     assert_eq!(infos[1]["EnableDirectPlay"], json!(true));
+}
+
+/// The conversion that draws the VobSub file (0) of [`vobsub_file_info`] into
+/// its picture, with a text file (4) the server delivers beside it.
+fn vobsub_burned_info() -> Value {
+    let mut info = transcode_info();
+    let source = &mut info["MediaSources"][0];
+    let url = source["TranscodingUrl"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    source["TranscodingUrl"] = json!(format!("{url}&SubtitleStreamIndex=0&SubtitleMethod=Encode"));
+    let streams = source["MediaStreams"]
+        .as_array_mut()
+        .unwrap_or_else(|| panic!("no streams"));
+    let text = streams[0].clone();
+    streams[0] = json!({
+        "Index": 0,
+        "Type": "Subtitle",
+        "Codec": "DVDSUB",
+        "Language": "fre",
+        "IsExternal": true,
+        "IsTextSubtitleStream": false,
+        "DeliveryMethod": "Encode",
+    });
+    let mut text = text;
+    text["Index"] = json!(4);
+    text["DeliveryUrl"] = json!(format!(
+        "/Videos/{MOVIE_ID}/{MOVIE_ID}/Subtitles/4/0/Stream.subrip"
+    ));
+    streams.push(text);
+    info
+}
+
+/// Plays the movie as is, picks its VobSub file at 3 s and waits until the
+/// conversion that draws it plays, at 5 s.
+async fn burning_vobsub() -> Harness {
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path(PLAYBACK_INFO))
+        .and(body_partial_json(json!({ "SubtitleStreamIndex": 0 })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(vobsub_burned_info()))
+        .with_priority(1)
+        .mount(&mock)
+        .await;
+    mount_playback_info(&mock, vobsub_file_info()).await;
+    mount_status(&mock, "DELETE", ENCODINGS, 204).await;
+    let mut h = harness_on(mock, quiet()).await;
+    h.play(PlayMode::FromStart).await;
+    h.loaded_with(file_tracks()).await;
+    h.move_to(Duration::from_secs(3)).await;
+    h.handle.send(PlaybackCommand::SelectSubtitle(Some(0)));
+    h.wait_load(2).await;
+    let ready = h.loaded_with(transcode_tracks()).await;
+    assert_eq!(subtitle_choices(&ready), [(0, true)]);
+    h.move_to(Duration::from_secs(5)).await;
+    h
+}
+
+#[tokio::test]
+async fn subtitles_off_after_a_burned_vobsub_stop_the_conversion_burning() {
+    let h = burning_vobsub().await;
+    h.handle.send(PlaybackCommand::SelectSubtitle(None));
+    let reload = h.wait_load(3).await;
+    assert_eq!(reload.start, Some(Duration::from_secs(5)));
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 3).await;
+    assert_eq!(infos[2]["SubtitleStreamIndex"], json!(-1));
+    assert_eq!(infos[2]["AudioStreamIndex"], json!(2));
+    assert_eq!(infos[2]["EnableDirectPlay"], json!(true));
+}
+
+#[tokio::test]
+async fn a_text_subtitle_after_a_burned_vobsub_comes_as_a_file() {
+    let h = burning_vobsub().await;
+    h.handle.send(PlaybackCommand::SelectSubtitle(Some(4)));
+    let reload = h.wait_load(3).await;
+    assert_eq!(reload.start, Some(Duration::from_secs(5)));
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 3).await;
+    assert_eq!(infos[2]["SubtitleStreamIndex"], json!(4));
+    assert_eq!(infos[2]["AudioStreamIndex"], json!(2));
+    assert_eq!(infos[2]["EnableDirectPlay"], json!(true));
 }
 
 #[tokio::test]
