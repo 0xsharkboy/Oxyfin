@@ -92,7 +92,7 @@ At runtime the window also loads the Wayland or X11 and OpenGL libraries. The de
 - Details on hover, and a context menu to play, resume, mark as watched or remove from Continue Watching.
 
 **Playback**
-- Direct play through libmpv with hardware decoding when available, or a server transcode at the quality you pick.
+- Direct play through libmpv with hardware decoding when available, or a server transcode at the quality you pick. A video mpv cannot decode is offered as a server conversion.
 - Resume and progress sync with the server, next episode with a countdown and autoplay.
 - Audio and subtitle menu, choices remembered per series, subtitle and audio delay, subtitle style settings.
 - Subtitle search and download through the server's subtitle providers.
