@@ -29,7 +29,7 @@ use super::stalls::lower_quality;
 use super::track_memory::{
     AudioPick, SubtitlePick, TrackChoice, TrackMemory, best_audio, best_subtitle,
 };
-use super::tracks::{Delivery, TrackMap, image_format, subtitle_format};
+use super::tracks::{Delivery, TrackMap, burnable, image_format, subtitle_format};
 use super::types::{
     PlayMode, PlaybackCommand, PlaybackError, PlaybackEvent, PlaybackPrefs, PlaybackTimings,
     StatsReport,
@@ -554,24 +554,12 @@ impl PlaybackController {
                 if let Some(track) = track {
                     self.call(self.player.select_audio(Some(track)));
                 } else if self.transcoding() {
-                    self.reload(Some(index), self.converted);
+                    self.reload(Some(index), None, self.converted);
                 }
             }
             PlaybackCommand::SetQuality(quality) => self.set_quality(quality),
             PlaybackCommand::Retry => self.load_failed_again(),
-            PlaybackCommand::SelectSubtitle(None) => {
-                self.forget_expected(TrackKind::Subtitle);
-                self.remember_subtitle(None);
-                self.call(self.player.select_subtitle(None));
-            }
-            PlaybackCommand::SelectSubtitle(Some(index)) => {
-                self.forget_expected(TrackKind::Subtitle);
-                self.remember_subtitle(Some(index));
-                let track = self.map().and_then(|map| map.mpv_subtitle(index));
-                if let Some(track) = track {
-                    self.call(self.player.select_subtitle(Some(track)));
-                }
-            }
+            PlaybackCommand::SelectSubtitle(index) => self.select_subtitle(index),
             PlaybackCommand::SetSubtitleStyle(style) => {
                 let appearance = style.appearance();
                 self.subtitles = Some(appearance);
@@ -762,9 +750,10 @@ impl PlaybackController {
         current.audio = current.audio.and_then(remap);
         current.subtitle = current.subtitle.and_then(remap);
         current.pending_subtitle = current.pending_subtitle.and_then(remap);
-        if let Delivery::Transcoded { audio } = current.delivery {
+        if let Delivery::Transcoded { audio, burned } = current.delivery {
             current.delivery = Delivery::Transcoded {
                 audio: audio.and_then(remap),
+                burned: burned.and_then(remap),
             };
         }
 
@@ -894,6 +883,44 @@ impl PlaybackController {
         }
     }
 
+    /// Shows the subtitle stream `index`, or none. A transcode is made again
+    /// to draw an image subtitle into its picture, or to stop drawing one.
+    fn select_subtitle(&mut self, index: Option<i32>) {
+        self.forget_expected(TrackKind::Subtitle);
+        self.remember_subtitle(index);
+        let Some(current) = self.current.as_ref().filter(|current| current.loaded) else {
+            return;
+        };
+        let burned = match current.delivery {
+            Delivery::Transcoded { burned, .. } => burned,
+            Delivery::Direct => None,
+        };
+        let burn = index.filter(|index| {
+            self.transcoding()
+                && current
+                    .source
+                    .media_streams
+                    .iter()
+                    .any(|stream| stream.index == *index && burnable(stream))
+        });
+        if burned != burn {
+            return self.reload(None, Some(index), self.converted);
+        }
+        if burn.is_some() {
+            return;
+        }
+        match index {
+            None => {
+                self.call(self.player.select_subtitle(None));
+            }
+            Some(index) => {
+                if let Some(track) = self.map().and_then(|map| map.mpv_subtitle(index)) {
+                    self.call(self.player.select_subtitle(Some(track)));
+                }
+            }
+        }
+    }
+
     /// A user pick replaces the default selection of that kind.
     fn forget_expected(&mut self, kind: TrackKind) {
         if let Some(current) = self.current.as_mut() {
@@ -954,7 +981,7 @@ impl PlaybackController {
     /// the one remembered for its series, or with a subtitle burned into its
     /// picture that is not the one remembered.
     fn remembered_transcode(&self, prepared: &Prepared) -> Option<LoadRequest> {
-        let Delivery::Transcoded { audio } = prepared.delivery else {
+        let Delivery::Transcoded { audio, burned } = prepared.delivery else {
             return None;
         };
         let request = self.request.as_ref().filter(|request| {
@@ -969,11 +996,9 @@ impl PlaybackController {
             prepared.series.as_ref(),
             &source.media_streams,
         );
-        let subtitle = wanted_subtitle.map(|subtitle| text_subtitle(source, subtitle));
-        let burned = source.transcoding_subtitle_stream_index();
+        let subtitle = wanted_subtitle.map(|subtitle| asked_subtitle(source, subtitle));
         let other_audio = wanted_audio.is_some_and(|wanted| Some(wanted) != audio);
-        let other_subtitle =
-            burned.is_some() && subtitle.is_some_and(|wanted| Some(wanted) != burned);
+        let other_subtitle = subtitle.is_some_and(|wanted| burned_by(source, wanted) != burned);
         if !other_audio && !other_subtitle {
             return None;
         }
@@ -1045,12 +1070,13 @@ impl PlaybackController {
     }
 
     /// Loads the current item again at its position, with its tracks, pause
-    /// and speed; `audio` replaces its audio stream.
-    fn reload(&mut self, audio: Option<i32>, transcode_only: bool) {
+    /// and speed; `audio` replaces its audio stream and `subtitle` its
+    /// subtitle stream, `Some(None)` for none.
+    fn reload(&mut self, audio: Option<i32>, subtitle: Option<Option<i32>>, transcode_only: bool) {
         let Some(current) = self.current.as_ref() else {
             return;
         };
-        let request = self.request_again(current, audio, transcode_only);
+        let request = self.request_again(current, audio, subtitle, transcode_only);
         self.reloaded = Some((current.item.clone(), current.source.media_streams.clone()));
         self.start_load(request);
     }
@@ -1060,6 +1086,7 @@ impl PlaybackController {
         &self,
         current: &Current,
         audio: Option<i32>,
+        subtitle: Option<Option<i32>>,
         transcode_only: bool,
     ) -> LoadRequest {
         if let Some(request) = current.request.as_ref().filter(|_| !current.loaded) {
@@ -1075,7 +1102,7 @@ impl PlaybackController {
         let resume = Resume {
             position: current.position,
             audio: audio.or(current.audio),
-            subtitle: current.pending_subtitle.or(current.subtitle),
+            subtitle: subtitle.unwrap_or(current.pending_subtitle.or(current.subtitle)),
             paused: current.paused,
             speed: self.speed,
         };
@@ -1086,7 +1113,7 @@ impl PlaybackController {
                 max_streaming_bitrate: self.quality.max_bitrate(),
                 media_source_id: Some(current.source.id.clone()),
                 audio_stream_index: resume.audio,
-                subtitle_stream_index: Some(text_subtitle(&current.source, resume.subtitle)),
+                subtitle_stream_index: Some(asked_subtitle(&current.source, resume.subtitle)),
                 max_height: self.quality.max_height(),
                 transcode_only,
             },
@@ -1110,7 +1137,7 @@ impl PlaybackController {
     fn conversion(&self, current: &Current) -> Option<LoadRequest> {
         let direct = matches!(current.delivery, Delivery::Direct);
         (direct && !self.converted && !current.ended && !self.closing())
-            .then(|| self.request_again(current, None, true))
+            .then(|| self.request_again(current, None, None, true))
     }
 
     fn start_conversion(&mut self, request: LoadRequest, reason: String) {
@@ -1140,7 +1167,7 @@ impl PlaybackController {
             }
             return self.start_conversion(request, message);
         }
-        let failed = self.request_again(&current, None, false);
+        let failed = self.request_again(&current, None, None, false);
         self.navigation = None;
         self.drop_wanted();
         self.failed = Some(failed);
@@ -1166,7 +1193,7 @@ impl PlaybackController {
                 self.start_load(request);
             }
         } else if self.current.as_ref().is_some_and(|current| !current.ended) {
-            self.reload(None, false);
+            self.reload(None, None, false);
         }
     }
 
@@ -1679,19 +1706,27 @@ fn external_track(id: TrackId, stream: &MediaStream, url: &str) -> Track {
     }
 }
 
-/// The subtitle stream to ask of the server: `subtitle` when the server can
-/// deliver it as a file, `-1` otherwise, so that a transcode never has
-/// subtitles burned into its picture.
-fn text_subtitle(source: &MediaSourceInfo, subtitle: Option<i32>) -> i32 {
+/// The subtitle stream to ask of the server: `subtitle` when `source` has it,
+/// `-1` for none. A transcode draws an image subtitle into its picture.
+fn asked_subtitle(source: &MediaSourceInfo, subtitle: Option<i32>) -> i32 {
     subtitle
         .filter(|index| {
-            source.media_streams.iter().any(|stream| {
-                stream.index == *index
-                    && stream.r#type == MediaStreamType::Subtitle
-                    && (stream.is_text_subtitle_stream || stream.is_external)
-            })
+            source
+                .media_streams
+                .iter()
+                .any(|stream| stream.index == *index && stream.r#type == MediaStreamType::Subtitle)
         })
         .unwrap_or(-1)
+}
+
+/// The stream a transcode of `source` asked with the subtitle stream `asked`
+/// draws into its picture.
+fn burned_by(source: &MediaSourceInfo, asked: i32) -> Option<i32> {
+    source
+        .media_streams
+        .iter()
+        .any(|stream| stream.index == asked && burnable(stream))
+        .then_some(asked)
 }
 
 /// The audio and subtitle streams of `streams` matching the choice remembered

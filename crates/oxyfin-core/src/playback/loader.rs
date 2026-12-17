@@ -278,7 +278,8 @@ fn stream(
         .transcoding_audio_stream_index()
         .or(options.audio_stream_index)
         .or(source.default_audio_stream_index);
-    Ok((stream, Delivery::Transcoded { audio }))
+    let burned = source.transcoding_subtitle_stream_index();
+    Ok((stream, Delivery::Transcoded { audio, burned }))
 }
 
 #[cfg(test)]
