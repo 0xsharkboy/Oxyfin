@@ -172,7 +172,8 @@ const ANY_BITRATE: u64 = 1_000_000_000;
 /// with text subtitles as separate files. Without any limit, the subtitles
 /// inside the file and PGS files beside it never force a transcode; under
 /// one, or in a conversion, an image subtitle asked for or shown by default
-/// does, as it is drawn into the picture then.
+/// does, as it is drawn into the picture then. Under a bitrate limit the
+/// server sets for the user, a transcode delivers an embedded PGS as a file.
 fn device_profile(options: &PlaybackOptions) -> Value {
     let unlimited = options.max_streaming_bitrate.is_none() && options.max_height.is_none();
     let profile = |format: &&str, method: &str| json!({ "Format": format, "Method": method });

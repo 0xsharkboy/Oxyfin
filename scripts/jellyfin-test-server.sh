@@ -67,7 +67,8 @@ gen_media() {
 
 # A movie tall enough to be converted below 720p, with the captions of
 # scripts/fixtures/image-subtitles beside it: "PGS SUB n" and "VOBSUB n", shown
-# from 0.5 s to 5 s, 5.5 s to 10 s and so on.
+# from 0.5 s to 5 s, 5.5 s to 10 s and so on. The .sup comes from a small PGS
+# generator, the .idx/.sub from it through ffmpeg's dvdsub encoder and mkvextract.
 gen_image_subtitles() {
   local name="Video With Image Subtitles (2022)"
   local dir=$MEDIA/movies/$name fixtures=$ROOT/scripts/fixtures/image-subtitles
