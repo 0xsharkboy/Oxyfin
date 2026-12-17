@@ -62,7 +62,7 @@ This file is the single source of truth for planned work. An item is checked onl
 
 ## Known limits
 
-- External VobSub subtitles (`.idx`/`.sub` files beside the video) show only in a conversion (a quality below Original), drawn into the picture by the server: the server does not serve both of their files to the player.
+- External VobSub subtitles (`.idx`/`.sub` files beside the video) are not offered while the file plays as is: the server does not serve both of their files to the player. During a conversion, the server draws them into the picture.
 - A video stream mpv cannot decode while its audio plays is not detected: the sound plays over a black picture and no conversion is offered. Choosing a quality below the bitrate of the file makes the server convert it.
 - The macOS disk image targets macOS 11 or later but was only tested on macOS 15, in CI and on a real Mac; macOS 11 to 14 are untested. Its libmpv streams HTTPS through Secure Transport, which stops at TLS 1.2, so a server that only accepts TLS 1.3 cannot play there. The packages are not signed or notarized, so the browser, SmartScreen or Gatekeeper may warn on first download or launch.
 - Once on macOS, switching to a lower quality mid-playback left the video drawn wrongly (a black area with stale edges) for the rest of that playback while sound and decoding were fine. It was not reproduced since; the mpv messages now in the log should show what happens if it returns.
