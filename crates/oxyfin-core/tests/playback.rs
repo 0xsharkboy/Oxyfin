@@ -5040,6 +5040,16 @@ async fn a_quality_change_keeps_the_burned_subtitle() {
 }
 
 #[tokio::test]
+async fn an_audio_change_keeps_the_burned_subtitle() {
+    let h = burning_transcode().await;
+    h.handle.send(PlaybackCommand::SelectAudio(3));
+    h.wait_load(3).await;
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 3).await;
+    assert_eq!(infos[2]["SubtitleStreamIndex"], json!(4));
+    assert_eq!(infos[2]["AudioStreamIndex"], json!(3));
+}
+
+#[tokio::test]
 async fn direct_play_does_not_reload_for_an_image_subtitle() {
     let mock = MockServer::start().await;
     mount_playback_info(&mock, image_subtitle_info()).await;
