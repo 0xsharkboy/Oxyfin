@@ -155,7 +155,7 @@ mod tests {
     }
 
     #[test]
-    fn jumps_and_pauses_restart_the_grace() {
+    fn jumps_and_seeks_restart_the_grace() {
         let mut check = selected();
         play(&mut check, 0, 2_500);
         check.position(ms(60_000));
