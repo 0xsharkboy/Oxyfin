@@ -84,6 +84,16 @@ fn line(prefix: &str, text: &str) -> Option<String> {
     (!text.trim().is_empty()).then(|| format!("mpv [{prefix}] {text}"))
 }
 
+/// The text of an mpv message telling that no decoder opens the video track, as mpv words it
+/// once every decoder of the codec failed or none exists.
+pub(crate) fn video_decoder_failure(prefix: &str, level: &str, text: &str) -> Option<String> {
+    let text = text.trim();
+    (prefix == "vd"
+        && matches!(level, "fatal" | "error")
+        && text.starts_with("Failed to initialize a decoder for codec"))
+    .then(|| text.to_owned())
+}
+
 /// Logs one mpv message, unless `limit` drops it.
 pub(crate) fn forward(limit: &mut MessageLimit, prefix: &str, level: &str, text: &str) {
     let (Some(level), Some(line)) = (log_level(level), line(prefix, text)) else {
@@ -126,6 +136,34 @@ mod tests {
         assert_eq!(log_level("warn"), Some(log::Level::Warn));
         assert_eq!(log_level("info"), None);
         assert_eq!(log_level("v"), None);
+    }
+
+    #[test]
+    fn only_a_video_decoder_that_cannot_open_is_a_failure() {
+        assert_eq!(
+            video_decoder_failure(
+                "vd",
+                "error",
+                "Failed to initialize a decoder for codec 'mpeg4'.\n"
+            ),
+            Some("Failed to initialize a decoder for codec 'mpeg4'.".to_owned())
+        );
+        assert_eq!(
+            video_decoder_failure(
+                "ad",
+                "error",
+                "Failed to initialize a decoder for codec 'dts'."
+            ),
+            None
+        );
+        assert_eq!(
+            video_decoder_failure("vd", "warn", "Error while decoding frame!"),
+            None
+        );
+        assert_eq!(
+            video_decoder_failure("vd", "error", "Error while decoding frame!"),
+            None
+        );
     }
 
     #[test]

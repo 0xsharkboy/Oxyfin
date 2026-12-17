@@ -1392,6 +1392,7 @@ impl PlaybackController {
                 }
             }
             PlayerEvent::Ended => self.on_ended(),
+            PlayerEvent::VideoDecoded(_) | PlayerEvent::VideoDecoderFailed(_) => {}
             PlayerEvent::Unloaded(UnloadReason::Error(message)) => self.on_failed(message, true),
             PlayerEvent::Unloaded(UnloadReason::Output(message)) => self.on_failed(message, false),
             PlayerEvent::Unloaded(_) => {}
