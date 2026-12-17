@@ -341,7 +341,7 @@ The packages are not signed: the Windows build has no Authenticode signature and
 
 ### Packages
 
-Each CI run builds four packages (five files, the AppImage having a `.zsync` file), which the Release job attaches to the GitHub release of a tag:
+Each CI run builds four packages, the AppImage with a `.zsync` file next to it, which the Release job attaches to the GitHub release of a tag:
 
 | File | Made by |
 |---|---|
