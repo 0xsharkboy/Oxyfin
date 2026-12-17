@@ -22,7 +22,17 @@ done
 python3 "$here/auth-proxy.py" 8765 https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/ 2>"$log" &
 proxy=$!
 trap 'kill "$proxy" 2>/dev/null || true; rm -f "$log"' EXIT
-sleep 2
+for _ in $(seq 1 60); do
+    if grep -qx listening "$log"; then
+        break
+    fi
+    sleep 0.5
+done
+if ! grep -qx listening "$log"; then
+    echo "error: auth-proxy.py did not start" >&2
+    cat "$log" >&2
+    exit 1
+fi
 if ! "$check" http://127.0.0.1:8765/bipbop_4x3_variant.m3u8 end=15 "http-header-fields=X-Check: 1"; then
     grep -E '" 401 ' "$log" | head -n 5
     exit 1
