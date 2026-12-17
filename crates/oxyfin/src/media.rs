@@ -200,6 +200,7 @@ impl PlayerState {
             | PlaybackEvent::Converting
             | PlaybackEvent::Buffering(_)
             | PlaybackEvent::LowerQualityAdvised(_)
+            | PlaybackEvent::VideoUndecodable { .. }
             | PlaybackEvent::Ended
             | PlaybackEvent::TracksChanged { .. }
             | PlaybackEvent::NextUpCountdown { .. }
