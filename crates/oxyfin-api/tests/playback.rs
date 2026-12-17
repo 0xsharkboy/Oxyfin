@@ -108,10 +108,19 @@ fn limited_info_body() -> serde_json::Value {
 
 /// The `PlaybackInfo` body of a request without any limit.
 fn playback_info_body() -> serde_json::Value {
+    unlimited_info_body(true)
+}
+
+/// The `PlaybackInfo` body of a request without any limit, with PGS files beside the video
+/// loaded by the player when `image_files`.
+fn unlimited_info_body(image_files: bool) -> serde_json::Value {
     let mut body = limited_info_body();
     body["MaxStreamingBitrate"] = json!(1_000_000_000);
     body["DeviceProfile"]["MaxStreamingBitrate"] = json!(1_000_000_000);
     if let Some(profiles) = body["DeviceProfile"]["SubtitleProfiles"].as_array_mut() {
+        if image_files {
+            profiles.push(json!({ "Format": "pgssub", "Method": "External" }));
+        }
         for format in [
             "srt",
             "subrip",
@@ -245,7 +254,8 @@ async fn original_quality_sends_no_height_limit() {
 #[tokio::test]
 async fn a_file_to_convert_is_asked_without_direct_play() {
     let mock = MockServer::start().await;
-    let mut body = playback_info_body();
+    // A conversion draws image subtitles into its picture rather than load their files.
+    let mut body = unlimited_info_body(false);
     body["EnableDirectPlay"] = json!(false);
     body["EnableDirectStream"] = json!(false);
     Mock::given(method("POST"))
@@ -419,6 +429,73 @@ async fn subtitle_url_format() {
         format!("{}/Videos/abc/def/Subtitles/3/Stream.srt", mock.uri())
     );
     assert!(!url.as_str().contains(TEST_TOKEN));
+}
+
+#[tokio::test]
+async fn pgs_subtitle_url_asks_for_the_file_as_is() {
+    let mock = MockServer::start().await;
+    let url = session(&mock).subtitle_url(&"abc".into(), &MediaSourceId::from("def"), 0, "pgssub");
+    assert_eq!(
+        url.as_str(),
+        format!("{}/Videos/abc/def/Subtitles/0/Stream.pgssub", mock.uri())
+    );
+    assert!(!url.as_str().contains(TEST_TOKEN));
+}
+
+#[tokio::test]
+async fn a_burned_subtitle_is_asked_of_a_limited_request() {
+    let mock = MockServer::start().await;
+    let mut body = limited_info_body();
+    body["MaxStreamingBitrate"] = json!(1_500_000);
+    body["MediaSourceId"] = json!("def");
+    body["AudioStreamIndex"] = json!(5);
+    body["SubtitleStreamIndex"] = json!(0);
+    Mock::given(method("POST"))
+        .and(path("/Items/abc/PlaybackInfo"))
+        .and(body_json(body))
+        .respond_with(ResponseTemplate::new(200).set_body_json(burned_answer()))
+        .expect(1)
+        .mount(&mock)
+        .await;
+    let options = PlaybackOptions {
+        max_streaming_bitrate: Some(1_500_000),
+        media_source_id: Some(MediaSourceId::from("def")),
+        audio_stream_index: Some(5),
+        subtitle_stream_index: Some(0),
+        ..PlaybackOptions::default()
+    };
+    let info = session(&mock)
+        .playback_info_with(&ItemId::from("abc"), &options)
+        .await
+        .unwrap();
+    let source = &info.media_sources[0];
+    assert_eq!(source.transcoding_subtitle_stream_index(), Some(0));
+    assert_eq!(
+        source.media_streams[0].delivery_method,
+        Some(SubtitleDeliveryMethod::Encode)
+    );
+}
+
+/// A transcode answer with the PGS file 0 burned into the picture, as Jellyfin 12.4 gives it.
+fn burned_answer() -> serde_json::Value {
+    json!({
+        "MediaSources": [{
+            "Id": "def",
+            "SupportsDirectPlay": false,
+            "SupportsTranscoding": true,
+            "TranscodingUrl": "/videos/abc/master.m3u8?MediaSourceId=def&AudioStreamIndex=5&SubtitleStreamIndex=0&SubtitleMethod=Encode&TranscodeReasons=ContainerBitrateExceedsLimit",
+            "TranscodingSubProtocol": "hls",
+            "MediaStreams": [{
+                "Index": 0,
+                "Type": "Subtitle",
+                "Codec": "PGSSUB",
+                "IsExternal": true,
+                "IsTextSubtitleStream": false,
+                "DeliveryMethod": "Encode",
+            }],
+        }],
+        "PlaySessionId": "ps1",
+    })
 }
 
 #[tokio::test]

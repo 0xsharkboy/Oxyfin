@@ -155,6 +155,11 @@ const EMBEDDED_SUBTITLES: [&str; 16] = [
     "xsub",
 ];
 
+/// Image subtitle formats the player loads as separate files when it plays the file as is.
+///
+/// VobSub is left out: the server serves only one of its two files (`.idx` or `.sub`).
+const IMAGE_SUBTITLES: [&str; 1] = ["pgssub"];
+
 /// Bitrate asked for without a limit: a server told none assumes 8 Mbps.
 const ANY_BITRATE: u64 = 1_000_000_000;
 
@@ -165,8 +170,9 @@ const ANY_BITRATE: u64 = 1_000_000_000;
 /// restriction and only the bitrate and height limits force a transcode.
 /// The transcode is H.264 in MPEG-TS over HLS, the most widely decodable,
 /// with text subtitles as separate files. Without any limit, the subtitles
-/// inside the file never force a transcode; under one, an image subtitle
-/// shown by default does, as it is drawn into the picture then.
+/// inside the file and PGS files beside it never force a transcode; under
+/// one, or in a conversion, an image subtitle asked for or shown by default
+/// does, as it is drawn into the picture then.
 fn device_profile(options: &PlaybackOptions) -> Value {
     let unlimited = options.max_streaming_bitrate.is_none() && options.max_height.is_none();
     let profile = |format: &&str, method: &str| json!({ "Format": format, "Method": method });
@@ -175,6 +181,13 @@ fn device_profile(options: &PlaybackOptions) -> Value {
         .map(|format| profile(format, "External"))
         .collect();
     if unlimited {
+        if !options.transcode_only {
+            subtitles.extend(
+                IMAGE_SUBTITLES
+                    .iter()
+                    .map(|format| profile(format, "External")),
+            );
+        }
         subtitles.extend(
             EMBEDDED_SUBTITLES
                 .iter()
@@ -308,7 +321,8 @@ impl Session {
         (url.scheme() == "http" || url.scheme() == "https").then_some(url)
     }
 
-    /// URL of an external subtitle, without credentials.
+    /// URL of an external subtitle in `format`, without credentials. The server converts a
+    /// text subtitle to the format asked; `pgssub` serves a PGS file as is.
     pub fn subtitle_url(
         &self,
         id: &ItemId,
