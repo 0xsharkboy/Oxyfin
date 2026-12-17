@@ -551,9 +551,10 @@ impl PlaybackController {
                 self.forget_expected(TrackKind::Audio);
                 self.remember_audio(index);
                 let track = self.map().and_then(|map| map.mpv_audio(index));
+                let ended = self.current.as_ref().is_some_and(|current| current.ended);
                 if let Some(track) = track {
                     self.call(self.player.select_audio(Some(track)));
-                } else if self.transcoding() {
+                } else if self.transcoding() && !ended {
                     self.reload(Some(index), None, self.converted);
                 }
             }
@@ -889,7 +890,11 @@ impl PlaybackController {
     fn select_subtitle(&mut self, index: Option<i32>) {
         self.forget_expected(TrackKind::Subtitle);
         self.remember_subtitle(index);
-        let Some(current) = self.current.as_ref().filter(|current| current.loaded) else {
+        let Some(current) = self
+            .current
+            .as_ref()
+            .filter(|current| current.loaded && !current.ended)
+        else {
             return;
         };
         let transcoding = self.transcoding();
