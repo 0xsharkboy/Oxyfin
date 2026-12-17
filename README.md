@@ -94,7 +94,7 @@ At runtime the window also loads the Wayland or X11 and OpenGL libraries. The de
 **Playback**
 - Direct play through libmpv with hardware decoding when available, or a server transcode at the quality you pick.
 - Resume and progress sync with the server, next episode with a countdown and autoplay.
-- Audio and subtitle menu, choices remembered per series, subtitle and audio delay, subtitle style settings.
+- Audio and subtitle menu, choices remembered per series, subtitle and audio delay, subtitle style settings. Image subtitles (PGS, VobSub) are drawn into the picture by the server during a conversion.
 - Subtitle search and download through the server's subtitle providers.
 - Chapters on the seek bar and in a menu, trickplay thumbnails, intro, recap and credits skipping (manual or automatic).
 - Playback statistics (`I`), playback speed, time remaining, and an optional [`mpv.conf`](#mpv-options) for power users.
