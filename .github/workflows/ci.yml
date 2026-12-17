@@ -443,7 +443,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            build-essential bzip2 ca-certificates curl file git jq nasm perl pkg-config python3 python3-venv xz-utils \
+            build-essential bzip2 ca-certificates curl file git jq nasm perl pkg-config python3 python3-venv xz-utils zsync \
             hwdata libbz2-dev libexpat1-dev libffi-dev uuid-dev zlib1g-dev \
             libasound2-dev libdbus-1-dev libegl-dev libfontconfig-dev libpulse-dev libxkbcommon-dev \
             libx11-dev libx11-xcb-dev libxcb1-dev libxcb-dri3-dev libxext-dev libxfixes-dev libxpresent-dev \
@@ -495,6 +495,11 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
+          path: dist/oxyfin-*.AppImage.zsync
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
           name: appimage-check
           path: check/
           if-no-files-found: error
@@ -513,7 +518,7 @@ jobs:
       # No checkout and no build dependencies: the AppImage must run with what it holds and what a desktop has.
       - uses: actions/download-artifact@v8
         with:
-          pattern: oxyfin-*-linux-x86_64.AppImage
+          pattern: oxyfin-*-linux-x86_64.AppImage*
           path: dist
           merge-multiple: true
       - uses: actions/download-artifact@v8
@@ -541,6 +546,24 @@ jobs:
           out=$("$app" --appimage-extract-and-run --version)
           echo "output: $out"
           test "$out" = "$expected"
+      - name: Check the update information
+        run: |
+          name=$(basename "$APP")
+          info=$("$APP" --appimage-updateinformation)
+          echo "update information: $info"
+          test "$info" = 'gh-releases-zsync|0xsharkboy|Oxyfin|latest|oxyfin-*-linux-x86_64.AppImage.zsync'
+          # The pattern must match the .zsync asset that is published next to the AppImage.
+          case "$name.zsync" in
+            oxyfin-*-linux-x86_64.AppImage.zsync) ;;
+            *) echo "error: $name.zsync does not match the update information" >&2; exit 1 ;;
+          esac
+          zsync=$APP.zsync
+          test -s "$zsync"
+          head -c 300 "$zsync" | cat -v
+          grep -a -x "Filename: $name" "$zsync"
+          grep -a -x "URL: $name" "$zsync"
+          grep -a -x "Length: $(stat -c %s "$APP")" "$zsync"
+          grep -a -x "SHA-1: $(sha1sum "$APP" | cut -d ' ' -f 1)" "$zsync"
       - name: Run --version through FUSE
         run: |
           out=$("$APP" --version)
@@ -726,7 +749,8 @@ jobs:
         run: |
           ls -l
           for file in "oxyfin-$VERSION-windows-x86_64.zip" "oxyfin-$VERSION-macos-universal.dmg" \
-            "oxyfin-$VERSION-linux-x86_64.flatpak" "oxyfin-$VERSION-linux-x86_64.AppImage"; do
+            "oxyfin-$VERSION-linux-x86_64.flatpak" "oxyfin-$VERSION-linux-x86_64.AppImage" \
+            "oxyfin-$VERSION-linux-x86_64.AppImage.zsync"; do
             if [[ ! -f $file ]]; then
               echo "error: $file is missing" >&2
               exit 1
