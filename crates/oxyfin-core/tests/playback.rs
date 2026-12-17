@@ -5049,6 +5049,20 @@ async fn an_audio_change_keeps_the_burned_subtitle() {
     assert_eq!(infos[2]["AudioStreamIndex"], json!(3));
 }
 
+#[tokio::test]
+async fn a_pick_after_the_end_of_a_transcode_does_not_restart_it() {
+    let mut h = burning_transcode().await;
+    h.move_to(Duration::from_secs(10)).await;
+    h.sink.send(PlayerEvent::Ended);
+    wait_event(&mut h.events, |e| *e == PlaybackEvent::Ended).await;
+    h.handle.send(PlaybackCommand::SelectSubtitle(None));
+    h.handle.send(PlaybackCommand::SelectAudio(3));
+    h.handle.send(PlaybackCommand::SetAudioDelay(100));
+    wait_event(&mut h.events, |e| *e == PlaybackEvent::AudioDelay(100)).await;
+    assert_eq!(h.loads().len(), 2);
+    assert_eq!(bodies(&h.mock, PLAYBACK_INFO).await.len(), 2);
+}
+
 /// [`burned_transcode`] without the subtitle drawn: the server's own choice.
 fn image_episode_transcode(id: &str) -> Value {
     let mut info = burned_transcode(id, 2);
