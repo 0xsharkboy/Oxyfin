@@ -3,6 +3,7 @@
 # Usage: jellyfin-test-server.sh up [TAG] | down
 # `up` prints `export` lines on stdout; progress goes to stderr.
 # OXYFIN_TEST_SCAN_TIMEOUT sets the library scan wait in seconds (default 600).
+# OXYFIN_TEST_IMAGE_SUBTITLES=1 adds a 720p movie with PGS and VobSub files beside it.
 set -euo pipefail
 
 if [ "${1:-}" = up ] && ! command -v ffmpeg >/dev/null 2>&1; then
@@ -61,6 +62,26 @@ gen_media() {
       gen_video "$dir/Test Show S${s}E${e}.mkv"
     done
   done
+  if [ -n "${OXYFIN_TEST_IMAGE_SUBTITLES:-}" ]; then gen_image_subtitles; fi
+}
+
+# A movie tall enough to be converted below 720p, with the captions of
+# scripts/fixtures/image-subtitles beside it: "PGS SUB n" and "VOBSUB n", shown
+# from 0.5 s to 5 s, 5.5 s to 10 s and so on.
+gen_image_subtitles() {
+  local name="Video With Image Subtitles (2022)"
+  local dir=$MEDIA/movies/$name fixtures=$ROOT/scripts/fixtures/image-subtitles
+  mkdir -p "$dir"
+  ffm -f lavfi -i testsrc=size=1280x720:rate=25:duration=30 \
+    -f lavfi -i sine=frequency=440:duration=30 \
+    -f lavfi -i sine=frequency=660:duration=30 \
+    -map 0:v -map 1:a -map 2:a \
+    -c:v libx264 -pix_fmt yuv420p -c:a aac \
+    -metadata:s:a:0 language=eng -metadata:s:a:1 language=fre \
+    "$dir/$name.mkv"
+  cp "$fixtures/eng.sup" "$dir/$name.eng.sup"
+  cp "$fixtures/fre.idx" "$dir/$name.fre.idx"
+  cp "$fixtures/fre.sub" "$dir/$name.fre.sub"
 }
 
 # The server answers 503 for a few seconds while it starts up.
@@ -148,20 +169,21 @@ up() {
   curl -sf -X POST -H "$token_header" "$BASE/Library/Refresh" >/dev/null
 
   log "waiting for the library scan"
-  local timeout=${OXYFIN_TEST_SCAN_TIMEOUT:-600} count=0 start=$SECONDS
+  local timeout=${OXYFIN_TEST_SCAN_TIMEOUT:-600} count=0 start=$SECONDS expected=5
+  if [ -n "${OXYFIN_TEST_IMAGE_SUBTITLES:-}" ]; then expected=6; fi
   local deadline=$((SECONDS + timeout)) next_log=$((SECONDS + 10))
   while ((SECONDS < deadline)); do
     count=$(curl -sf -H "$ACCEPT" -H "$token_header" \
       "$BASE/Items?recursive=true&includeItemTypes=Movie,Episode" | jq -r .TotalRecordCount || echo 0)
-    [ "$count" = 5 ] && break
+    [ "$count" = "$expected" ] && break
     if ((SECONDS >= next_log)); then
-      log "  scan in progress: $count/5 items after $((SECONDS - start)) s (limit ${timeout} s)"
+      log "  scan in progress: $count/$expected items after $((SECONDS - start)) s (limit ${timeout} s)"
       next_log=$((SECONDS + 10))
     fi
     sleep 2
   done
-  if [ "$count" != 5 ]; then
-    log "expected 5 items, found $count after ${timeout} s (raise OXYFIN_TEST_SCAN_TIMEOUT)"
+  if [ "$count" != "$expected" ]; then
+    log "expected $expected items, found $count after ${timeout} s (raise OXYFIN_TEST_SCAN_TIMEOUT)"
     return 1
   fi
 
