@@ -23,6 +23,9 @@ const PAUSED_FOR_CACHE: &str = "paused-for-cache";
 const TRACK_COUNT: &str = "track-list/count";
 const AID: &str = "aid";
 const SID: &str = "sid";
+/// Available once a frame of the current media is decoded; `vo-configured`
+/// stays set from the previous media.
+const VIDEO_FORMAT: &str = "video-params/pixelformat";
 
 /// Minimum distance between two reported positions.
 const POSITION_STEP: Duration = Duration::from_millis(250);
@@ -103,6 +106,7 @@ pub(crate) fn observe(mpv: &Mpv) -> libmpv2::Result<()> {
     observe_changes(mpv, TRACK_COUNT)?;
     observe_changes(mpv, AID)?;
     observe_changes(mpv, SID)?;
+    observe_changes(mpv, VIDEO_FORMAT)?;
     request_log_messages(mpv, mpv_log::LEVEL)
 }
 
@@ -145,6 +149,13 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
     let mut messages = MessageLimit::default();
     let mut first_frame = FirstFrame::default();
     let mut refresh = RefreshInterval::new(PIPELINE_REFRESH);
+    let mut decoded = false;
+    let mut report_decoded = |now: bool| {
+        if now != decoded {
+            decoded = now;
+            on_event(PlayerEvent::VideoDecoded(now));
+        }
+    };
     loop {
         let event = match mpv.wait_event(-1.0) {
             None => continue,
@@ -155,6 +166,7 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
             Ok(Event::StartFile) => {
                 first_frame.loading(Instant::now());
                 shared.pipeline.clear();
+                report_decoded(false);
             }
             Ok(Event::FileLoaded) => {
                 shared.loaded.store(true, Ordering::SeqCst);
@@ -166,7 +178,15 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
                 level,
                 text,
                 ..
-            }) => mpv_log::forward(&mut messages, prefix, level, text),
+            }) => {
+                if let Some(message) = mpv_log::video_decoder_failure(prefix, level, text) {
+                    on_event(PlayerEvent::VideoDecoderFailed(message));
+                }
+                mpv_log::forward(&mut messages, prefix, level, text);
+            }
+            Ok(Event::PropertyChange {
+                name: VIDEO_FORMAT, ..
+            }) => report_decoded(mpv.get_property::<String>(VIDEO_FORMAT).is_ok()),
             Ok(Event::Seek) => on_event(PlayerEvent::Seeking),
             Ok(Event::PlaybackRestart) => {
                 let now = Instant::now();
