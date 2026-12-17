@@ -4874,3 +4874,55 @@ async fn a_stream_that_keeps_waiting_offers_a_lower_quality() {
     wait_event(&mut h.events, waits(false)).await;
     assert_eq!(h.loads().len(), loads, "the quality changes only on demand");
 }
+
+/// The fixture answer with a PGS file (0) beside the movie in place of its text file.
+fn pgs_file_info() -> Value {
+    let mut info = fixture("playback_info");
+    let subtitle = &mut info["MediaSources"][0]["MediaStreams"][0];
+    subtitle["Codec"] = json!("PGSSUB");
+    subtitle["IsTextSubtitleStream"] = json!(false);
+    subtitle["DeliveryMethod"] = json!("External");
+    info
+}
+
+#[tokio::test]
+async fn a_pgs_file_beside_the_movie_is_loaded_as_is_and_shown() {
+    let mock = MockServer::start().await;
+    mount_playback_info(&mock, pgs_file_info()).await;
+    let mut h = harness_on(mock, quiet()).await;
+    h.play(PlayMode::FromStart).await;
+    h.loaded_with(file_tracks()).await;
+    let url = format!(
+        "{}/Videos/{MOVIE_ID}/{MOVIE_ID}/Subtitles/0/Stream.pgssub",
+        h.mock.uri()
+    );
+    h.player
+        .wait_call(|call| *call == Call::AddExternalLater(url.clone()))
+        .await;
+    assert!(
+        !h.player
+            .calls()
+            .iter()
+            .any(|call| matches!(call, Call::AddExternal { .. })),
+    );
+
+    let mut tracks = file_tracks();
+    tracks.push(Track {
+        id: TrackId(2),
+        kind: TrackKind::Subtitle,
+        language: Some("eng".into()),
+        title: None,
+        codec: Some("hdmv_pgs_subtitle".into()),
+        channels: None,
+        is_default: false,
+        is_forced: false,
+        is_external: true,
+        is_selected: false,
+        stream_index: None,
+        external_url: Some(url.clone()),
+    });
+    h.sink.send(PlayerEvent::Tracks(tracks));
+    h.player
+        .wait_call(|call| *call == Call::SelectSubtitle(Some(TrackId(2))))
+        .await;
+}

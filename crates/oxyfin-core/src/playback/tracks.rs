@@ -172,15 +172,26 @@ fn label(stream: &MediaStream) -> String {
         .unwrap_or_default()
 }
 
-/// The file extension mpv and the server use for a subtitle codec.
-pub(crate) fn subtitle_format(codec: Option<&str>) -> &str {
-    match codec {
+/// The format to ask the server for an external subtitle file of a codec: a
+/// PGS file as is, any other in a text format mpv reads. `None` for a VobSub
+/// file, whose two files (`.idx` and `.sub`) the server does not both serve.
+pub(crate) fn subtitle_format(codec: Option<&str>) -> Option<&'static str> {
+    let codec = codec.map(str::to_ascii_lowercase);
+    Some(match codec.as_deref() {
         Some("subrip") => "srt",
         Some("webvtt") => "vtt",
         Some("ass") => "ass",
         Some("ssa") => "ssa",
+        Some("pgssub" | "pgs" | "hdmv_pgs_subtitle") => "pgssub",
+        Some("dvdsub" | "dvd_subtitle" | "vobsub") => return None,
         _ => "srt",
-    }
+    })
+}
+
+/// Whether the external subtitle file of a codec is an image subtitle, which
+/// can be large.
+pub(crate) fn image_format(codec: Option<&str>) -> bool {
+    subtitle_format(codec) == Some("pgssub")
 }
 
 #[cfg(test)]
@@ -390,11 +401,22 @@ mod tests {
 
     #[test]
     fn subtitle_formats() {
-        assert_eq!(subtitle_format(Some("subrip")), "srt");
-        assert_eq!(subtitle_format(Some("webvtt")), "vtt");
-        assert_eq!(subtitle_format(Some("ass")), "ass");
-        assert_eq!(subtitle_format(Some("ssa")), "ssa");
-        assert_eq!(subtitle_format(Some("pgs")), "srt");
-        assert_eq!(subtitle_format(None), "srt");
+        assert_eq!(subtitle_format(Some("subrip")), Some("srt"));
+        assert_eq!(subtitle_format(Some("webvtt")), Some("vtt"));
+        assert_eq!(subtitle_format(Some("ass")), Some("ass"));
+        assert_eq!(subtitle_format(Some("ssa")), Some("ssa"));
+        assert_eq!(subtitle_format(None), Some("srt"));
+    }
+
+    #[test]
+    fn pgs_files_are_asked_as_is_and_vobsub_files_not_at_all() {
+        for codec in ["PGSSUB", "pgssub", "pgs", "hdmv_pgs_subtitle"] {
+            assert_eq!(subtitle_format(Some(codec)), Some("pgssub"), "{codec}");
+            assert!(image_format(Some(codec)), "{codec}");
+        }
+        for codec in ["DVDSUB", "dvd_subtitle", "vobsub"] {
+            assert_eq!(subtitle_format(Some(codec)), None, "{codec}");
+        }
+        assert!(!image_format(Some("subrip")));
     }
 }
