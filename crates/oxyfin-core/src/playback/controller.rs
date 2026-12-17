@@ -29,7 +29,7 @@ use super::stalls::lower_quality;
 use super::track_memory::{
     AudioPick, SubtitlePick, TrackChoice, TrackMemory, best_audio, best_subtitle,
 };
-use super::tracks::{Delivery, TrackMap, burnable, image_format, subtitle_format};
+use super::tracks::{Delivery, TrackMap, burnable, image_format, subtitle_format, unservable};
 use super::types::{
     PlayMode, PlaybackCommand, PlaybackError, PlaybackEvent, PlaybackPrefs, PlaybackTimings,
     StatsReport,
@@ -884,24 +884,28 @@ impl PlaybackController {
     }
 
     /// Shows the subtitle stream `index`, or none. A transcode is made again
-    /// to draw an image subtitle into its picture, or to stop drawing one.
+    /// to draw an image subtitle into its picture, or to stop drawing one; a
+    /// file the player cannot load starts one.
     fn select_subtitle(&mut self, index: Option<i32>) {
         self.forget_expected(TrackKind::Subtitle);
         self.remember_subtitle(index);
         let Some(current) = self.current.as_ref().filter(|current| current.loaded) else {
             return;
         };
+        let transcoding = self.transcoding();
         let burned = match current.delivery {
             Delivery::Transcoded { burned, .. } => burned,
             Delivery::Direct => None,
         };
         let burn = index.filter(|index| {
-            self.transcoding()
-                && current
-                    .source
-                    .media_streams
-                    .iter()
-                    .any(|stream| stream.index == *index && burnable(stream))
+            current.source.media_streams.iter().any(|stream| {
+                stream.index == *index
+                    && if transcoding {
+                        burnable(stream)
+                    } else {
+                        unservable(stream)
+                    }
+            })
         });
         if burned != burn {
             return self.reload(None, Some(index), self.converted);

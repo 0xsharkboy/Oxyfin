@@ -157,7 +157,8 @@ impl TrackMap {
 
     /// The subtitle tracks of the media source that mpv knows, in server order.
     /// During a transcode, also the subtitles the server draws into the
-    /// picture: picking one needs a new transcode.
+    /// picture, and in direct play the files the player cannot load: picking
+    /// one needs a new transcode.
     pub(crate) fn subtitle_options(&self) -> Vec<SubtitleOption> {
         let transcoded = matches!(self.delivery, Delivery::Transcoded { .. });
         self.streams
@@ -165,7 +166,8 @@ impl TrackMap {
             .filter(|s| {
                 s.r#type == MediaStreamType::Subtitle
                     && (self.to_mpv.contains_key(&(TrackKind::Subtitle, s.index))
-                        || (transcoded && burnable(s)))
+                        || (transcoded && burnable(s))
+                        || (!transcoded && unservable(s)))
             })
             .map(|s| SubtitleOption {
                 index: s.index,
@@ -193,6 +195,14 @@ fn label(stream: &MediaStream) -> String {
 pub(crate) fn burnable(stream: &MediaStream) -> bool {
     stream.r#type == MediaStreamType::Subtitle
         && stream.delivery_method == Some(SubtitleDeliveryMethod::Encode)
+}
+
+/// Whether `stream` is a subtitle file beside the video that the player cannot
+/// load, so that the server must draw it into the picture of a conversion.
+pub(crate) fn unservable(stream: &MediaStream) -> bool {
+    stream.r#type == MediaStreamType::Subtitle
+        && stream.is_external
+        && subtitle_format(stream.codec.as_deref()).is_none()
 }
 
 /// The format to ask the server for an external subtitle file of a codec: a
@@ -480,5 +490,17 @@ mod tests {
         assert_eq!(options(Some(2)), [(1, false), (2, true)]);
         let direct = TrackMap::new(&streams, &tracks, &[], &[], Delivery::Direct);
         assert!(direct.subtitle_options().is_empty());
+    }
+
+    #[test]
+    fn direct_play_offers_the_vobsub_files_the_player_cannot_load() {
+        let mut vobsub = stream(0, MediaStreamType::Subtitle, true);
+        vobsub.codec = Some("DVDSUB".to_owned());
+        let mut pgs = stream(1, MediaStreamType::Subtitle, true);
+        pgs.codec = Some("PGSSUB".to_owned());
+        let streams = [vobsub, pgs, stream(2, MediaStreamType::Video, false)];
+        let map = TrackMap::new(&streams, &[], &[], &[], Delivery::Direct);
+        let offered: Vec<i32> = map.subtitle_options().iter().map(|o| o.index).collect();
+        assert_eq!(offered, [0]);
     }
 }
