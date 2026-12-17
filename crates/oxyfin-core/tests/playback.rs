@@ -3244,6 +3244,98 @@ async fn a_video_the_server_cannot_convert_is_an_error() {
     assert_eq!(bodies(&h.mock, PLAYBACK_INFO).await.len(), 2);
 }
 
+/// Sends the positions from `from` to `to` milliseconds in the 250 ms steps of the player.
+fn send_positions(h: &Harness, from: u64, to: u64) {
+    for millis in (from..=to).step_by(250) {
+        h.sink
+            .send(PlayerEvent::Position(Duration::from_millis(millis)));
+    }
+}
+
+#[tokio::test]
+async fn a_seek_restarts_the_wait_for_a_picture() {
+    let mut h = harness(quiet()).await;
+    h.start().await;
+    send_positions(&h, 3_000, 5_000);
+    h.sink.send(PlayerEvent::Seeking);
+    send_positions(&h, 5_000, 8_000);
+    let seen = events_until(&mut h.events, is_undecodable).await;
+    let at = Duration::from_millis(8_000);
+    assert_eq!(
+        seen[seen.len() - 2..],
+        [
+            PlaybackEvent::Position(at),
+            PlaybackEvent::VideoUndecodable { convertible: true }
+        ],
+        "{seen:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_conversion_that_copies_the_video_still_offers_one_that_encodes_it() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    let mut h = harness_on(mock, quiet()).await;
+    h.play(PlayMode::Auto).await;
+    h.sink.send(load_error());
+    wait_event(&mut h.events, |e| *e == PlaybackEvent::Converting).await;
+    h.wait_load(2).await;
+    h.loaded_with(transcode_tracks()).await;
+    h.sink.send(PlayerEvent::VideoDecoderFailed(
+        "Failed to initialize a decoder for codec 'hevc'.".into(),
+    ));
+    assert_eq!(
+        wait_event(&mut h.events, is_undecodable).await,
+        PlaybackEvent::VideoUndecodable { convertible: true }
+    );
+    h.handle.send(PlaybackCommand::ConvertVideo);
+    let load = h.wait_load(3).await;
+    assert!(load.location.contains("/master.m3u8?"), "{}", load.location);
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 3).await;
+    assert_eq!(infos[1]["AllowVideoStreamCopy"], json!(true));
+    assert_eq!(infos[2]["AllowVideoStreamCopy"], json!(false));
+}
+
+#[tokio::test]
+async fn another_play_or_a_retry_plays_the_file_as_is_again() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    let mut h = harness_on(mock, quiet()).await;
+    h.start().await;
+    h.sink.send(PlayerEvent::VideoDecoderFailed(
+        "Failed to initialize a decoder for codec 'hevc'.".into(),
+    ));
+    wait_event(&mut h.events, is_undecodable).await;
+    h.handle.send(PlaybackCommand::ConvertVideo);
+    h.wait_load(2).await;
+    h.loaded_with(transcode_tracks()).await;
+
+    h.sink.send(load_error());
+    wait_event(&mut h.events, is_error).await;
+    h.handle.send(PlaybackCommand::Retry);
+    let retried = h.wait_load(3).await;
+    assert!(retried.location.contains("/stream?static=true"));
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 3).await;
+    assert_eq!(infos[2]["AllowVideoStreamCopy"], json!(true));
+    assert_eq!(infos[2]["EnableDirectPlay"], json!(true));
+    h.file_loaded().await;
+    h.sink.send(PlayerEvent::VideoDecoderFailed(
+        "Failed to initialize a decoder for codec 'hevc'.".into(),
+    ));
+    wait_event(&mut h.events, is_undecodable).await;
+    h.handle.send(PlaybackCommand::ConvertVideo);
+    h.wait_load(4).await;
+    h.loaded_with(transcode_tracks()).await;
+
+    h.play(PlayMode::Auto).await;
+    let again = h.wait_load(5).await;
+    assert!(again.location.contains("/stream?static=true"));
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 5).await;
+    assert_eq!(infos[3]["AllowVideoStreamCopy"], json!(false));
+    assert_eq!(infos[4]["AllowVideoStreamCopy"], json!(true));
+    assert_eq!(infos[4]["EnableDirectPlay"], json!(true));
+}
+
 #[tokio::test]
 async fn a_chosen_quality_plays_what_failed_again() {
     let mock = MockServer::start().await;
