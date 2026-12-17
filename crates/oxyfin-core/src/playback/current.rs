@@ -9,6 +9,7 @@ use super::loader::{LoadRequest, Resume};
 use super::segments::{SkippableSegment, active};
 use super::stalls::Stalls;
 use super::tracks::{Delivery, TrackMap};
+use super::video_check::VideoCheck;
 use super::{AudioOption, Chapter, SubtitleOption};
 use crate::models::Episode;
 use crate::trickplay::Trickplay;
@@ -54,6 +55,8 @@ pub(super) struct Current {
     /// The wait for data, as last emitted.
     pub(super) buffering: bool,
     pub(super) stalls: Stalls,
+    /// Whether mpv decodes the picture of the video.
+    pub(super) video: VideoCheck,
     pub(super) duration: Option<Duration>,
     /// The media reached its real end; reset by each load since a load makes a new `Current`.
     pub(super) ended: bool,
@@ -104,6 +107,7 @@ impl Current {
             waiting: false,
             buffering: false,
             stalls: Stalls::default(),
+            video: VideoCheck::default(),
             duration: None,
             ended: false,
             siblings,
