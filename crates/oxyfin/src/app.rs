@@ -838,11 +838,13 @@ impl App {
             PlaybackEvent::LowerQualityAdvised(quality) => Some(*quality),
             _ => None,
         };
+        let convertible = event == PlaybackEvent::VideoUndecodable { convertible: true };
         match player::apply(&window, event) {
             Some(message) if advised.is_some() => {
                 self.advised.set(advised);
                 self.show_notice(message, NoticeAction::LowerQuality);
             }
+            Some(message) if convertible => self.show_notice(message, NoticeAction::ConvertVideo),
             Some(message) => self.notify(message),
             None => {}
         }
@@ -1453,12 +1455,17 @@ impl App {
         }
     }
 
-    /// Drops the offer of a lower quality, which no longer applies, and its notice.
+    /// Drops the offer of a lower quality or of a conversion, which no longer applies, and the
+    /// notices about the previous load.
     fn withdraw_advice(&self) {
         self.advised.set(None);
         let Some(window) = self.window() else { return };
         let notice = window.get_notice();
-        if notice.visible && notice.action == NoticeAction::LowerQuality {
+        let stale = matches!(
+            notice.action,
+            NoticeAction::LowerQuality | NoticeAction::ConvertVideo
+        ) || notice.message == Message::VideoStillUndecodable;
+        if notice.visible && stale {
             self.hide_banner(&window);
         }
     }
@@ -1478,6 +1485,7 @@ impl App {
                     self.send_playback(PlaybackCommand::SetQuality(quality));
                 }
             }
+            NoticeAction::ConvertVideo => self.send_playback(PlaybackCommand::ConvertVideo),
             NoticeAction::Undo | NoticeAction::RetryUndo => self.menu.undo(self),
             #[cfg(feature = "update-check")]
             NoticeAction::EnableUpdateCheck => self.updates.accept(self),
@@ -2247,6 +2255,8 @@ fn is_persistent(message: Message) -> bool {
             | Message::FileTokenWarning
             | Message::StorageError
             | Message::SlowStream
+            | Message::VideoUndecodable
+            | Message::VideoStillUndecodable
             | Message::UpdateCheckQuestion
             | Message::UpdateAvailable
     )
@@ -2275,6 +2285,8 @@ mod tests {
         assert!(is_persistent(Message::StorageError));
         assert!(is_persistent(Message::UpdateCheckQuestion));
         assert!(is_persistent(Message::UpdateAvailable));
+        assert!(is_persistent(Message::VideoUndecodable));
+        assert!(is_persistent(Message::VideoStillUndecodable));
         assert!(!is_persistent(Message::CommandFailed));
         assert!(!is_persistent(Message::PlaybackUnavailable));
         assert!(!is_persistent(Message::LoadFailed));
