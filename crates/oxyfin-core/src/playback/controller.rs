@@ -1677,6 +1677,7 @@ impl PlaybackController {
     /// Tells, once per load, that mpv cannot decode the video of the current item, with whether
     /// a conversion may.
     fn check_video(&mut self) {
+        let closing = self.closing();
         let Some(current) = self
             .current
             .as_mut()
@@ -1689,27 +1690,29 @@ impl PlaybackController {
             .media_streams
             .iter()
             .any(|stream| stream.r#type == MediaStreamType::Video);
-        if !current.video.undecodable(has_video) {
+        if !current.video.undecodable(has_video) || closing {
             return;
         }
-        let convertible = self
-            .current
-            .as_ref()
-            .and_then(|current| self.conversion(current))
-            .is_some();
+        let convertible = self.video_conversion.as_ref() != Some(&current.item);
         log::warn!("mpv decodes no picture of the video (a conversion may: {convertible})");
         self.emit(PlaybackEvent::VideoUndecodable { convertible });
     }
 
-    /// Plays the current item again through a conversion that encodes its video again.
+    /// Plays the current item again through a conversion that encodes its video again, unless
+    /// it plays one already.
     fn convert_video(&mut self) {
-        let Some(current) = self.current.as_ref().filter(|current| current.loaded) else {
+        let Some(current) = self
+            .current
+            .as_ref()
+            .filter(|current| current.loaded && !current.ended)
+        else {
             return;
         };
-        let Some(request) = self.conversion(current) else {
+        if self.closing() || self.video_conversion.as_ref() == Some(&current.item) {
             return;
-        };
+        }
         log::info!("asking the server to encode the video again");
+        let request = self.request_again(current, None, true);
         let (item, streams) = (current.item.clone(), current.source.media_streams.clone());
         self.video_conversion = Some(item.clone());
         self.reloaded = Some((item, streams));

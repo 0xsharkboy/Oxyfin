@@ -234,8 +234,8 @@ pub enum PlaybackCommand {
     /// with its tracks, pause and speed, as for [`PlaybackCommand::SetQuality`],
     /// at the current quality, and [`PlaybackEvent::Converting`] follows its
     /// [`PlaybackEvent::Loading`]. Every later load of the item, for another
-    /// quality or audio track, stays converted. Ignored when the item plays a
-    /// conversion already or reached its end.
+    /// quality or audio track, stays converted. Ignored when the video of the
+    /// item is encoded again already or the item reached its end.
     ConvertVideo,
     /// Change how subtitles look. Applies at once, even with nothing
     /// playing, and again before each item loads.
@@ -397,7 +397,7 @@ pub enum PlaybackEvent {
     /// decoder for it, or the sound played a few seconds with no picture
     /// decoded. Sent at most once per load, never for an item without video.
     /// When `convertible`, [`PlaybackCommand::ConvertVideo`] plays it through a
-    /// server conversion; otherwise the item already plays one.
+    /// server conversion; otherwise its video is encoded again already.
     VideoUndecodable {
         /// Whether [`PlaybackCommand::ConvertVideo`] applies.
         convertible: bool,
