@@ -5049,6 +5049,42 @@ async fn an_audio_change_keeps_the_burned_subtitle() {
     assert_eq!(infos[2]["AudioStreamIndex"], json!(3));
 }
 
+/// The fixture answer with a VobSub file (0) beside the movie in place of its text file.
+fn vobsub_file_info() -> Value {
+    let mut info = fixture("playback_info");
+    let source = &mut info["MediaSources"][0];
+    source["DefaultSubtitleStreamIndex"] = Value::Null;
+    let subtitle = &mut source["MediaStreams"][0];
+    subtitle["Codec"] = json!("DVDSUB");
+    subtitle["IsTextSubtitleStream"] = json!(false);
+    subtitle["DeliveryMethod"] = json!("Encode");
+    info
+}
+
+#[tokio::test]
+async fn a_vobsub_file_picked_in_direct_play_starts_a_burning_conversion() {
+    let mock = MockServer::start().await;
+    mount_playback_info(&mock, vobsub_file_info()).await;
+    let mut h = harness_on(mock, quiet()).await;
+    h.play(PlayMode::FromStart).await;
+    let ready = h.loaded_with(file_tracks()).await;
+    assert_eq!(subtitle_choices(&ready), [(0, false)]);
+    assert!(
+        !h.player
+            .calls()
+            .iter()
+            .any(|call| matches!(call, Call::AddExternal { .. } | Call::AddExternalLater(_))),
+    );
+    h.move_to(Duration::from_secs(3)).await;
+
+    h.handle.send(PlaybackCommand::SelectSubtitle(Some(0)));
+    let reload = h.wait_load(2).await;
+    assert_eq!(reload.start, Some(Duration::from_secs(3)));
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 2).await;
+    assert_eq!(infos[1]["SubtitleStreamIndex"], json!(0));
+    assert_eq!(infos[1]["EnableDirectPlay"], json!(true));
+}
+
 #[tokio::test]
 async fn direct_play_does_not_reload_for_an_image_subtitle() {
     let mock = MockServer::start().await;
