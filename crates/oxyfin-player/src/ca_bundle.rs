@@ -68,30 +68,62 @@ enum Trust {
     Deny,
 }
 
+/// The `kSecTrustSettingsResult` of an entry.
+#[derive(Debug, Clone, Copy)]
+enum Outcome {
+    /// No result, which means trusting as a root.
+    Missing,
+    Value(i64),
+    /// A result that is not a number fitting an `i64`.
+    Malformed,
+}
+
 /// One entry of the trust settings of a certificate in one domain.
 #[derive(Debug, Clone, Copy)]
 struct Entry {
     /// Whether the entry is for the SSL policy or for no policy at all.
     tls: bool,
-    /// Whether the entry only holds for an application or a host name.
+    /// Whether the entry only holds for an application, a host name or a key usage.
     limited: bool,
-    /// Its `kSecTrustSettingsResult`, which defaults to trusting as a root.
-    result: Option<i64>,
+    result: Outcome,
+}
+
+fn malformed(what: &str) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::InvalidData,
+        format!("malformed trust settings: {what}"),
+    )
 }
 
 /// The decision of the trust settings of a certificate in one domain, if they make one for TLS.
-fn decide(entries: &[Entry]) -> Option<Trust> {
+/// `entries` is `None` when the settings came without their array, which fails like any
+/// malformed entry.
+fn decide(entries: Option<&[Entry]>) -> io::Result<Option<Trust>> {
+    let entries = entries.ok_or_else(|| malformed("no settings array"))?;
+    if entries
+        .iter()
+        .any(|entry| matches!(entry.result, Outcome::Malformed))
+    {
+        return Err(malformed("a result that is not a number"));
+    }
     if entries.is_empty() {
-        return Some(Trust::Root);
+        return Ok(Some(Trust::Root));
     }
     for entry in entries.iter().filter(|entry| entry.tls) {
-        match entry.result.unwrap_or(RESULT_TRUST_ROOT) {
-            RESULT_DENY => return Some(Trust::Deny),
-            RESULT_TRUST_ROOT | RESULT_TRUST_AS_ROOT if !entry.limited => return Some(Trust::Root),
+        let result = match entry.result {
+            Outcome::Value(result) => result,
+            Outcome::Missing => RESULT_TRUST_ROOT,
+            Outcome::Malformed => return Err(malformed("a result that is not a number")),
+        };
+        match result {
+            RESULT_DENY => return Ok(Some(Trust::Deny)),
+            RESULT_TRUST_ROOT | RESULT_TRUST_AS_ROOT if !entry.limited => {
+                return Ok(Some(Trust::Root));
+            }
             _ => {}
         }
     }
-    None
+    Ok(None)
 }
 
 /// The decision for a certificate from its settings in the user, admin and system domains,
@@ -193,27 +225,31 @@ mod keychain {
     use std::io;
     use std::ptr;
 
-    use core_foundation::array::CFArray;
     use core_foundation::base::{CFType, TCFType};
     use core_foundation::dictionary::CFDictionary;
     use core_foundation::number::CFNumber;
     use core_foundation::string::CFString;
-    use core_foundation_sys::array::CFArrayRef;
-    use core_foundation_sys::base::OSStatus;
-    use core_foundation_sys::dictionary::CFDictionaryRef;
+    use std::ffi::c_void;
+
+    use core_foundation_sys::array::{
+        CFArrayGetCount, CFArrayGetTypeID, CFArrayGetValueAtIndex, CFArrayRef,
+    };
+    use core_foundation_sys::base::{CFGetTypeID, CFRelease, OSStatus};
+    use core_foundation_sys::dictionary::{CFDictionaryGetTypeID, CFDictionaryRef};
     use core_foundation_sys::string::CFStringRef;
     use security_framework::certificate::SecCertificate;
     use security_framework_sys::base::{
-        SecPolicyRef, errSecItemNotFound, errSecNoTrustSettings, errSecSuccess,
+        SecCertificateRef, SecPolicyRef, errSecItemNotFound, errSecNoTrustSettings, errSecSuccess,
     };
-    use security_framework_sys::certificate::kSecPolicyAppleSSL;
+    use security_framework_sys::certificate::{SecCertificateGetTypeID, kSecPolicyAppleSSL};
+    use security_framework_sys::policy::SecPolicyGetTypeID;
     use security_framework_sys::trust_settings::{
         SecTrustSettingsCopyCertificates, SecTrustSettingsCopyTrustSettings,
         SecTrustSettingsDomain, kSecTrustSettingsDomainAdmin, kSecTrustSettingsDomainSystem,
         kSecTrustSettingsDomainUser,
     };
 
-    use super::{Entry, Trust};
+    use super::{Entry, Outcome, Trust, malformed};
 
     #[link(name = "Security", kind = "framework")]
     unsafe extern "C" {
@@ -267,25 +303,59 @@ mod keychain {
         io::Error::other(format!("{what} (OSStatus {status})"))
     }
 
+    /// The items of `array`, a CF array the caller owns and gives up here.
+    fn take_items(array: CFArrayRef) -> io::Result<Vec<CFType>> {
+        // SAFETY: `array` is a live CF array owned by the caller; each item is retained before
+        // the array is released.
+        unsafe {
+            if CFGetTypeID(array.cast()) != CFArrayGetTypeID() {
+                CFRelease(array.cast());
+                return Err(malformed("an array that is not one"));
+            }
+            let items: Vec<*const c_void> = (0..CFArrayGetCount(array))
+                .map(|index| CFArrayGetValueAtIndex(array, index))
+                .collect();
+            let items = if items.iter().any(|item| item.is_null()) {
+                Err(malformed("a null item"))
+            } else {
+                Ok(items
+                    .into_iter()
+                    .map(|item| CFType::wrap_under_get_rule(item))
+                    .collect())
+            };
+            CFRelease(array.cast());
+            items
+        }
+    }
+
     fn certificates(domain: SecTrustSettingsDomain) -> io::Result<Vec<SecCertificate>> {
         let mut array: CFArrayRef = ptr::null();
         // SAFETY: `array` is a valid out pointer for the call.
         let status = unsafe { SecTrustSettingsCopyCertificates(domain, &mut array) };
         match status {
-            NO_TRUST_SETTINGS => Ok(Vec::new()),
-            SUCCESS if !array.is_null() => {
-                // SAFETY: on success the caller owns the returned array of SecCertificate.
-                let array = unsafe { CFArray::<SecCertificate>::wrap_under_create_rule(array) };
-                Ok(array
-                    .iter()
-                    .map(|certificate| certificate.clone())
-                    .collect())
+            NO_TRUST_SETTINGS => return Ok(Vec::new()),
+            SUCCESS if !array.is_null() => {}
+            status => {
+                return Err(failure(
+                    status,
+                    &format!("cannot list the trust settings of domain {domain}"),
+                ));
             }
-            status => Err(failure(
-                status,
-                &format!("cannot list the trust settings of domain {domain}"),
-            )),
         }
+        // SAFETY: a plain type identifier query.
+        let certificate_type = unsafe { SecCertificateGetTypeID() };
+        take_items(array)?
+            .into_iter()
+            .map(|item| {
+                if item.type_of() != certificate_type {
+                    return Err(malformed("a listed item that is not a certificate"));
+                }
+                // SAFETY: the item was just checked to be a SecCertificate.
+                Ok(unsafe {
+                    SecCertificate::wrap_under_get_rule(item.as_CFTypeRef() as SecCertificateRef)
+                })
+            })
+            .collect()
     }
 
     /// The decision of `domain` for `certificate`, `None` when it has no settings there.
@@ -299,7 +369,7 @@ mod keychain {
             SecTrustSettingsCopyTrustSettings(certificate.as_concrete_TypeRef(), domain, &mut array)
         };
         match status {
-            NOT_FOUND => return Ok(None),
+            NOT_FOUND | NO_TRUST_SETTINGS => return Ok(None),
             SUCCESS => {}
             status => {
                 return Err(failure(
@@ -309,26 +379,50 @@ mod keychain {
             }
         }
         if array.is_null() {
-            return Ok(Some(super::decide(&[])));
+            return super::decide(None).map(Some);
         }
-        // SAFETY: on success the caller owns the returned array of dictionaries.
-        let array = unsafe { CFArray::<CFDictionary>::wrap_under_create_rule(array) };
-        let entries: Vec<Entry> = array.iter().map(|settings| entry(&settings)).collect();
-        Ok(Some(super::decide(&entries)))
+        // SAFETY: a plain type identifier query.
+        let dictionary_type = unsafe { CFDictionaryGetTypeID() };
+        let entries = take_items(array)?
+            .into_iter()
+            .map(|item| {
+                if item.type_of() != dictionary_type {
+                    return Err(malformed("an entry that is not a dictionary"));
+                }
+                // SAFETY: the item was just checked to be a CFDictionary.
+                let settings: CFDictionary = unsafe {
+                    CFDictionary::wrap_under_get_rule(item.as_CFTypeRef() as CFDictionaryRef)
+                };
+                entry(&settings)
+            })
+            .collect::<io::Result<Vec<Entry>>>()?;
+        super::decide(Some(&entries)).map(Some)
     }
 
-    fn entry(settings: &CFDictionary) -> Entry {
-        let tls = value(settings, "kSecTrustSettingsPolicy").is_none_or(|policy| is_ssl(&policy));
-        let limited = value(settings, "kSecTrustSettingsApplication").is_some()
-            || value(settings, "kSecTrustSettingsPolicyString").is_some();
-        let result = value(settings, "kSecTrustSettingsResult")
-            .and_then(|result| result.downcast::<CFNumber>())
-            .and_then(|result| result.to_i64());
-        Entry {
+    fn entry(settings: &CFDictionary) -> io::Result<Entry> {
+        let tls = match value(settings, "kSecTrustSettingsPolicy") {
+            None => true,
+            Some(policy) => is_ssl(&policy)?,
+        };
+        let limited = [
+            "kSecTrustSettingsApplication",
+            "kSecTrustSettingsPolicyString",
+            "kSecTrustSettingsKeyUsage",
+        ]
+        .into_iter()
+        .any(|key| value(settings, key).is_some());
+        let result = match value(settings, "kSecTrustSettingsResult") {
+            None => Outcome::Missing,
+            Some(result) => result
+                .downcast::<CFNumber>()
+                .and_then(|result| result.to_i64())
+                .map_or(Outcome::Malformed, Outcome::Value),
+        };
+        Ok(Entry {
             tls,
             limited,
             result,
-        }
+        })
     }
 
     fn value(dictionary: &CFDictionary, key: &'static str) -> Option<CFType> {
@@ -339,12 +433,16 @@ mod keychain {
         })
     }
 
-    fn is_ssl(policy: &CFType) -> bool {
-        // SAFETY: the value of kSecTrustSettingsPolicy is a SecPolicy; the call returns an
-        // owned dictionary or null.
+    fn is_ssl(policy: &CFType) -> io::Result<bool> {
+        // SAFETY: a plain type identifier query.
+        if policy.type_of() != unsafe { SecPolicyGetTypeID() } {
+            return Err(malformed("a policy that is not a SecPolicy"));
+        }
+        // SAFETY: the value was just checked to be a SecPolicy; the call returns an owned
+        // dictionary or null.
         let properties = unsafe { SecPolicyCopyProperties(policy.as_CFTypeRef() as SecPolicyRef) };
         if properties.is_null() {
-            return false;
+            return Err(malformed("a policy without properties"));
         }
         // SAFETY: the dictionary was just returned under the create rule.
         let properties: CFDictionary = unsafe { CFDictionary::wrap_under_create_rule(properties) };
@@ -355,14 +453,15 @@ mod keychain {
                 CFString::wrap_under_get_rule(kSecPolicyAppleSSL),
             )
         };
-        properties
+        let oid = properties
             .find(oid_key.as_CFTypeRef())
             .map(|oid| {
                 // SAFETY: the dictionary holds CF objects; this one is retained for as long as needed.
                 unsafe { CFType::wrap_under_get_rule(*oid) }
             })
             .and_then(|oid| oid.downcast::<CFString>())
-            .is_some_and(|oid| oid == ssl)
+            .ok_or_else(|| malformed("a policy without an identifier"))?;
+        Ok(oid == ssl)
     }
 }
 
@@ -378,22 +477,26 @@ mod tests {
         Entry {
             tls,
             limited,
-            result,
+            result: result.map_or(Outcome::Missing, Outcome::Value),
         }
+    }
+
+    fn decision(entries: &[Entry]) -> Option<Trust> {
+        decide(Some(entries)).unwrap()
     }
 
     #[test]
     fn empty_settings_trust_as_a_root() {
-        assert_eq!(decide(&[]), Some(Trust::Root));
+        assert_eq!(decision(&[]), Some(Trust::Root));
     }
 
     #[test]
     fn settings_for_other_policies_decide_nothing() {
         assert_eq!(
-            decide(&[entry(false, false, Some(RESULT_TRUST_ROOT))]),
+            decision(&[entry(false, false, Some(RESULT_TRUST_ROOT))]),
             None
         );
-        assert_eq!(decide(&[entry(false, false, Some(RESULT_DENY))]), None);
+        assert_eq!(decision(&[entry(false, false, Some(RESULT_DENY))]), None);
     }
 
     #[test]
@@ -404,26 +507,69 @@ mod tests {
             entry(true, false, None),
             entry(true, false, Some(RESULT_DENY)),
         ];
-        assert_eq!(decide(&entries), Some(Trust::Root));
+        assert_eq!(decision(&entries), Some(Trust::Root));
         let entries = [
             entry(true, false, Some(RESULT_DENY)),
             entry(true, false, None),
         ];
-        assert_eq!(decide(&entries), Some(Trust::Deny));
+        assert_eq!(decision(&entries), Some(Trust::Deny));
         let entries = [entry(true, false, Some(RESULT_TRUST_AS_ROOT))];
-        assert_eq!(decide(&entries), Some(Trust::Root));
+        assert_eq!(decision(&entries), Some(Trust::Root));
         let entries = [entry(true, false, Some(4)), entry(true, false, Some(0))];
-        assert_eq!(decide(&entries), None);
+        assert_eq!(decision(&entries), None);
     }
 
     #[test]
     fn limited_trust_is_skipped_but_limited_distrust_counts() {
-        assert_eq!(decide(&[entry(true, true, None)]), None);
-        assert_eq!(decide(&[entry(true, true, Some(RESULT_TRUST_ROOT))]), None);
+        assert_eq!(decision(&[entry(true, true, None)]), None);
         assert_eq!(
-            decide(&[entry(true, true, Some(RESULT_DENY))]),
+            decision(&[entry(true, true, Some(RESULT_TRUST_ROOT))]),
+            None
+        );
+        assert_eq!(
+            decision(&[entry(true, true, Some(RESULT_DENY))]),
             Some(Trust::Deny)
         );
+    }
+
+    #[test]
+    fn a_missing_settings_array_fails() {
+        assert!(decide(None).is_err());
+    }
+
+    #[test]
+    fn a_malformed_result_fails_and_never_trusts() {
+        let malformed = Entry {
+            tls: true,
+            limited: false,
+            result: Outcome::Malformed,
+        };
+        assert!(decide(Some(&[malformed])).is_err());
+        let other_policy = Entry {
+            tls: false,
+            ..malformed
+        };
+        assert!(decide(Some(&[entry(true, false, None), other_policy])).is_err());
+    }
+
+    #[test]
+    fn only_a_missing_result_trusts_as_a_root() {
+        assert_eq!(decision(&[entry(true, false, None)]), Some(Trust::Root));
+        assert_eq!(decision(&[entry(true, false, Some(0))]), None);
+        assert_eq!(decision(&[entry(true, false, Some(99))]), None);
+    }
+
+    #[test]
+    fn trust_limited_to_a_key_usage_is_skipped_but_its_distrust_counts() {
+        assert_eq!(
+            decision(&[entry(true, true, Some(RESULT_TRUST_AS_ROOT))]),
+            None
+        );
+        let entries = [
+            entry(true, true, Some(RESULT_DENY)),
+            entry(true, false, None),
+        ];
+        assert_eq!(decision(&entries), Some(Trust::Deny));
     }
 
     #[test]
