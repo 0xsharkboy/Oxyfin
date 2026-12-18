@@ -302,7 +302,7 @@ fn transcode_answer() -> serde_json::Value {
 #[tokio::test]
 async fn a_video_to_convert_is_asked_without_a_video_copy() {
     let mock = MockServer::start().await;
-    let mut body = playback_info_body();
+    let mut body = unlimited_info_body(false);
     body["EnableDirectPlay"] = json!(false);
     body["EnableDirectStream"] = json!(false);
     body["AllowVideoStreamCopy"] = json!(false);
