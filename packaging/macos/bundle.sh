@@ -2,8 +2,9 @@
 # Usage: packaging/macos/bundle.sh BINARY LIBMPV LICENSES VERSION OUT_DIR
 #
 # Builds Oxyfin.app around the universal release BINARY and the universal LIBMPV from
-# build-libmpv.sh, with the license of Oxyfin and the LICENSES folder of build-libmpv.sh, checks that every Mach-O file holds both architectures and loads nothing
-# from outside the bundle or the system, signs it ad hoc and packs it into
+# build-libmpv.sh, with the license of Oxyfin and the LICENSES folder of build-libmpv.sh,
+# checks that every Mach-O file holds both architectures and loads nothing from outside the
+# bundle or the system, signs it ad hoc and packs it into
 # OUT_DIR/oxyfin-VERSION-macos-universal.dmg. Needs librsvg.
 set -euo pipefail
 
