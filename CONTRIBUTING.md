@@ -341,14 +341,14 @@ The packages are not signed: the Windows build has no Authenticode signature and
 
 ### Packages
 
-Each CI run builds four packages, which the Release job attaches to the GitHub release of a tag:
+Each CI run builds four packages, the AppImage with a `.zsync` file next to it, which the Release job attaches to the GitHub release of a tag:
 
 | File | Made by |
 |---|---|
 | `oxyfin-X.Y.Z-windows-x86_64.zip` | `packaging/windows/package.ps1`: `oxyfin.exe`, built with `RUSTFLAGS="-C target-feature=+crt-static"` so no Visual C++ redistributable is needed, `libmpv-2.dll` from `fetch-mpv.ps1` and a README. |
 | `oxyfin-X.Y.Z-macos-universal.dmg` | `packaging/macos/bundle.sh`: `Oxyfin.app` for macOS 11 or later. `packaging/macos/build-libmpv.sh` builds one `libmpv.2.dylib` per architecture from pinned sources (FFmpeg, libplacebo, libass and their dependencies linked in statically, each checked by SHA-256), CI builds `oxyfin` against it on an Apple Silicon and an Intel runner, and `lipo` merges both. |
 | `oxyfin-X.Y.Z-linux-x86_64.flatpak` | The Flatpak manifest, see [Flatpak](#flatpak). |
-| `oxyfin-X.Y.Z-linux-x86_64.AppImage` | `packaging/linux/appimage.sh`, in an Ubuntu 22.04 container so that it needs glibc 2.35 at most. `packaging/linux/build-libmpv.sh` builds libmpv from the pinned sources of the macOS build (shared in `packaging/libmpv/common.sh`) plus OpenSSL, libva and the headers of NVDEC, linuxdeploy bundles it with the libraries the binary needs except those of the [AppImage excludelist](https://github.com/AppImageCommunity/pkg2appimage/blob/master/excludelist), D-Bus, PulseAudio and xkbcommon, which come from the host, and appimagetool packs it with a pinned runtime. `packaging/linux/AppRun` points the bundled OpenSSL at the system certificates. |
+| `oxyfin-X.Y.Z-linux-x86_64.AppImage` | `packaging/linux/appimage.sh`, in an Ubuntu 22.04 container so that it needs glibc 2.35 at most. `packaging/linux/build-libmpv.sh` builds libmpv from the pinned sources of the macOS build (shared in `packaging/libmpv/common.sh`) plus OpenSSL, libva and the headers of NVDEC, linuxdeploy bundles it with the libraries the binary needs except those of the [AppImage excludelist](https://github.com/AppImageCommunity/pkg2appimage/blob/master/excludelist), D-Bus, PulseAudio and xkbcommon, which come from the host, and appimagetool packs it with a pinned runtime, embeds the update information `gh-releases-zsync|0xsharkboy|Oxyfin|latest|oxyfin-*-linux-x86_64.AppImage.zsync` and, through zsyncmake (the `zsync` package), writes `oxyfin-X.Y.Z-linux-x86_64.AppImage.zsync` next to it. The release attaches both, and `SHA256SUMS` lists both. `latest` is the newest release that is not a pre-release, so the version must not be published as a pre-release once it is stable. `packaging/linux/AppRun` points the bundled OpenSSL at the system certificates. |
 
 All four are built with the `update-check` feature (see [Update check](#update-check)).
 

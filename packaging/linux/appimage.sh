@@ -6,7 +6,9 @@
 # those of the AppImage excludelist and the few below, which every desktop provides and which
 # must match the host. It fails if a bundled file needs a newer glibc than the floor of the build
 # image. appimagetool then packs the AppDir behind a pinned type 2 runtime, which mounts the
-# image with FUSE or, with --appimage-extract-and-run, runs it without.
+# image with FUSE or, with --appimage-extract-and-run, runs it without. It embeds the update
+# information of the GitHub releases and, through zsyncmake, writes the .zsync file next to the
+# AppImage, so that AppImageUpdate and Gear Lever download only the differences.
 set -euo pipefail
 
 binary=$1
@@ -115,5 +117,11 @@ if [ "$failed" -ne 0 ]; then
 fi
 
 appimage=$out_dir/oxyfin-$version-linux-x86_64.AppImage
-ARCH=x86_64 "$work/appimagetool" --runtime-file "$work/runtime" "$appdir" "$appimage"
-ls -l "$appimage"
+update_information='gh-releases-zsync|0xsharkboy|Oxyfin|latest|oxyfin-*-linux-x86_64.AppImage.zsync'
+# appimagetool writes the .zsync file to the working directory.
+(cd "$out_dir" && ARCH=x86_64 "$work/appimagetool" --runtime-file "$work/runtime" --updateinformation "$update_information" "$appdir" "$appimage")
+if [ ! -f "$appimage.zsync" ]; then
+    echo "error: appimagetool wrote no $(basename "$appimage").zsync, is zsyncmake installed?" >&2
+    exit 1
+fi
+ls -l "$appimage" "$appimage.zsync"

@@ -47,13 +47,15 @@ From 0.2.0 on, every release on the [Releases page](https://github.com/0xsharkbo
 | **Linux**, x86_64 | `oxyfin-VERSION-linux-x86_64.flatpak` | `flatpak install --user oxyfin-*.flatpak` |
 | **Linux**, x86_64, glibc 2.35 or later | `oxyfin-VERSION-linux-x86_64.AppImage` | `chmod +x oxyfin-*.AppImage`, then run it. |
 
+The `.zsync` file on the release page is read by AppImage update tools; it is not a download.
+
 **Windows.** The build is not signed: if SmartScreen warns, choose "More info", then "Run anyway".
 
 **macOS.** The app is signed ad hoc but not notarized, so Gatekeeper blocks the first launch. Right-click (or Control-click) Oxyfin in Applications and choose Open, then Open again in the dialog. If no Open button shows, go to System Settings › Privacy & Security and choose "Open Anyway". This is needed once.
 
 **Linux Flatpak.** The bundle needs [Flatpak](https://flatpak.org/setup/); the first install also downloads the freedesktop runtime from Flathub. Start Oxyfin from the applications menu or with `flatpak run io.github._0xsharkboy.Oxyfin`. The bundle does not update itself: install the one of each new release.
 
-**Linux AppImage.** The AppImage runs on distributions with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36 and their successors) and takes its graphics drivers, sound and keyboard libraries from the system: Mesa or the NVIDIA driver, PulseAudio or PipeWire with its PulseAudio service, D-Bus, fontconfig and xkbcommon, which every desktop has. It mounts itself with FUSE; without FUSE, run it with `--appimage-extract-and-run`. It does not update itself or add itself to the applications menu; a tool such as AppImageLauncher or Gear Lever can. Settings and logs go to the same places as a native build (see [Files](#files)).
+**Linux AppImage.** The AppImage runs on distributions with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36 and their successors) and takes its graphics drivers, sound and keyboard libraries from the system: Mesa or the NVIDIA driver, PulseAudio or PipeWire with its PulseAudio service, D-Bus, fontconfig and xkbcommon, which every desktop has. It mounts itself with FUSE; without FUSE, run it with `--appimage-extract-and-run`. It does not add itself to the applications menu; a tool such as AppImageLauncher or Gear Lever can. It carries update information, so AppImageUpdate, `appimageupdatetool` and Gear Lever can update it from the latest stable release, downloading only what changed; the update check, if you enabled it, tells you when a new version is out. Settings and logs go to the same places as a native build (see [Files](#files)).
 
 **Checking a download.** Because the packages are unsigned, the browser or SmartScreen may flag the download and hold it, incomplete, until you choose to keep it. Keep it, then compare its SHA-256 with its line in `SHA256SUMS`: `sha256sum -c SHA256SUMS --ignore-missing` on Linux, `shasum -a 256 -c SHA256SUMS --ignore-missing` on macOS, `Get-FileHash` in PowerShell on Windows.
 
