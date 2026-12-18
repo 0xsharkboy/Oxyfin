@@ -669,12 +669,19 @@ impl App {
         let options = PlayerOptions {
             volume: Some(self.manager.volume()),
             config_dir: Some(self.paths.config_dir.clone()),
+            ca_file: cfg!(target_os = "macos").then(|| self.paths.cache_dir.join("tls-ca.pem")),
             ..PlayerOptions::default()
         };
         self.spawn(
             async move {
                 runtime
                     .spawn_blocking(move || {
+                        #[cfg(target_os = "macos")]
+                        if let Some(file) = &options.ca_file
+                            && let Err(error) = oxyfin_player::ca_bundle::refresh(file)
+                        {
+                            log::warn!("cannot export the Keychain certificates: {error}");
+                        }
                         let (sink, events) = player_events();
                         Player::new(options, move |event| sink.send(event))
                             .map(|player| (Arc::new(player), events))
