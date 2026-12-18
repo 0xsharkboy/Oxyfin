@@ -221,6 +221,10 @@ mod keychain {
         static kSecPolicyOid: CFStringRef;
     }
 
+    const SUCCESS: OSStatus = errSecSuccess;
+    const NOT_FOUND: OSStatus = errSecItemNotFound;
+    const NO_TRUST_SETTINGS: OSStatus = errSecNoTrustSettings;
+
     const DOMAINS: [SecTrustSettingsDomain; 3] = [
         kSecTrustSettingsDomainUser,
         kSecTrustSettingsDomainAdmin,
@@ -268,8 +272,8 @@ mod keychain {
         // SAFETY: `array` is a valid out pointer for the call.
         let status = unsafe { SecTrustSettingsCopyCertificates(domain, &mut array) };
         match status {
-            errSecNoTrustSettings => Ok(Vec::new()),
-            errSecSuccess if !array.is_null() => {
+            NO_TRUST_SETTINGS => Ok(Vec::new()),
+            SUCCESS if !array.is_null() => {
                 // SAFETY: on success the caller owns the returned array of SecCertificate.
                 let array = unsafe { CFArray::<SecCertificate>::wrap_under_create_rule(array) };
                 Ok(array
@@ -295,8 +299,8 @@ mod keychain {
             SecTrustSettingsCopyTrustSettings(certificate.as_concrete_TypeRef(), domain, &mut array)
         };
         match status {
-            errSecItemNotFound => return Ok(None),
-            errSecSuccess => {}
+            NOT_FOUND => return Ok(None),
+            SUCCESS => {}
             status => {
                 return Err(failure(
                     status,
