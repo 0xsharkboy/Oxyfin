@@ -33,7 +33,7 @@ build_openssl() {
         cd "$work/openssl"
         # Without SSL_CERT_FILE or SSL_CERT_DIR, certificates are looked up in /etc/ssl/cert.pem, which macOS keeps.
         ./Configure "darwin64-$(uname -m)-cc" --prefix="$prefix" --libdir=lib --openssldir=/etc/ssl \
-            no-shared no-module no-tests no-docs no-apps
+            no-shared no-module no-dso no-engine no-legacy no-autoload-config no-tests no-docs no-apps
         make -j"$jobs"
         make install_sw
         mkdir -p "$prefix/share/licenses/openssl"
@@ -112,7 +112,10 @@ run_steps
 libmpv=$prefix/lib/libmpv.2.dylib
 file "$libmpv"
 ls -l "$libmpv"
-ls -lL /etc/ssl/cert.pem
+if [ ! -s /etc/ssl/cert.pem ]; then
+    echo "error: /etc/ssl/cert.pem, which OpenSSL verifies against, is missing" >&2
+    exit 1
+fi
 otool -L "$libmpv"
 if otool -L "$libmpv" | tail -n +2 | awk '{ print $1 }' | grep -vE '^(@executable_path/\.\./Frameworks/libmpv\.2\.dylib|/usr/lib/|/System/Library/)'; then
     echo "error: libmpv loads a library from outside the system" >&2
