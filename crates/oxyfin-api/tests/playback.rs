@@ -300,6 +300,31 @@ fn transcode_answer() -> serde_json::Value {
 }
 
 #[tokio::test]
+async fn a_video_to_convert_is_asked_without_a_video_copy() {
+    let mock = MockServer::start().await;
+    let mut body = playback_info_body();
+    body["EnableDirectPlay"] = json!(false);
+    body["EnableDirectStream"] = json!(false);
+    body["AllowVideoStreamCopy"] = json!(false);
+    Mock::given(method("POST"))
+        .and(path("/Items/abc/PlaybackInfo"))
+        .and(body_json(body))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"MediaSources": []})))
+        .expect(1)
+        .mount(&mock)
+        .await;
+    let options = PlaybackOptions {
+        transcode_only: true,
+        convert_video: true,
+        ..PlaybackOptions::default()
+    };
+    session(&mock)
+        .playback_info_with(&ItemId::from("abc"), &options)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
 async fn transcode_answer_decodes_without_the_token() {
     let mock = MockServer::start().await;
     Mock::given(method("POST"))

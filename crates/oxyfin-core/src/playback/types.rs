@@ -228,6 +228,15 @@ pub enum PlaybackCommand {
     SetQuality(Quality),
     /// Try the item that failed to load or to play again, at its position.
     Retry,
+    /// Play the item whose video mpv cannot decode through a server
+    /// conversion that encodes its video again, after a convertible
+    /// [`PlaybackEvent::VideoUndecodable`]. It loads again at its position,
+    /// with its tracks, pause and speed, as for [`PlaybackCommand::SetQuality`],
+    /// at the current quality, and [`PlaybackEvent::Converting`] follows its
+    /// [`PlaybackEvent::Loading`]. Every later load of the item, for another
+    /// quality or audio track, stays converted. Ignored when the video of the
+    /// item is encoded again already or the item reached its end.
+    ConvertVideo,
     /// Change how subtitles look. Applies at once, even with nothing
     /// playing, and again before each item loads.
     SetSubtitleStyle(SubtitleStyle),
@@ -384,6 +393,15 @@ pub enum PlaybackEvent {
     /// The player waited too long for data: this lower quality may stream better. Sent at most
     /// once per item; the quality changes only on [`PlaybackCommand::SetQuality`].
     LowerQualityAdvised(Quality),
+    /// mpv cannot decode the video of the item while its sound plays: it has no
+    /// decoder for it, or the sound played a few seconds with no picture
+    /// decoded. Sent at most once per load, never for an item without video.
+    /// When `convertible`, [`PlaybackCommand::ConvertVideo`] plays it through a
+    /// server conversion; otherwise its video is encoded again already.
+    VideoUndecodable {
+        /// Whether [`PlaybackCommand::ConvertVideo`] applies.
+        convertible: bool,
+    },
     /// Playback stopped.
     Stopped,
     /// The server answered the report of a stop, or no report was needed: what it lists from now

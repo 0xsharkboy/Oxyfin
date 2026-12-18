@@ -196,6 +196,13 @@ pub enum PlayerEvent {
     /// May be reported again after a renderer is created once playback has
     /// ended; de-duplicate per media.
     Ended,
+    /// Whether mpv decoded a picture of the video track it plays: `true` from
+    /// the first decoded frame, `false` once the media or its video track is
+    /// unloaded. Reported on changes only.
+    VideoDecoded(bool),
+    /// mpv found no decoder that opens the video track of the media, which
+    /// then plays without a picture. Carries mpv's message, for logs.
+    VideoDecoderFailed(String),
     /// The media was unloaded.
     Unloaded(UnloadReason),
 }

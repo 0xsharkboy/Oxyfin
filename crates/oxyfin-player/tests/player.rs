@@ -8,8 +8,8 @@ mod support;
 use std::time::{Duration, Instant};
 
 use oxyfin_player::{
-    MediaSource, PlayerError, PlayerEvent, SeekTarget, Track, TrackId, TrackKind, UnloadReason,
-    VideoRenderer,
+    MPV_CONFIG_FILE, MediaSource, Player, PlayerError, PlayerEvent, PlayerOptions, SeekTarget,
+    Track, TrackId, TrackKind, UnloadReason, VideoOutput, VideoRenderer,
 };
 use support::{Events, HttpServer, fixture, headless};
 
@@ -746,4 +746,50 @@ fn the_video_pipeline_outlives_the_stopped_file() {
     assert!(line.starts_with("hwdec=no "), "{line}");
     assert!(!line.contains("dropped=-"), "{line}");
     assert!(!line.contains("delayed=-"), "{line}");
+}
+
+#[test]
+fn a_decoded_picture_is_reported_per_file() {
+    let (events, on_event) = Events::new();
+    let player = headless(on_event);
+    player.load(&sample()).unwrap();
+    events.wait_for(TIMEOUT, |e| *e == PlayerEvent::VideoDecoded(true));
+
+    player.load(&sample()).unwrap();
+    events.wait_for(TIMEOUT, |e| *e == PlayerEvent::VideoDecoded(false));
+    events.wait_for(TIMEOUT, |e| *e == PlayerEvent::VideoDecoded(true));
+    assert!(
+        !events
+            .drain()
+            .iter()
+            .any(|e| matches!(e, PlayerEvent::VideoDecoderFailed(_)))
+    );
+}
+
+#[test]
+fn a_video_without_a_decoder_is_reported_while_the_sound_plays() {
+    let dir = std::env::temp_dir().join(format!("oxyfin-no-decoder-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // The sample is MPEG-4 part 2: allowing only the H.264 decoder leaves it none.
+    std::fs::write(dir.join(MPV_CONFIG_FILE), "vd=h264,-\n").unwrap();
+    let (events, on_event) = Events::new();
+    let options = PlayerOptions {
+        video_output: VideoOutput::None,
+        config_dir: Some(dir.clone()),
+        ..PlayerOptions::default()
+    };
+    let player = Player::new(options, on_event).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    player.load(&sample()).unwrap();
+
+    let failure = events.wait_for(TIMEOUT, |e| matches!(e, PlayerEvent::VideoDecoderFailed(_)));
+    assert_eq!(
+        failure,
+        PlayerEvent::VideoDecoderFailed(
+            "Failed to initialize a decoder for codec 'mpeg4'.".to_owned()
+        )
+    );
+    events.wait_for(TIMEOUT, |e| position_secs(e).is_some_and(|s| s > 0.5));
+    assert!(!events.drain().contains(&PlayerEvent::VideoDecoded(true)));
 }

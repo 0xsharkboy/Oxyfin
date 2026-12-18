@@ -355,6 +355,12 @@ pub fn apply(window: &AppWindow, event: PlaybackEvent) -> Option<Message> {
         PlaybackEvent::Converting => return Some(Message::Converting),
         PlaybackEvent::Buffering(waiting) => window.set_player_buffering(waiting),
         PlaybackEvent::LowerQualityAdvised(_) => return Some(Message::SlowStream),
+        PlaybackEvent::VideoUndecodable { convertible: true } => {
+            return Some(Message::VideoUndecodable);
+        }
+        PlaybackEvent::VideoUndecodable { convertible: false } => {
+            return Some(Message::VideoStillUndecodable);
+        }
         PlaybackEvent::Ended | PlaybackEvent::SessionExpired => {}
         PlaybackEvent::Error(error @ PlaybackError::Command { .. }) => {
             log::warn!("playback command failed: {error}");

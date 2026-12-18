@@ -72,6 +72,9 @@ type FolderOpener = dyn Fn(&std::path::Path);
 /// Puts text on the clipboard of a window and tells whether it got there.
 type Clipboard = dyn Fn(&AppWindow, &str) -> bool;
 
+/// Sees a playback command sent.
+type PlaybackObserver = dyn Fn(&PlaybackCommand);
+
 /// Changes of a list that wait until nothing points at it.
 type Waiting = Vec<Box<dyn FnOnce(&Rc<App>)>>;
 
@@ -112,6 +115,11 @@ pub struct App {
     pending_volume: Cell<Option<f64>>,
     /// The lower quality the notice offers.
     advised: Cell<Option<Quality>>,
+    /// The notice offers a conversion of the video: it comes back once a notice shown over it
+    /// leaves.
+    convert_offer: Cell<bool>,
+    /// Sees each playback command sent, for tests.
+    playback_observer: RefCell<Option<Rc<PlaybackObserver>>>,
     sheets: RefCell<crate::images::SheetCache>,
     back_cache: RefCell<BackCache<Parked>>,
     waiting: RefCell<Waiting>,
@@ -183,6 +191,8 @@ impl App {
             volume_timer: Timer::default(),
             pending_volume: Cell::new(None),
             advised: Cell::new(None),
+            convert_offer: Cell::new(false),
+            playback_observer: RefCell::new(None),
             sheets: RefCell::default(),
             back_cache: RefCell::default(),
             waiting: RefCell::default(),
@@ -831,17 +841,25 @@ impl App {
             PlaybackEvent::Chapters(chapters) => Some(chapters.clone()),
             _ => None,
         };
-        if matches!(event, PlaybackEvent::Loading { .. }) {
+        if matches!(
+            event,
+            PlaybackEvent::Loading { .. } | PlaybackEvent::Stopped
+        ) {
             self.withdraw_advice();
         }
         let advised = match &event {
             PlaybackEvent::LowerQualityAdvised(quality) => Some(*quality),
             _ => None,
         };
+        let convertible = event == PlaybackEvent::VideoUndecodable { convertible: true };
         match player::apply(&window, event) {
             Some(message) if advised.is_some() => {
                 self.advised.set(advised);
                 self.show_notice(message, NoticeAction::LowerQuality);
+            }
+            Some(message) if convertible => {
+                self.convert_offer.set(true);
+                self.show_notice(message, NoticeAction::ConvertVideo);
             }
             Some(message) => self.notify(message),
             None => {}
@@ -1063,6 +1081,10 @@ impl App {
     /// Sends `command` to the current playback. The `Stopped` that answers a
     /// stop sent here is expected: the screen already left the player.
     fn send_playback(&self, command: PlaybackCommand) {
+        let observer = self.playback_observer.borrow().clone();
+        if let Some(observer) = observer {
+            observer(&command);
+        }
         if matches!(command, PlaybackCommand::SetQuality(_)) {
             self.withdraw_advice();
         }
@@ -1333,6 +1355,12 @@ impl App {
         opener(&crate::logs::log_dir(&self.paths));
     }
 
+    /// Calls `observer` with each playback command sent, for tests.
+    #[doc(hidden)]
+    pub fn set_playback_observer(&self, observer: impl Fn(&PlaybackCommand) + 'static) {
+        *self.playback_observer.borrow_mut() = Some(Rc::new(observer));
+    }
+
     /// Replaces what opens the log folder, for tests that must not start a file manager.
     #[doc(hidden)]
     pub fn set_folder_opener(&self, opener: impl Fn(&std::path::Path) + 'static) {
@@ -1435,10 +1463,14 @@ impl App {
             .is_some_and(|window| window.get_notice().visible)
     }
 
-    /// Hides the notice banner, which a waiting update notice may then take.
+    /// Hides the notice banner, which the offer of a conversion shown under the notice, or else
+    /// a waiting update notice, may then take.
     fn hide_banner(&self, window: &AppWindow) {
         self.notice_timer.stop();
         hide_notice(window);
+        if self.convert_offer.get() {
+            self.show_notice(Message::VideoUndecodable, NoticeAction::ConvertVideo);
+        }
         #[cfg(feature = "update-check")]
         self.updates.banner_freed(self);
     }
@@ -1453,12 +1485,18 @@ impl App {
         }
     }
 
-    /// Drops the offer of a lower quality, which no longer applies, and its notice.
+    /// Drops the offer of a lower quality or of a conversion, which no longer applies, and the
+    /// notices about the previous load.
     fn withdraw_advice(&self) {
         self.advised.set(None);
+        self.convert_offer.set(false);
         let Some(window) = self.window() else { return };
         let notice = window.get_notice();
-        if notice.visible && notice.action == NoticeAction::LowerQuality {
+        let stale = matches!(
+            notice.action,
+            NoticeAction::LowerQuality | NoticeAction::ConvertVideo
+        ) || notice.message == Message::VideoStillUndecodable;
+        if notice.visible && stale {
             self.hide_banner(&window);
         }
     }
@@ -1470,6 +1508,9 @@ impl App {
         if !notice.visible || notice.action == NoticeAction::None {
             return;
         }
+        if notice.action == NoticeAction::ConvertVideo {
+            self.convert_offer.set(false);
+        }
         self.hide_banner(&window);
         match notice.action {
             NoticeAction::LowerQuality => {
@@ -1478,6 +1519,7 @@ impl App {
                     self.send_playback(PlaybackCommand::SetQuality(quality));
                 }
             }
+            NoticeAction::ConvertVideo => self.send_playback(PlaybackCommand::ConvertVideo),
             NoticeAction::Undo | NoticeAction::RetryUndo => self.menu.undo(self),
             #[cfg(feature = "update-check")]
             NoticeAction::EnableUpdateCheck => self.updates.accept(self),
@@ -1513,6 +1555,9 @@ impl App {
         if notice.message == Message::UpdateAvailable {
             self.updates.dismiss(self, &notice.detail);
         }
+        if notice.action == NoticeAction::ConvertVideo {
+            self.convert_offer.set(false);
+        }
         self.hide_banner(&window);
         if notice.message == Message::FileTokenWarning {
             let manager = self.manager();
@@ -1541,6 +1586,9 @@ impl App {
     /// Hides the notice unless it still applies to `screen`; an update notice hidden there
     /// waits to come back, and one waiting shows once `screen` allows it.
     fn notice_on(&self, window: &AppWindow, screen: &Screen) {
+        if *screen != Screen::Player {
+            self.convert_offer.set(false);
+        }
         let notice = window.get_notice();
         if notice.visible && !keeps_notice(notice.message, screen) {
             #[cfg(feature = "update-check")]
@@ -2247,6 +2295,8 @@ fn is_persistent(message: Message) -> bool {
             | Message::FileTokenWarning
             | Message::StorageError
             | Message::SlowStream
+            | Message::VideoUndecodable
+            | Message::VideoStillUndecodable
             | Message::UpdateCheckQuestion
             | Message::UpdateAvailable
     )
@@ -2275,6 +2325,8 @@ mod tests {
         assert!(is_persistent(Message::StorageError));
         assert!(is_persistent(Message::UpdateCheckQuestion));
         assert!(is_persistent(Message::UpdateAvailable));
+        assert!(is_persistent(Message::VideoUndecodable));
+        assert!(is_persistent(Message::VideoStillUndecodable));
         assert!(!is_persistent(Message::CommandFailed));
         assert!(!is_persistent(Message::PlaybackUnavailable));
         assert!(!is_persistent(Message::LoadFailed));

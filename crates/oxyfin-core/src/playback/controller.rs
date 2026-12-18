@@ -145,6 +145,9 @@ pub struct PlaybackController {
     reloaded: Option<(ItemId, Vec<MediaStream>)>,
     /// The item a lower quality was advised for: once per item.
     advised: Option<ItemId>,
+    /// The item whose video the server encodes again, as mpv cannot decode it: every load of
+    /// it is a conversion until another item plays or the user tries it again as is.
+    video_conversion: Option<ItemId>,
 }
 
 impl PlaybackController {
@@ -226,6 +229,7 @@ impl PlaybackController {
             wanted: None,
             reloaded: None,
             advised: None,
+            video_conversion: None,
         };
         tokio::spawn(controller.run(message_receiver, reported, loads, refreshed));
         (
@@ -619,6 +623,7 @@ impl PlaybackController {
                 }
             }
             PlaybackCommand::RequestStats => self.report_stats(),
+            PlaybackCommand::ConvertVideo => self.convert_video(),
             PlaybackCommand::ReloadSubtitles { select_language } => {
                 self.reload_subtitles(select_language);
             }
@@ -686,6 +691,7 @@ impl PlaybackController {
                 media_source_id: Some(current.source.id.clone()),
                 max_height: self.quality.max_height(),
                 transcode_only: self.converted,
+                convert_video: self.video_conversion.as_ref() == Some(&current.item),
                 ..PlaybackOptions::default()
             },
             source: current.source.id.clone(),
@@ -1033,6 +1039,7 @@ impl PlaybackController {
     fn play(&mut self, item: ItemId, mode: PlayMode) {
         self.converted = false;
         self.advised = None;
+        self.video_conversion = None;
         self.start_load(LoadRequest {
             item,
             mode,
@@ -1045,7 +1052,12 @@ impl PlaybackController {
         });
     }
 
-    fn start_load(&mut self, request: LoadRequest) {
+    fn start_load(&mut self, mut request: LoadRequest) {
+        if self.video_conversion.as_ref() == Some(&request.item) {
+            request.options.transcode_only = true;
+            request.options.convert_video = true;
+            self.converted = true;
+        }
         if self
             .wanted
             .as_ref()
@@ -1125,6 +1137,7 @@ impl PlaybackController {
                 subtitle_stream_index: Some(asked_subtitle(&current.source, resume.subtitle)),
                 max_height: self.quality.max_height(),
                 transcode_only,
+                ..PlaybackOptions::default()
             },
             resume: Some(resume),
         }
@@ -1134,6 +1147,7 @@ impl PlaybackController {
     fn load_failed_again(&mut self) {
         if let Some(mut request) = self.failed.take() {
             self.converted = false;
+            self.video_conversion = None;
             request.options.transcode_only = false;
             request.options.max_streaming_bitrate = self.quality.max_bitrate();
             request.options.max_height = self.quality.max_height();
@@ -1359,8 +1373,10 @@ impl PlaybackController {
                 if let Some(current) = self.current.as_mut() {
                     current.position = position;
                     current.position_moved(position);
+                    current.video.position(position);
                     self.emit(PlaybackEvent::Position(position));
                     self.show_segment();
+                    self.check_video();
                 }
             }
             PlayerEvent::Paused(paused) => self.on_paused(paused),
@@ -1377,6 +1393,9 @@ impl PlaybackController {
                 }
             }
             PlayerEvent::Seeking => {
+                if let Some(current) = self.current.as_mut() {
+                    current.video.jumped();
+                }
                 if self.current.as_ref().is_some_and(|c| c.seek_pending) {
                     self.emit(PlaybackEvent::Seeking);
                 }
@@ -1391,6 +1410,18 @@ impl PlaybackController {
                 }
             }
             PlayerEvent::Ended => self.on_ended(),
+            PlayerEvent::VideoDecoded(decoded) => {
+                if let Some(current) = self.current.as_mut() {
+                    current.video.decoded(decoded);
+                }
+            }
+            PlayerEvent::VideoDecoderFailed(message) => {
+                if let Some(current) = self.current.as_mut() {
+                    log::warn!("mpv cannot decode the video: {message}");
+                    current.video.decoder_failed();
+                    self.check_video();
+                }
+            }
             PlayerEvent::Unloaded(UnloadReason::Error(message)) => self.on_failed(message, true),
             PlayerEvent::Unloaded(UnloadReason::Output(message)) => self.on_failed(message, false),
             PlayerEvent::Unloaded(_) => {}
@@ -1551,6 +1582,7 @@ impl PlaybackController {
         }
 
         current.update_tracks(&tracks);
+        current.video.selected(video_selected(&tracks));
         let (audio, subtitles) = current.refresh_options().unwrap_or_default();
         current.loaded = true;
         let duration = duration.or_else(|| current.source.run_time_ticks.map(Ticks::to_duration));
@@ -1576,6 +1608,7 @@ impl PlaybackController {
         self.report(ReportKind::Start);
         self.show_segment();
         self.reloaded = None;
+        self.check_video();
         if self.wanted.is_some() {
             self.start_refresh();
         }
@@ -1588,6 +1621,7 @@ impl PlaybackController {
         let Some(current) = self.current.as_mut().filter(|c| c.loaded) else {
             return;
         };
+        current.video.selected(video_selected(tracks));
         if let Some(index) = current.pending_subtitle {
             let url = current
                 .external_urls
@@ -1668,6 +1702,51 @@ impl PlaybackController {
         }
     }
 
+    /// Tells, once per load, that mpv cannot decode the video of the current item, with whether
+    /// a conversion may.
+    fn check_video(&mut self) {
+        let closing = self.closing();
+        let Some(current) = self
+            .current
+            .as_mut()
+            .filter(|current| current.loaded && !current.ended)
+        else {
+            return;
+        };
+        let has_video = current
+            .source
+            .media_streams
+            .iter()
+            .any(|stream| stream.r#type == MediaStreamType::Video);
+        if !current.video.undecodable(has_video) || closing {
+            return;
+        }
+        let convertible = self.video_conversion.as_ref() != Some(&current.item);
+        log::warn!("mpv decodes no picture of the video (a conversion may: {convertible})");
+        self.emit(PlaybackEvent::VideoUndecodable { convertible });
+    }
+
+    /// Plays the current item again through a conversion that encodes its video again, unless
+    /// it plays one already.
+    fn convert_video(&mut self) {
+        let Some(current) = self
+            .current
+            .as_ref()
+            .filter(|current| current.loaded && !current.ended)
+        else {
+            return;
+        };
+        if self.closing() || self.video_conversion.as_ref() == Some(&current.item) {
+            return;
+        }
+        log::info!("asking the server to encode the video again");
+        let request = self.request_again(current, None, true);
+        let (item, streams) = (current.item.clone(), current.source.media_streams.clone());
+        self.video_conversion = Some(item.clone());
+        self.reloaded = Some((item, streams));
+        self.start_conversion(request, "the video cannot be decoded".to_owned());
+    }
+
     fn on_paused(&mut self, paused: bool) {
         self.emit(PlaybackEvent::Paused(paused));
         if let Some(countdown) = self.countdown.as_mut() {
@@ -1691,6 +1770,13 @@ impl PlaybackController {
             self.schedule_progress();
         }
     }
+}
+
+/// Whether `tracks` has a video track selected.
+fn video_selected(tracks: &[Track]) -> bool {
+    tracks
+        .iter()
+        .any(|track| track.kind == TrackKind::Video && track.is_selected)
 }
 
 /// The track mpv lists for the external subtitle `stream` added from `url` as `id`.

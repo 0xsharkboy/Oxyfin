@@ -4,6 +4,7 @@
 # `up` prints `export` lines on stdout; progress goes to stderr.
 # OXYFIN_TEST_SCAN_TIMEOUT sets the library scan wait in seconds (default 600).
 # OXYFIN_TEST_IMAGE_SUBTITLES=1 adds a 720p movie with PGS and VobSub files beside it.
+# OXYFIN_TEST_UNDECODABLE_VIDEO=1 adds two movies whose picture mpv does not decode.
 set -euo pipefail
 
 if [ "${1:-}" = up ] && ! command -v ffmpeg >/dev/null 2>&1; then
@@ -63,6 +64,7 @@ gen_media() {
     done
   done
   if [ -n "${OXYFIN_TEST_IMAGE_SUBTITLES:-}" ]; then gen_image_subtitles; fi
+  if [ -n "${OXYFIN_TEST_UNDECODABLE_VIDEO:-}" ]; then gen_undecodable_video; fi
 }
 
 # A movie tall enough to be converted below 720p, with the captions of
@@ -83,6 +85,26 @@ gen_image_subtitles() {
   cp "$fixtures/eng.sup" "$dir/$name.eng.sup"
   cp "$fixtures/fre.idx" "$dir/$name.fre.idx"
   cp "$fixtures/fre.sub" "$dir/$name.fre.sub"
+}
+
+# Two movies with a sound of 60 s. "Video Without A Decoder" is HEVC: mpv decodes no picture
+# of it when its mpv.conf (in Oxyfin's configuration directory) allows only the H.264 decoder
+# with `vd=h264,-`, and the server converts it. "Video Without A Picture" is H.264 whose
+# packets are scrambled: no decoder makes a picture of it, the server's neither.
+gen_undecodable_video() {
+  local name dir
+  name="Video Without A Decoder (2023)"
+  dir=$MEDIA/movies/$name
+  mkdir -p "$dir"
+  ffm -f lavfi -i testsrc=size=320x180:rate=25:duration=60 \
+    -f lavfi -i sine=frequency=440:duration=60 \
+    -c:v libx265 -x265-params log-level=error -pix_fmt yuv420p -c:a aac "$dir/$name.mkv"
+  name="Video Without A Picture (2023)"
+  dir=$MEDIA/movies/$name
+  mkdir -p "$dir"
+  ffm -f lavfi -i testsrc=size=320x180:rate=25:duration=60 \
+    -f lavfi -i sine=frequency=660:duration=60 \
+    -c:v libx264 -pix_fmt yuv420p -c:a aac -bsf:v noise=amount=2 "$dir/$name.mkv"
 }
 
 # The server answers 503 for a few seconds while it starts up.
@@ -171,7 +193,8 @@ up() {
 
   log "waiting for the library scan"
   local timeout=${OXYFIN_TEST_SCAN_TIMEOUT:-600} count=0 start=$SECONDS expected=5
-  if [ -n "${OXYFIN_TEST_IMAGE_SUBTITLES:-}" ]; then expected=6; fi
+  if [ -n "${OXYFIN_TEST_IMAGE_SUBTITLES:-}" ]; then expected=$((expected + 1)); fi
+  if [ -n "${OXYFIN_TEST_UNDECODABLE_VIDEO:-}" ]; then expected=$((expected + 2)); fi
   local deadline=$((SECONDS + timeout)) next_log=$((SECONDS + 10))
   while ((SECONDS < deadline)); do
     count=$(curl -sf -H "$ACCEPT" -H "$token_header" \

@@ -15,6 +15,7 @@ mod stalls;
 mod track_memory;
 mod tracks;
 mod types;
+mod video_check;
 
 pub use chapters::{
     CHAPTER_RESTART_GRACE, Chapter, chapter_at, next_chapter, previous_chapter, start_at,
