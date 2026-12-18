@@ -1740,7 +1740,7 @@ impl PlaybackController {
             return;
         }
         log::info!("asking the server to encode the video again");
-        let request = self.request_again(current, None, true);
+        let request = self.request_again(current, None, None, true);
         let (item, streams) = (current.item.clone(), current.source.media_streams.clone());
         self.video_conversion = Some(item.clone());
         self.reloaded = Some((item, streams));

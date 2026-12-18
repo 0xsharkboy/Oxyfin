@@ -133,8 +133,9 @@ jobs:
           if-no-files-found: error
 
   # libmpv and its dependencies are built from the sources pinned in packaging/macos/build-libmpv.sh
-  # and packaging/libmpv/common.sh: FFmpeg 9.1, mpv 0.42.0, libplacebo 7.387.0, libass 0.17.5,
-  # HarfBuzz 15.2.0, FriBidi 1.0.18, FreeType 2.15.0 and dav1d 1.5.5, each with its download URL and SHA-256.
+  # and packaging/libmpv/common.sh: FFmpeg 9.1, OpenSSL 3.5.10, mpv 0.42.0, libplacebo 7.387.0,
+  # libass 0.17.5, HarfBuzz 15.2.0, FriBidi 1.0.18, FreeType 2.15.0 and dav1d 1.5.5, each with its
+  # download URL and SHA-256.
   macos-build:
     name: Build (macos ${{ matrix.arch }})
     strategy:
@@ -152,14 +153,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/macos-libmpv
+      # Public servers are verified against the certificates OpenSSL finds by default, as in the app.
       - name: Play HTTPS streams with this libmpv
+        timeout-minutes: 15
         run: |
+          unset SSL_CERT_FILE SSL_CERT_DIR
           check=$RUNNER_TEMP/check
           mkdir -p "$check/MacOS" "$check/Frameworks"
           cp "$RUNNER_TEMP/libmpv/lib/libmpv.2.dylib" "$check/Frameworks/"
           clang -Wall -Werror -I"$RUNNER_TEMP/libmpv/include" packaging/libmpv/check-libmpv.c \
             -L"$RUNNER_TEMP/libmpv/lib" -lmpv -o "$check/MacOS/check-libmpv"
           packaging/libmpv/check-streams.sh "$check/MacOS/check-libmpv"
+          packaging/libmpv/check-tls13.sh "$check/MacOS/check-libmpv"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -168,10 +173,17 @@ jobs:
         env:
           LIBRARY_PATH: ${{ runner.temp }}/libmpv/lib
         run: cargo build --release --locked -p oxyfin --features update-check
+      # OpenSSL cannot read the Keychain, so Oxyfin hands mpv the roots it trusts for TLS.
+      - name: Play a stream signed by a root trusted in the Keychain
+        timeout-minutes: 15
+        run: |
+          cargo build --release --locked -p oxyfin-player --no-default-features --example ca_bundle
+          packaging/macos/check-keychain-ca.sh "$RUNNER_TEMP/check/MacOS/check-libmpv" target/release/examples/ca_bundle
       - name: Collect the binary and libmpv
         run: |
           mkdir -p out
           cp target/release/oxyfin "$RUNNER_TEMP/libmpv/lib/libmpv.2.dylib" out/
+          cp -R "$RUNNER_TEMP/libmpv/share/licenses" out/
           otool -L out/oxyfin
       - uses: actions/upload-artifact@v7
         with:
@@ -203,8 +215,10 @@ jobs:
             lipo -create "builds/macos-build-arm64/$file" "builds/macos-build-x86_64/$file" -output "universal/$file"
             echo "$file: $(lipo -archs "universal/$file")"
           done
+          diff -r builds/macos-build-arm64/licenses builds/macos-build-x86_64/licenses
+          cp -R builds/macos-build-arm64/licenses universal/
       - name: Package
-        run: packaging/macos/bundle.sh universal/oxyfin universal/libmpv.2.dylib '${{ steps.version.outputs.version }}' dist
+        run: packaging/macos/bundle.sh universal/oxyfin universal/libmpv.2.dylib universal/licenses '${{ steps.version.outputs.version }}' dist
       - uses: actions/upload-artifact@v7
         with:
           path: dist/oxyfin-*.dmg
@@ -288,6 +302,7 @@ jobs:
           for file in MacOS/oxyfin Frameworks/libmpv.2.dylib; do
             echo "$file: $(lipo -archs "$app/Contents/$file")"
           done
+          ls -R "$app/Contents/Resources/licenses"
           out=$(DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/oxyfin" --version 2>"$RUNNER_TEMP/libs.txt") || {
             tail -n 40 "$RUNNER_TEMP/libs.txt"
             exit 1

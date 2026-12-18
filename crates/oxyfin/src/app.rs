@@ -669,12 +669,20 @@ impl App {
         let options = PlayerOptions {
             volume: Some(self.manager.volume()),
             config_dir: Some(self.paths.config_dir.clone()),
+            ca_file: cfg!(target_os = "macos").then(|| self.paths.cache_dir.join("tls-ca.pem")),
             ..PlayerOptions::default()
         };
         self.spawn(
             async move {
                 runtime
                     .spawn_blocking(move || {
+                        #[cfg(target_os = "macos")]
+                        let options = PlayerOptions {
+                            ca_file: options
+                                .ca_file
+                                .filter(|file| oxyfin_player::ca_bundle::prepare(file)),
+                            ..options
+                        };
                         let (sink, events) = player_events();
                         Player::new(options, move |event| sink.send(event))
                             .map(|player| (Arc::new(player), events))

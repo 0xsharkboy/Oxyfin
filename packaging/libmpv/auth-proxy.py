@@ -3,9 +3,11 @@
 Serves UPSTREAM (a URL ending in /) on 127.0.0.1:PORT, but answers 401 to any request without
 the X-Check: 1 header, as Jellyfin does without its Authorization header. CI plays an HLS
 stream through it to check that every nested request of libmpv carries the user's headers.
+Prints "listening" to stderr once it accepts connections.
 """
 
 import http.server
+import socketserver
 import sys
 import urllib.request
 
@@ -26,4 +28,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+class Server(http.server.ThreadingHTTPServer):
+    # HTTPServer looks up the host name of the address, which can stall for long on macOS runners.
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
+server = Server(("127.0.0.1", PORT), Handler)
+print("listening", file=sys.stderr, flush=True)
+server.serve_forever()

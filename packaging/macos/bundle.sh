@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Usage: packaging/macos/bundle.sh BINARY LIBMPV VERSION OUT_DIR
+# Usage: packaging/macos/bundle.sh BINARY LIBMPV LICENSES VERSION OUT_DIR
 #
 # Builds Oxyfin.app around the universal release BINARY and the universal LIBMPV from
-# build-libmpv.sh, checks that every Mach-O file holds both architectures and loads nothing
-# from outside the bundle or the system, signs it ad hoc and packs it into
+# build-libmpv.sh, with the license of Oxyfin and the LICENSES folder of build-libmpv.sh,
+# checks that every Mach-O file holds both architectures and loads nothing from outside the
+# bundle or the system, signs it ad hoc and packs it into
 # OUT_DIR/oxyfin-VERSION-macos-universal.dmg. Needs librsvg.
 set -euo pipefail
 
 binary=$1
 libmpv=$2
-version=$3
-out_dir=$4
+licenses=$3
+version=$4
+out_dir=$5
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 app_id=io.github._0xsharkboy.Oxyfin
@@ -27,6 +29,10 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Framewor
 cp "$binary" "$app/Contents/MacOS/oxyfin"
 cp "$libmpv" "$app/Contents/Frameworks/libmpv.2.dylib"
 chmod 755 "$app/Contents/MacOS/oxyfin" "$app/Contents/Frameworks/libmpv.2.dylib"
+cp -R "$licenses" "$app/Contents/Resources/licenses"
+mkdir -p "$app/Contents/Resources/licenses/oxyfin"
+cp "$root/LICENSE" "$app/Contents/Resources/licenses/oxyfin/"
+test -f "$app/Contents/Resources/licenses/openssl/LICENSE.txt"
 
 iconset=$work/Oxyfin.iconset
 mkdir -p "$iconset"

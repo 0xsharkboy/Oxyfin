@@ -2,7 +2,8 @@
 # Usage: packaging/macos/build-libmpv.sh PREFIX
 #
 # Builds libmpv for the architecture of this Mac into PREFIX/lib/libmpv.2.dylib, with FFmpeg,
-# libplacebo, libass and their dependencies linked in statically, for MACOSX_DEPLOYMENT_TARGET.
+# OpenSSL, libplacebo, libass and their dependencies linked in statically, for
+# MACOSX_DEPLOYMENT_TARGET, and the license of OpenSSL into PREFIX/share/licenses.
 # Every source below is pinned by version, URL and SHA-256. Each step leaves a stamp in
 # PREFIX/stamps that covers its sources, its flags and every step before it, so a cached
 # PREFIX only rebuilds what changed. Needs the Xcode tools, meson, ninja, nasm and pkgconf.
@@ -24,6 +25,22 @@ unset PKG_CONFIG_PATH
 # shellcheck source=packaging/libmpv/common.sh
 source "$(dirname "$0")/../libmpv/common.sh"
 
+# Secure Transport, the TLS of macOS that FFmpeg can use, stops at TLS 1.2.
+build_openssl() {
+    fetch openssl https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz \
+        809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+    (
+        cd "$work/openssl"
+        # Without SSL_CERT_FILE or SSL_CERT_DIR, certificates are looked up in /etc/ssl/cert.pem, which macOS keeps.
+        ./Configure "darwin64-$(uname -m)-cc" --prefix="$prefix" --libdir=lib --openssldir=/etc/ssl \
+            no-shared no-module no-dso no-engine no-legacy no-autoload-config no-tests no-docs no-apps
+        make -j"$jobs"
+        make install_sw
+        mkdir -p "$prefix/share/licenses/openssl"
+        cp LICENSE.txt "$prefix/share/licenses/openssl/"
+    )
+}
+
 build_ffmpeg() {
     fetch ffmpeg https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz \
         1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
@@ -34,10 +51,11 @@ build_ffmpeg() {
             --disable-autodetect --disable-programs --disable-doc --disable-avdevice \
             --disable-encoders --disable-muxers \
             --enable-pthreads --enable-zlib --enable-bzlib --enable-iconv \
-            --enable-securetransport --enable-videotoolbox --enable-audiotoolbox \
+            --enable-openssl --enable-videotoolbox --enable-audiotoolbox \
             --enable-libdav1d
-        have config.h '#define CONFIG_SECURETRANSPORT 1' '#define CONFIG_VIDEOTOOLBOX 1' \
-            '#define CONFIG_AUDIOTOOLBOX 1' '#define CONFIG_LIBDAV1D 1' '#define CONFIG_ZLIB 1'
+        have config.h '#define CONFIG_OPENSSL 1' '#define CONFIG_SECURETRANSPORT 0' \
+            '#define CONFIG_VIDEOTOOLBOX 1' '#define CONFIG_AUDIOTOOLBOX 1' '#define CONFIG_LIBDAV1D 1' \
+            '#define CONFIG_ZLIB 1' '#define FFMPEG_LICENSE "LGPL version 2.1 or later"'
         have config_components.h '#define CONFIG_TLS_PROTOCOL 1' '#define CONFIG_HTTPS_PROTOCOL 1' \
             '#define CONFIG_HLS_DEMUXER 1' '#define CONFIG_H264_VIDEOTOOLBOX_HWACCEL 1' \
             '#define CONFIG_HEVC_VIDEOTOOLBOX_HWACCEL 1' '#define CONFIG_LIBDAV1D_DECODER 1'
@@ -87,12 +105,17 @@ build_mpv() {
     codesign --force --sign - "$prefix/lib/libmpv.2.dylib"
 }
 
-steps=(dav1d ffmpeg freetype fribidi harfbuzz libass libplacebo mpv)
+steps=(dav1d openssl ffmpeg freetype fribidi harfbuzz libass libplacebo mpv)
 seed=("$MACOSX_DEPLOYMENT_TARGET" "$(uname -m)")
 run_steps
 
 libmpv=$prefix/lib/libmpv.2.dylib
 file "$libmpv"
+ls -l "$libmpv"
+if [ ! -s /etc/ssl/cert.pem ]; then
+    echo "error: /etc/ssl/cert.pem, which OpenSSL verifies against, is missing" >&2
+    exit 1
+fi
 otool -L "$libmpv"
 if otool -L "$libmpv" | tail -n +2 | awk '{ print $1 }' | grep -vE '^(@executable_path/\.\./Frameworks/libmpv\.2\.dylib|/usr/lib/|/System/Library/)'; then
     echo "error: libmpv loads a library from outside the system" >&2
