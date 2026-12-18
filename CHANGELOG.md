@@ -2,6 +2,29 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
+## 1.1.0 (2026-12-18)
+
+### Features
+
+- **api**: ask for a conversion that encodes the video again
+- **player**: report decoded pictures and missing video decoders
+
+### Bug fixes
+
+- **api**: let the player load PGS files beside the video
+- **core**: show PGS subtitle files beside the video in direct play
+- **core**: burn image subtitles into a conversion
+- **core**: burn a VobSub file beside the video in direct play
+- **core**: ignore track picks after the end of the item
+- **core**: detect a video mpv cannot decode and convert it on request
+- **ui**: offer to convert a video that cannot be decoded
+- **core**: offer to encode the video again whenever it was not yet
+- **ui**: keep the conversion offer under other notices
+- **player**: stream https over tls 1.3 in the macos libmpv
+- **player**: verify macos streams against the roots the keychain trusts
+- **player**: follow the keychain trust settings for tls exactly
+- **player**: name the security status codes the keychain export matches
+- **player**: fail closed on malformed trust settings
 ## 1.0.0 (2026-12-15)
 
 ### Features
