@@ -15,15 +15,14 @@ work=$(mktemp -d)
 port=8767
 system=/Library/Keychains/System.keychain
 
-cleanup() {
-    kill "${server:-}" 2>/dev/null || true
-    for name in trusted denied; do
-        sudo security remove-trusted-cert -d "$work/$name.pem" 2>/dev/null || true
-        sudo security delete-certificate -c "Oxyfin CI $name root" "$system" 2>/dev/null || true
-    done
-    rm -rf "$work"
+# The roots stay trusted: removing admin trust settings waits for an authorization dialog,
+# and the runner is discarded after the job.
+trap 'kill "${server:-}" 2>/dev/null || true; rm -rf "$work"' EXIT
+
+# bounded SECONDS COMMAND...: runs COMMAND, killed if it runs longer than SECONDS.
+bounded() {
+    perl -e 'alarm shift; exec @ARGV or die "exec: $!"' "$@"
 }
-trap cleanup EXIT
 
 cat >"$work/cert.cnf" <<'EOF'
 [req]
@@ -46,10 +45,10 @@ openssl req -new -newkey rsa:2048 -nodes -config "$work/cert.cnf" -subj /CN=127.
 openssl x509 -req -in "$work/leaf.csr" -CA "$work/trusted.pem" -CAkey "$work/trusted.key" \
     -CAcreateserial -days 2 -extfile "$work/cert.cnf" -extensions leaf -out "$work/leaf.pem" 2>/dev/null
 
-sudo security add-trusted-cert -d -r trustRoot -p ssl -k "$system" "$work/trusted.pem"
-sudo security add-trusted-cert -d -r deny -k "$system" "$work/denied.pem"
+bounded 60 sudo -n security add-trusted-cert -d -r trustRoot -p ssl -k "$system" "$work/trusted.pem"
+bounded 60 sudo -n security add-trusted-cert -d -r deny -k "$system" "$work/denied.pem"
 
-"$export_tool" "$work/bundle.pem"
+bounded 60 "$export_tool" "$work/bundle.pem"
 echo "bundle: $(grep -c 'BEGIN CERTIFICATE' "$work/bundle.pem") certificates"
 if ! grep -qxF "$(sed -n 2p "$work/trusted.pem")" "$work/bundle.pem"; then
     echo "error: the export lacks the root trusted for TLS" >&2
@@ -62,7 +61,7 @@ fi
 echo "the export holds the trusted root and not the denied one"
 
 mkdir "$work/media"
-curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$work/media/segment.ts" \
+curl --max-time 60 --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$work/media/segment.ts" \
     https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/gear1/fileSequence0.ts
 python3 "$here/../libmpv/tls13-server.py" "$port" "$work/leaf.pem" "$work/leaf.key" "$work/media" 2>"$work/log" &
 server=$!
@@ -77,6 +76,6 @@ if ! grep -qx listening "$work/log"; then
     cat "$work/log" >&2
     exit 1
 fi
-"$check" "https://127.0.0.1:$port/segment.ts" tls-verify=yes "tls-ca-file=$work/bundle.pem"
+bounded 180 "$check" "https://127.0.0.1:$port/segment.ts" tls-verify=yes "tls-ca-file=$work/bundle.pem"
 cat "$work/log"
 grep -q 'GET /segment.ts HTTP/1.1" 200 TLSv1.3$' "$work/log"
