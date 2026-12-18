@@ -3764,6 +3764,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-media-player",
  "raw-window-handle",
+ "security-framework 3.7.0",
  "slint",
  "thiserror 2.0.21",
  "windows",

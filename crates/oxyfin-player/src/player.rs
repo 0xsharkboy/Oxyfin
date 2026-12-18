@@ -41,6 +41,9 @@ pub struct PlayerOptions {
     /// defaults, except the outputs and `keep-open`, which the embedding relies on. Without
     /// the file, mpv reads no configuration at all.
     pub config_dir: Option<PathBuf>,
+    /// PEM file of the certificate authorities to verify HTTPS streams with, when it exists as
+    /// the player is created; libmpv's own default otherwise. A [`MPV_CONFIG_FILE`] can override it.
+    pub ca_file: Option<PathBuf>,
 }
 
 /// A libmpv player instance.
@@ -87,6 +90,11 @@ impl Player {
             .as_deref()
             .filter(|dir| dir.join(MPV_CONFIG_FILE).is_file())
             .and_then(Path::to_str);
+        let ca_file = options
+            .ca_file
+            .as_deref()
+            .filter(|file| file.is_file())
+            .and_then(Path::to_str);
         let mpv = Mpv::with_initializer(|init| {
             for (name, value) in embedding_options(options.video_output) {
                 init.set_option(name, value)?;
@@ -101,6 +109,9 @@ impl Player {
             // for the full downscaling kernel: 4K content then drops frames on a 1080p display.
             #[cfg(target_os = "windows")]
             init.set_option("correct-downscaling", "no")?;
+            if let Some(file) = ca_file {
+                init.set_option("tls-ca-file", file)?;
+            }
             if let Some(volume) = options.volume {
                 init.set_option("volume", volume.clamp(0.0, 100.0))?;
             }
