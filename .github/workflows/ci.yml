@@ -155,6 +155,7 @@ jobs:
       - uses: ./.github/actions/macos-libmpv
       # Public servers are verified against the certificates OpenSSL finds by default, as in the app.
       - name: Play HTTPS streams with this libmpv
+        timeout-minutes: 15
         run: |
           unset SSL_CERT_FILE SSL_CERT_DIR
           check=$RUNNER_TEMP/check
@@ -174,6 +175,7 @@ jobs:
         run: cargo build --release --locked -p oxyfin --features update-check
       # OpenSSL cannot read the Keychain, so Oxyfin hands mpv the roots it trusts for TLS.
       - name: Play a stream signed by a root trusted in the Keychain
+        timeout-minutes: 15
         run: |
           cargo build --release --locked -p oxyfin-player --no-default-features --example ca_bundle
           packaging/macos/check-keychain-ca.sh "$RUNNER_TEMP/check/MacOS/check-libmpv" target/release/examples/ca_bundle
