@@ -3,9 +3,10 @@
 #
 # In the admin trust settings of this Mac, trusts a root made here for TLS, denies a second and
 # trusts a third for S/MIME only. Exports the Keychain with CA_BUNDLE, the ca_bundle example of
-# oxyfin-player, checks that the export holds the first root and neither of the others, and plays a stream signed by the first root
-# from packaging/libmpv/tls13-server.py with CHECK_LIBMPV and the export as its CA file, as
-# Oxyfin does. Needs sudo without a password, openssl and a python3 with TLS 1.3.
+# oxyfin-player, checks that the export holds the first root and neither of the others, and
+# plays a stream signed by the first root from packaging/libmpv/tls13-server.py with
+# CHECK_LIBMPV and the export as its CA file, as Oxyfin does. Needs sudo without a password,
+# openssl and a python3 with TLS 1.3.
 set -euo pipefail
 
 check=$1
