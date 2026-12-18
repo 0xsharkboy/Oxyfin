@@ -3754,6 +3754,8 @@ name = "oxyfin-player"
 version = "1.0.0"
 dependencies = [
  "block2 0.6.2",
+ "core-foundation 0.10.1",
+ "core-foundation-sys",
  "glow",
  "libc",
  "libmpv2",
@@ -3765,6 +3767,7 @@ dependencies = [
  "objc2-media-player",
  "raw-window-handle",
  "security-framework 3.7.0",
+ "security-framework-sys",
  "slint",
  "thiserror 2.0.21",
  "windows",
