@@ -172,6 +172,11 @@ jobs:
         env:
           LIBRARY_PATH: ${{ runner.temp }}/libmpv/lib
         run: cargo build --release --locked -p oxyfin --features update-check
+      # OpenSSL cannot read the Keychain, so Oxyfin hands mpv the roots it trusts for TLS.
+      - name: Play a stream signed by a root trusted in the Keychain
+        run: |
+          cargo build --release --locked -p oxyfin-player --no-default-features --example ca_bundle
+          packaging/macos/check-keychain-ca.sh "$RUNNER_TEMP/check/MacOS/check-libmpv" target/release/examples/ca_bundle
       - name: Collect the binary and libmpv
         run: |
           mkdir -p out
