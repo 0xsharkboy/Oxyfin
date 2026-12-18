@@ -15,7 +15,7 @@ fn main() -> ExitCode {
 
 #[cfg(target_os = "macos")]
 fn export(path: &std::path::Path) -> ExitCode {
-    match oxyfin_player::ca_bundle::refresh(path) {
+    match oxyfin_player::ca_bundle::export(path) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("error: {error}");

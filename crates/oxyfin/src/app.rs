@@ -677,11 +677,12 @@ impl App {
                 runtime
                     .spawn_blocking(move || {
                         #[cfg(target_os = "macos")]
-                        if let Some(file) = &options.ca_file
-                            && let Err(error) = oxyfin_player::ca_bundle::refresh(file)
-                        {
-                            log::warn!("cannot export the Keychain certificates: {error}");
-                        }
+                        let options = PlayerOptions {
+                            ca_file: options
+                                .ca_file
+                                .filter(|file| oxyfin_player::ca_bundle::prepare(file)),
+                            ..options
+                        };
                         let (sink, events) = player_events();
                         Player::new(options, move |event| sink.send(event))
                             .map(|player| (Arc::new(player), events))
