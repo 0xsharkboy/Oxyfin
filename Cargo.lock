@@ -3705,7 +3705,7 @@ dependencies = [
 
 [[package]]
 name = "oxyfin"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "env_logger",
  "gethostname",
@@ -3729,7 +3729,7 @@ dependencies = [
 
 [[package]]
 name = "oxyfin-api"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "nix 0.32.0",
  "reqwest",
@@ -3744,7 +3744,7 @@ dependencies = [
 
 [[package]]
 name = "oxyfin-core"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "directories",
  "env_logger",
@@ -3764,7 +3764,7 @@ dependencies = [
 
 [[package]]
 name = "oxyfin-player"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "block2 0.6.2",
  "core-foundation 0.10.1",
