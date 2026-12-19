@@ -6,6 +6,7 @@ use oxyfin_api::{ItemId, MediaSourceInfo, PlayMethod, PlaySessionId, PlaybackRep
 use oxyfin_player::{Track, TrackId, TrackKind};
 
 use super::loader::{LoadRequest, Resume};
+use super::opening::Opening;
 use super::segments::{SkippableSegment, active};
 use super::stalls::Stalls;
 use super::tracks::{Delivery, TrackMap};
@@ -39,6 +40,8 @@ pub(super) struct Current {
     /// The request that loaded the item.
     pub(super) request: Option<LoadRequest>,
     pub(super) loaded: bool,
+    /// Whether a server conversion sent its first data in time.
+    pub(super) opening: Opening,
     pub(super) map: Option<TrackMap>,
     pub(super) externals: Vec<(i32, TrackId)>,
     pub(super) external_urls: Vec<(i32, String)>,
@@ -94,6 +97,7 @@ impl Current {
             resume: None,
             request: None,
             loaded: false,
+            opening: Opening::default(),
             map: None,
             externals: Vec::new(),
             external_urls: Vec::new(),

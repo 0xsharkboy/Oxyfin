@@ -49,6 +49,7 @@ pub fn playback_error_message(error: &PlaybackError) -> Message {
         PlaybackError::NoPlayableSource => Message::NoPlayableSource,
         PlaybackError::NothingToPlay => Message::NothingToPlay,
         PlaybackError::LoadFailed { .. } => Message::LoadFailed,
+        PlaybackError::ConversionFailed => Message::ConversionFailed,
         PlaybackError::Network => Message::ServerUnreachable,
         PlaybackError::Server { .. } => Message::ServerError,
         PlaybackError::Command { .. } => Message::CommandFailed,
@@ -830,6 +831,7 @@ mod tests {
                 PlaybackError::LoadFailed { detail: "x".into() },
                 Message::LoadFailed,
             ),
+            (PlaybackError::ConversionFailed, Message::ConversionFailed),
             (PlaybackError::Network, Message::ServerUnreachable),
             (PlaybackError::Server { status: 500 }, Message::ServerError),
             (

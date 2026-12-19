@@ -9,8 +9,8 @@ use std::time::Duration;
 use common::{bodies, fixture, session, wait_requests};
 use oxyfin_api::ItemId;
 use oxyfin_core::{
-    Paths, PlayMode, PlaybackCommand, PlaybackController, PlaybackEvent, PlaybackTimings,
-    TrackMemory, player_events,
+    Paths, PlayMode, PlaybackCommand, PlaybackController, PlaybackError, PlaybackEvent,
+    PlaybackTimings, TrackMemory, player_events,
 };
 use oxyfin_player::{Player, PlayerOptions, VideoOutput};
 use serde_json::{Value, json};
@@ -222,5 +222,135 @@ async fn real_player_reports_start() {
     assert!(progress.is_empty(), "{progress:?}");
     assert_eq!(changes, 0, "{after:?}");
     assert_eq!(bodies(&mock, START).await.len(), 1);
+    handle.shutdown().await;
+}
+
+/// PlaybackInfo of a source the server only converts, through HLS.
+fn conversion_info() -> Value {
+    json!({
+        "MediaSources": [{
+            "Id": SOURCE_ID,
+            "Container": "mkv",
+            "RunTimeTicks": 72_000_000_000_i64,
+            "SupportsDirectPlay": false,
+            "SupportsDirectStream": false,
+            "SupportsTranscoding": true,
+            "TranscodingUrl": format!(
+                "/videos/{MOVIE_ID}/master.m3u8?MediaSourceId={SOURCE_ID}&PlaySessionId=e2e-session"
+            ),
+            "TranscodingSubProtocol": "hls",
+            "MediaStreams": [
+                { "Index": 0, "Type": "Video", "Codec": "h264" },
+                { "Index": 1, "Type": "Audio", "Codec": "aac", "Channels": 2, "IsDefault": true }
+            ]
+        }],
+        "PlaySessionId": "e2e-session"
+    })
+}
+
+/// The playlists of a two-hour conversion in 3 s segments, as the server lists them before its
+/// encoder wrote any.
+fn playlists() -> (String, String) {
+    let master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=859220,CODECS=\"avc1.64000C,mp4a.40.2\"\n\
+                  main.m3u8?PlaySessionId=e2e-session\n"
+        .to_owned();
+    let mut main = "#EXTM3U\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-VERSION:3\n\
+                    #EXT-X-TARGETDURATION:3\n#EXT-X-MEDIA-SEQUENCE:0\n"
+        .to_owned();
+    for segment in 0..2400 {
+        main.push_str(&format!(
+            "#EXTINF:3.000000, nodesc\nhls1/main/{segment}.ts?PlaySessionId=e2e-session\n"
+        ));
+    }
+    main.push_str("#EXT-X-ENDLIST\n");
+    (master, main)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_conversion_that_sends_nothing_stops_on_an_error() {
+    let mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(format!("/Items/{MOVIE_ID}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("item_movie")))
+        .mount(&mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path(format!("/Items/{MOVIE_ID}/PlaybackInfo")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(conversion_info()))
+        .mount(&mock)
+        .await;
+    let (master, main) = playlists();
+    for (name, body) in [("master.m3u8", master), ("main.m3u8", main)] {
+        Mock::given(method("GET"))
+            .and(path(format!("/videos/{MOVIE_ID}/{name}")))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .insert_header("Content-Type", "application/vnd.apple.mpegurl")
+                    .set_body_string(body),
+            )
+            .mount(&mock)
+            .await;
+    }
+    // The server holds each segment request while its encoder, here dead, would write it.
+    Mock::given(method("GET"))
+        .and(wiremock::matchers::path_regex(r"/hls1/main/\d+\.ts$"))
+        .respond_with(ResponseTemplate::new(500).set_delay(Duration::from_secs(120)))
+        .mount(&mock)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path("/Videos/ActiveEncodings"))
+        .respond_with(ResponseTemplate::new(204))
+        .mount(&mock)
+        .await;
+    for route in [START, PROGRESS, STOPPED] {
+        Mock::given(method("POST"))
+            .and(path(route))
+            .respond_with(ResponseTemplate::new(204))
+            .mount(&mock)
+            .await;
+    }
+    let (sink, events) = player_events();
+    let player = Player::new(
+        PlayerOptions {
+            video_output: VideoOutput::None,
+            ..PlayerOptions::default()
+        },
+        move |event| sink.send(event),
+    )
+    .unwrap_or_else(|err| panic!("cannot create the player: {err}"));
+    let data = tempfile::tempdir().unwrap_or_else(|err| panic!("no temporary directory: {err}"));
+    let (handle, mut events) = PlaybackController::spawn_with_timings(
+        session(&mock),
+        Arc::new(player),
+        events,
+        PlaybackTimings {
+            progress_interval: Duration::from_secs(3600),
+            conversion_start: Duration::from_secs(3),
+            ..PlaybackTimings::default()
+        },
+        TrackMemory::load(&Paths::under(data.path()), ACCOUNT),
+    );
+    handle.send(PlaybackCommand::Play {
+        item: ItemId::from(MOVIE_ID),
+        mode: PlayMode::FromStart,
+    });
+
+    let seen = until(&mut events, |e| matches!(e, PlaybackEvent::Error(_))).await;
+    assert_eq!(
+        seen.last(),
+        Some(&PlaybackEvent::Error(PlaybackError::ConversionFailed)),
+        "{seen:?}"
+    );
+    assert!(
+        !seen
+            .iter()
+            .any(|e| matches!(e, PlaybackEvent::Ready { .. })),
+        "{seen:?}"
+    );
+    wait_requests(&mock, "/Videos/ActiveEncodings", 1).await;
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    while let Ok(event) = events.try_recv() {
+        assert!(!matches!(event, PlaybackEvent::Error(_)), "{event:?}");
+    }
     handle.shutdown().await;
 }

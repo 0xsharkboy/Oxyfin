@@ -341,6 +341,7 @@ export enum Message {
     no-playable-source,
     nothing-to-play,
     load-failed,
+    conversion-failed,
     command-failed,
     playback-unavailable,
     subtitle-not-added,
@@ -453,6 +454,9 @@ export global Messages {
         }
         if m == Message.load-failed {
             return @tr("This item could not be loaded.");
+        }
+        if m == Message.conversion-failed {
+            return @tr("The server could not convert this video.");
         }
         if m == Message.command-failed {
             return @tr("The player could not complete that action.");
