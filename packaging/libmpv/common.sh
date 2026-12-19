@@ -40,11 +40,27 @@ have() {
     done
 }
 
+# collect_license NAME VERSION SPDX URL SRC FILE...: copies the license FILEs of the source tree SRC into
+# $prefix/share/licenses/NAME, with a COMPONENT line that packaging/licenses/notices.sh lists. It fails when
+# a file is missing, so a source that moves its license is noticed at the next build.
+collect_license() {
+    local name=$1 version=$2 spdx=$3 url=$4 src=$5 file
+    shift 5
+    local dir=$prefix/share/licenses/$name
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    for file in "$@"; do
+        cp "$src/$file" "$dir/"
+    done
+    printf "%s|%s|%s|%s\n" "$name" "$version" "$spdx" "$url" >"$dir/COMPONENT"
+}
+
 build_dav1d() {
     fetch dav1d https://downloads.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz \
         ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e
     meson_build "$work/dav1d" -Denable_asm=true -Denable_tools=false -Denable_tests=false \
         -Denable_examples=false -Denable_docs=false
+    collect_license dav1d 1.5.5 BSD-2-Clause https://code.videolan.org/videolan/dav1d "$work/dav1d" COPYING
 }
 
 build_freetype() {
@@ -52,12 +68,15 @@ build_freetype() {
         93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5
     meson_build "$work/freetype" -Dzlib=internal -Dharfbuzz=disabled -Dbzip2=disabled \
         -Dpng=disabled -Dbrotli=disabled -Dtests=disabled
+    collect_license freetype 2.15.0 "FTL OR GPL-2.0-or-later (with zlib code under the zlib license)" https://freetype.org \
+        "$work/freetype" LICENSE.TXT docs/FTL.TXT docs/GPLv2.TXT
 }
 
 build_fribidi() {
     fetch fribidi https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz \
         1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f
     meson_build "$work/fribidi" -Ddocs=false -Dbin=false -Dtests=false
+    collect_license fribidi 1.0.18 LGPL-2.1-or-later https://github.com/fribidi/fribidi "$work/fribidi" COPYING
 }
 
 build_harfbuzz() {
@@ -66,6 +85,7 @@ build_harfbuzz() {
     meson_build "$work/harfbuzz" -Dfreetype=disabled -Dtests=disabled -Dutilities=disabled \
         -Draster=disabled -Dvector=disabled -Dgpu=disabled -Dsubset=disabled \
         -Ddocs=disabled -Dintrospection=disabled
+    collect_license harfbuzz 15.2.0 MIT https://github.com/harfbuzz/harfbuzz "$work/harfbuzz" COPYING
 }
 
 build_libplacebo() {
@@ -92,6 +112,12 @@ build_libplacebo() {
         -Dvulkan=disabled -Dd3d11=disabled -Dglslang=disabled -Dshaderc=disabled \
         -Dlcms=disabled -Dlibdovi=disabled -Dunwind=disabled -Dxxhash=disabled \
         -Ddemos=false -Dtests=false
+    collect_license libplacebo 7.387.0 LGPL-2.1-or-later https://code.videolan.org/videolan/libplacebo "$work/libplacebo" LICENSE
+    collect_license fast_float 97b54ca "Apache-2.0 OR MIT OR BSL-1.0" https://github.com/fastfloat/fast_float \
+        "$work/libplacebo/3rdparty/fast_float" LICENSE-APACHE LICENSE-MIT LICENSE-BOOST
+    collect_license glad 73db193 MIT https://github.com/Dav1dde/glad "$work/libplacebo/3rdparty/glad" LICENSE
+    collect_license Vulkan-Headers 74d8a6c "Apache-2.0 OR MIT" https://github.com/KhronosGroup/Vulkan-Headers \
+        "$work/libplacebo/3rdparty/Vulkan-Headers" LICENSE.md LICENSES/Apache-2.0.txt LICENSES/MIT.txt
 }
 
 # run_steps: runs build_STEP for each STEP of the steps array. Each step leaves a stamp in
