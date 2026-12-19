@@ -91,6 +91,23 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.1" date="2026-12-19">
+      <description>
+        <p>
+          Oxyfin 1.1.1 no longer waits forever when the server cannot convert a video, and its
+          downloads now include the licenses of the software they bundle.
+        </p>
+        <ul>
+          <li>When the server accepts to convert a video but sends nothing, Oxyfin shows an error with Retry instead of loading forever, and tells a lost connection apart</li>
+          <li>Retry after a failed conversion plays the file as is, without offering the same conversion again</li>
+          <li>A quality chosen while a video opens now applies</li>
+          <li>External subtitles no longer briefly count as a track change when playback starts</li>
+          <li>The Windows, macOS, AppImage and Flatpak downloads include the license notices of the libraries and Rust crates they bundle</li>
+          <li>Updated dependencies</li>
+        </ul>
+      </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v1.1.1</url>
+    </release>
     <release version="1.1.0" date="2026-12-18">
       <description>
         <p>

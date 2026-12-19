@@ -2,6 +2,14 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
+## 1.1.1 (2026-12-19)
+
+### Bug fixes
+
+- **core**: await an external subtitle that is still being added
+- **core**: ignore track lists read before the external subtitles
+- **core**: show an error when the server cannot convert a video
+- **core**: tell a lost server from a failed conversion, do not retry it
 ## 1.1.0 (2026-12-18)
 
 ### Features
