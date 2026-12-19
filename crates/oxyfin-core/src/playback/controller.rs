@@ -38,6 +38,15 @@ use super::types::{
 use crate::error::CoreError;
 use crate::models::Episode;
 
+/// Whether the server answered once a conversion of `item` failed, for the check numbered
+/// `serial`.
+#[derive(Debug)]
+struct Pinged {
+    serial: u64,
+    item: ItemId,
+    reachable: bool,
+}
+
 #[derive(Debug)]
 enum Message {
     Command(PlaybackCommand),
@@ -149,6 +158,15 @@ pub struct PlaybackController {
     /// The item whose video the server encodes again, as mpv cannot decode it: every load of
     /// it is a conversion until another item plays or the user tries it again as is.
     video_conversion: Option<ItemId>,
+    /// The item whose conversion the server could not make: it plays as is only, until another
+    /// item plays or the quality changes.
+    unconvertible: Option<ItemId>,
+    /// Where the checks of the server after a failed conversion answer.
+    pings: UnboundedSender<Pinged>,
+    /// The check in progress, if any, with its serial number.
+    ping: Option<(u64, tokio::task::JoinHandle<()>)>,
+    /// Serial number of the latest check.
+    ping_serial: u64,
 }
 
 impl PlaybackController {
@@ -193,6 +211,7 @@ impl PlaybackController {
         let closing = Arc::new(AtomicBool::new(false));
         let (loader, loads) = Loader::new();
         let (refreshes, refreshed) = unbounded_channel();
+        let (pings, pinged) = unbounded_channel();
         let controller = Self {
             reporter: Reporter::spawn(session.clone(), reported_sender),
             stop_reports: 0,
@@ -231,8 +250,12 @@ impl PlaybackController {
             reloaded: None,
             advised: None,
             video_conversion: None,
+            unconvertible: None,
+            pings,
+            ping: None,
+            ping_serial: 0,
         };
-        tokio::spawn(controller.run(message_receiver, reported, loads, refreshed));
+        tokio::spawn(controller.run(message_receiver, reported, loads, refreshed, pinged));
         (
             PlaybackHandle {
                 messages,
@@ -249,6 +272,7 @@ impl PlaybackController {
         mut reported: UnboundedReceiver<Reported>,
         mut loads: UnboundedReceiver<LoadMessage>,
         mut refreshed: UnboundedReceiver<Refreshed>,
+        mut pinged: UnboundedReceiver<Pinged>,
     ) {
         loop {
             let deadline = self.next_progress;
@@ -281,6 +305,7 @@ impl PlaybackController {
                 },
                 Some(message) = loads.recv() => self.on_load(message),
                 Some(refreshed) = refreshed.recv() => self.on_refreshed(refreshed),
+                Some(pinged) = pinged.recv() => self.on_pinged(pinged),
                 Some(reported) = reported.recv() => match reported {
                     Reported::Expired => {
                         // The reporter drops every report after a 401: no stop is answered.
@@ -1045,6 +1070,9 @@ impl PlaybackController {
     /// Stops the current item and starts fetching `item`; the controller
     /// keeps running meanwhile and loads it once fetched.
     fn play(&mut self, item: ItemId, mode: PlayMode) {
+        if self.unconvertible.as_ref() != Some(&item) {
+            self.unconvertible = None;
+        }
         self.converted = false;
         self.advised = None;
         self.video_conversion = None;
@@ -1080,6 +1108,7 @@ impl PlaybackController {
         {
             self.reloaded = None;
         }
+        self.abort_ping();
         self.cancel_countdown();
         self.release(true);
         self.navigation = None;
@@ -1126,6 +1155,8 @@ impl PlaybackController {
                 request.mode = PlayMode::Auto;
             }
             request.options.transcode_only = transcode_only;
+            request.options.max_streaming_bitrate = self.quality.max_bitrate();
+            request.options.max_height = self.quality.max_height();
             return request;
         }
         let resume = Resume {
@@ -1168,7 +1199,8 @@ impl PlaybackController {
     /// one per choice of the user.
     fn conversion(&self, current: &Current) -> Option<LoadRequest> {
         let direct = matches!(current.delivery, Delivery::Direct);
-        (direct && !self.converted && !current.ended && !self.closing())
+        let unconvertible = self.unconvertible.as_ref() == Some(&current.item);
+        (direct && !unconvertible && !self.converted && !current.ended && !self.closing())
             .then(|| self.request_again(current, None, None, true))
     }
 
@@ -1199,17 +1231,66 @@ impl PlaybackController {
             }
             return self.start_conversion(request, message);
         }
-        let error = if media && current.opening.waiting() {
-            log::warn!("the server could not convert the item: {message}");
-            PlaybackError::ConversionFailed
-        } else {
-            PlaybackError::load(message)
-        };
         let failed = self.request_again(&current, None, None, false);
         self.navigation = None;
         self.drop_wanted();
         self.failed = Some(failed);
-        self.emit(PlaybackEvent::Error(error));
+        if media && current.opening.waiting() {
+            log::warn!("the conversion sent nothing ({message}), checking the server");
+            return self.check_server(current.item);
+        }
+        self.emit(PlaybackEvent::Error(PlaybackError::load(message)));
+    }
+
+    /// Asks the server whether it answers, to tell the failed conversion of `item` from a lost
+    /// connection; the error follows the answer.
+    fn check_server(&mut self, item: ItemId) {
+        self.abort_ping();
+        self.ping_serial += 1;
+        let serial = self.ping_serial;
+        let server = self.session.server().clone();
+        let pings = self.pings.clone();
+        let limit = self.timings.ping_timeout;
+        let task = tokio::spawn(async move {
+            let reachable = match tokio::time::timeout(limit, server.public_info()).await {
+                Ok(Ok(_)) => true,
+                Ok(Err(error)) => !matches!(CoreError::from(error), CoreError::Network(_)),
+                Err(_) => false,
+            };
+            let _ = pings.send(Pinged {
+                serial,
+                item,
+                reachable,
+            });
+        });
+        self.ping = Some((serial, task));
+    }
+
+    fn abort_ping(&mut self) {
+        if let Some((_, task)) = self.ping.take() {
+            task.abort();
+        }
+    }
+
+    /// Tells why the conversion failed, once the server answered or not.
+    fn on_pinged(&mut self, pinged: Pinged) {
+        if self
+            .ping
+            .as_ref()
+            .is_none_or(|(serial, _)| *serial != pinged.serial)
+            || self.closing()
+        {
+            return;
+        }
+        self.ping = None;
+        if pinged.reachable {
+            log::warn!("the server could not convert the item");
+            self.unconvertible = Some(pinged.item);
+            self.emit(PlaybackEvent::Error(PlaybackError::ConversionFailed));
+        } else {
+            log::warn!("the server does not answer either");
+            self.emit(PlaybackEvent::Error(PlaybackError::Network));
+        }
     }
 
     /// The server conversion of the current item sent nothing in time: playback stops on an
@@ -1236,6 +1317,7 @@ impl PlaybackController {
             return;
         }
         self.quality = quality;
+        self.unconvertible = None;
         if self.failed.is_some() {
             return self.load_failed_again();
         }
@@ -1254,6 +1336,7 @@ impl PlaybackController {
 
     /// Abandons the item being fetched or waiting to load, if any.
     fn cancel_load(&mut self) {
+        self.abort_ping();
         self.loader.cancel();
         self.pending = None;
         self.loading = false;
@@ -1365,7 +1448,13 @@ impl PlaybackController {
             prepared.siblings,
         );
         let transcoded = matches!(prepared.delivery, Delivery::Transcoded { .. });
-        current.opening = Opening::new(transcoded, Instant::now(), self.timings.conversion_start);
+        let paused = prepared.resume.is_some_and(|resume| resume.paused);
+        current.opening = Opening::new(
+            transcoded,
+            paused,
+            Instant::now(),
+            self.timings.conversion_start,
+        );
         current.series = prepared.series;
         current.delivery = prepared.delivery;
         current.resume = prepared.resume;
@@ -1757,7 +1846,8 @@ impl PlaybackController {
         if !current.video.undecodable(has_video) || closing {
             return;
         }
-        let convertible = self.video_conversion.as_ref() != Some(&current.item);
+        let convertible = self.video_conversion.as_ref() != Some(&current.item)
+            && self.unconvertible.as_ref() != Some(&current.item);
         log::warn!("mpv decodes no picture of the video (a conversion may: {convertible})");
         self.emit(PlaybackEvent::VideoUndecodable { convertible });
     }
@@ -1772,7 +1862,10 @@ impl PlaybackController {
         else {
             return;
         };
-        if self.closing() || self.video_conversion.as_ref() == Some(&current.item) {
+        if self.closing()
+            || self.video_conversion.as_ref() == Some(&current.item)
+            || self.unconvertible.as_ref() == Some(&current.item)
+        {
             return;
         }
         log::info!("asking the server to encode the video again");
@@ -1799,6 +1892,7 @@ impl PlaybackController {
             return;
         }
         current.paused = paused;
+        current.opening.paused(paused, Instant::now());
         let reporting = current.reporting();
         self.update_buffering();
         if reporting {

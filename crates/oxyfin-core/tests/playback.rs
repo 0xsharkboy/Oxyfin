@@ -292,7 +292,8 @@ fn default_timings_follow_the_spec() {
     assert_eq!(timings.shutdown_timeout, Duration::from_secs(2));
     assert_eq!(timings.unload_grace, UNLOAD_GRACE);
     assert_eq!(timings.unload_grace, Duration::from_millis(500));
-    assert_eq!(timings.conversion_start, Duration::from_secs(60));
+    assert_eq!(timings.conversion_start, Duration::from_secs(90));
+    assert_eq!(timings.ping_timeout, Duration::from_secs(5));
 }
 
 #[tokio::test]
@@ -5702,4 +5703,179 @@ async fn a_retry_after_a_failed_video_conversion_plays_the_file_as_is() {
     assert_eq!(infos[1]["AllowVideoStreamCopy"], json!(false));
     assert_eq!(infos[2]["AllowVideoStreamCopy"], json!(true));
     assert_eq!(infos[2]["EnableDirectPlay"], json!(true));
+
+    // The item plays as is only: no offer, no conversion asked or started by itself.
+    h.file_loaded().await;
+    h.sink.send(PlayerEvent::VideoDecoderFailed(
+        "Failed to initialize a decoder for codec 'hevc'.".into(),
+    ));
+    assert_eq!(
+        wait_event(&mut h.events, is_undecodable).await,
+        PlaybackEvent::VideoUndecodable { convertible: false }
+    );
+    h.handle.send(PlaybackCommand::ConvertVideo);
+    h.sink.send(load_error());
+    let error = wait_event(&mut h.events, is_error).await;
+    assert!(
+        matches!(
+            error,
+            PlaybackEvent::Error(PlaybackError::LoadFailed { .. })
+        ),
+        "{error:?}"
+    );
+    assert_eq!(h.loads().len(), 3);
+
+    // Another item ends it.
+    h.play_item(OTHER_ID, PlayMode::Auto).await;
+    h.play(PlayMode::Auto).await;
+    h.sink.send(load_error());
+    wait_event(&mut h.events, |e| *e == PlaybackEvent::Converting).await;
+    let converted = h.wait_load(6).await;
+    assert!(converted.location.contains("/master.m3u8?"));
+}
+
+/// Plays the movie, asks for the conversion of its video and lets the conversion fail.
+async fn failed_video_conversion(h: &mut Harness) {
+    h.start().await;
+    h.sink.send(PlayerEvent::VideoDecoderFailed(
+        "Failed to initialize a decoder for codec 'hevc'.".into(),
+    ));
+    wait_event(&mut h.events, is_undecodable).await;
+    h.handle.send(PlaybackCommand::ConvertVideo);
+    h.wait_load(2).await;
+    h.sink.send(load_error());
+}
+
+#[tokio::test]
+async fn a_quality_change_offers_the_conversion_again() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    let mut h = harness_on(mock, quiet()).await;
+    failed_video_conversion(&mut h).await;
+    let error = wait_event(&mut h.events, is_error).await;
+    assert_eq!(error, PlaybackEvent::Error(PlaybackError::ConversionFailed));
+    h.handle.send(PlaybackCommand::SetQuality(LOW));
+    let load = h.wait_load(3).await;
+    assert!(load.location.contains("/stream?static=true"));
+    h.file_loaded().await;
+    h.sink.send(PlayerEvent::VideoDecoderFailed(
+        "Failed to initialize a decoder for codec 'hevc'.".into(),
+    ));
+    assert_eq!(
+        wait_event(&mut h.events, is_undecodable).await,
+        PlaybackEvent::VideoUndecodable { convertible: true }
+    );
+}
+
+#[tokio::test]
+async fn a_server_that_answers_is_told_it_cannot_convert() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    Mock::given(method("GET"))
+        .and(path("/System/Info/Public"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("system_info_public")))
+        .mount(&mock)
+        .await;
+    let mut h = harness_on(mock, quiet()).await;
+    failed_video_conversion(&mut h).await;
+    let error = wait_event(&mut h.events, is_error).await;
+    assert_eq!(error, PlaybackEvent::Error(PlaybackError::ConversionFailed));
+    assert_eq!(bodies(&h.mock, "/System/Info/Public").await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_server_that_no_longer_answers_is_a_network_error() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    Mock::given(method("GET"))
+        .and(path("/System/Info/Public"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(fixture("system_info_public"))
+                .set_delay(Duration::from_secs(3)),
+        )
+        .mount(&mock)
+        .await;
+    let timings = PlaybackTimings {
+        ping_timeout: Duration::from_millis(200),
+        ..quiet()
+    };
+    let mut h = harness_on(mock, timings).await;
+    failed_video_conversion(&mut h).await;
+    let error = wait_event(&mut h.events, is_error).await;
+    assert_eq!(error, PlaybackEvent::Error(PlaybackError::Network));
+
+    // The conversion is not held against the item.
+    h.handle.send(PlaybackCommand::Retry);
+    h.wait_load(3).await;
+    h.file_loaded().await;
+    h.sink.send(PlayerEvent::VideoDecoderFailed(
+        "Failed to initialize a decoder for codec 'hevc'.".into(),
+    ));
+    assert_eq!(
+        wait_event(&mut h.events, is_undecodable).await,
+        PlaybackEvent::VideoUndecodable { convertible: true }
+    );
+}
+
+#[tokio::test]
+async fn a_quality_change_while_a_conversion_opens_restarts_its_clock() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    mount_transcode_for(&mock, 1_500_000).await;
+    let mut h = harness_on(mock, short_conversion(Duration::from_millis(800))).await;
+    converting(&mut h).await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    h.handle.send(PlaybackCommand::SetQuality(LOW));
+    let load = h.wait_load(3).await;
+    assert!(load.location.contains("/master.m3u8?"), "{}", load.location);
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    let seen = settle(&mut h).await;
+    assert!(
+        !seen.iter().any(is_error),
+        "the first clock is gone: {seen:?}"
+    );
+    let error = wait_event(&mut h.events, is_error).await;
+    assert_eq!(error, PlaybackEvent::Error(PlaybackError::ConversionFailed));
+}
+
+#[tokio::test]
+async fn an_audio_reload_while_a_conversion_opens_restarts_its_clock() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    let mut h = harness_on(mock, short_conversion(Duration::from_millis(800))).await;
+    converting(&mut h).await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    h.handle.send(PlaybackCommand::SelectAudio(3));
+    let load = h.wait_load(3).await;
+    assert!(load.location.contains("/master.m3u8?"), "{}", load.location);
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    let seen = settle(&mut h).await;
+    assert!(
+        !seen.iter().any(is_error),
+        "the first clock is gone: {seen:?}"
+    );
+    let error = wait_event(&mut h.events, is_error).await;
+    assert_eq!(error, PlaybackEvent::Error(PlaybackError::ConversionFailed));
+}
+
+#[tokio::test]
+async fn a_paused_conversion_waits_for_its_data_until_resumed() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    let mut h = harness_on(mock, short_conversion(Duration::from_millis(300))).await;
+    h.start().await;
+    h.move_to(Duration::from_secs(5)).await;
+    h.sink.send(PlayerEvent::Paused(true));
+    wait_event(&mut h.events, |e| *e == PlaybackEvent::Paused(true)).await;
+    h.sink.send(load_error());
+    wait_event(&mut h.events, |e| *e == PlaybackEvent::Converting).await;
+    h.wait_load(2).await;
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    let seen = settle(&mut h).await;
+    assert!(!seen.iter().any(is_error), "{seen:?}");
+
+    h.sink.send(PlayerEvent::Paused(false));
+    let error = wait_event(&mut h.events, is_error).await;
+    assert_eq!(error, PlaybackEvent::Error(PlaybackError::ConversionFailed));
 }

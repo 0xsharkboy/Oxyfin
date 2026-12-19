@@ -42,7 +42,10 @@ pub const STALL_LIMIT: Duration = Duration::from_secs(10);
 pub const STALL_WINDOW: Duration = Duration::from_secs(60);
 /// Time a server conversion may take to send the player its first data. The server holds a
 /// segment request while its encoder works, so a slow encoder delays playback without failing.
-pub const CONVERSION_START: Duration = Duration::from_secs(60);
+pub const CONVERSION_START: Duration = Duration::from_secs(90);
+/// Longest wait for the server to answer, when a conversion failed, to tell its failure from a
+/// lost connection.
+pub const PING_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Durations driving the controller's timers.
 ///
@@ -70,6 +73,9 @@ pub struct PlaybackTimings {
     /// Time a server conversion may take to send the player its first data before
     /// [`PlaybackError::ConversionFailed`].
     pub conversion_start: Duration,
+    /// Longest wait for the server to answer, when a conversion failed, before
+    /// [`PlaybackError::Network`] is told instead of [`PlaybackError::ConversionFailed`].
+    pub ping_timeout: Duration,
 }
 
 impl Default for PlaybackTimings {
@@ -83,6 +89,7 @@ impl Default for PlaybackTimings {
             stall_limit: STALL_LIMIT,
             stall_window: STALL_WINDOW,
             conversion_start: CONVERSION_START,
+            ping_timeout: PING_TIMEOUT,
         }
     }
 }
@@ -404,7 +411,8 @@ pub enum PlaybackEvent {
     /// decoder for it, or the sound played a few seconds with no picture
     /// decoded. Sent at most once per load, never for an item without video.
     /// When `convertible`, [`PlaybackCommand::ConvertVideo`] plays it through a
-    /// server conversion; otherwise its video is encoded again already.
+    /// server conversion; otherwise its video is encoded again already, or the server could
+    /// not convert the item.
     VideoUndecodable {
         /// Whether [`PlaybackCommand::ConvertVideo`] applies.
         convertible: bool,
@@ -459,7 +467,9 @@ pub enum PlaybackError {
     #[error("the series has no episode to watch")]
     NothingToPlay,
     /// The server converts the media but sent none of it: the converted stream failed to open,
-    /// or nothing arrived within [`PlaybackTimings::conversion_start`].
+    /// or nothing arrived within [`PlaybackTimings::conversion_start`], while the server still
+    /// answers. The item is then played as is only, with no conversion, until another item
+    /// plays or the quality changes.
     #[error("the server could not convert the media")]
     ConversionFailed,
     /// The media could not be loaded or stopped playing on an error.
