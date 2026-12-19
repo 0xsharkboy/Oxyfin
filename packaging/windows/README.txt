@@ -29,3 +29,7 @@ License
 Oxyfin is free software under the GNU General Public License version 3, in
 LICENSE.txt. libmpv-2.dll is a build of mpv (https://mpv.io) and FFmpeg by
 shinchiro (https://github.com/shinchiro/mpv-winbuild-cmake), under the GPL.
+
+The licenses folder holds THIRD-PARTY-NOTICES.txt, which lists what Oxyfin bundles, the
+license texts of those components and of the Rust crates linked into oxyfin.exe, and a
+NOTICE.txt about libmpv-2.dll.

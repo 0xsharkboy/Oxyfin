@@ -3,7 +3,8 @@
 Packs the release build of Oxyfin and libmpv into a zip that runs on a clean Windows.
 
 .DESCRIPTION
-Copies oxyfin.exe, libmpv-2.dll, README.txt and the license into a folder, checks with
+Copies oxyfin.exe, libmpv-2.dll, README.txt, the license and the licenses folder of the third-party
+notices (made by packaging/licenses/assemble.sh) into a folder, checks with
 dumpbin that every DLL they import is either in the folder or part of Windows, and zips
 the folder. Build the binary with the static C runtime so that it does not need the
 Visual C++ redistributable.
@@ -13,6 +14,8 @@ param(
     [string]$Binary,
     [Parameter(Mandatory = $true)]
     [string]$MpvDir,
+    [Parameter(Mandatory = $true)]
+    [string]$Licenses,
     [Parameter(Mandatory = $true)]
     [string]$Version,
     [Parameter(Mandatory = $true)]
@@ -33,6 +36,8 @@ Copy-Item $Binary (Join-Path $stage 'oxyfin.exe')
 Copy-Item (Join-Path $MpvDir 'libmpv-2.dll') $stage
 Copy-Item (Join-Path $PSScriptRoot 'README.txt') $stage
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $stage 'LICENSE.txt')
+Copy-Item -Recurse $Licenses (Join-Path $stage 'licenses')
+if (-not (Test-Path (Join-Path $stage 'licenses\THIRD-PARTY-NOTICES.txt'))) { throw 'the licenses folder has no THIRD-PARTY-NOTICES.txt' }
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath

@@ -1,0 +1,16 @@
+libmpv-2.dll
+============
+
+libmpv-2.dll is a prebuilt libmpv for Windows, not built by Oxyfin: the archive pinned in
+packaging/windows/fetch-mpv.ps1 of the Oxyfin sources, from
+https://sourceforge.net/projects/mpv-player-windows/files/libmpv/. Its builds come from
+https://github.com/shinchiro/mpv-winbuild-cmake, which lists the sources it builds in its
+packages folder. The DLL reports itself as mpv v0.42.0-5-g55d3feb45.
+
+The DLL links mpv, FFmpeg, libplacebo, libass, libbluray, LuaJIT and other libraries into one file.
+The archive says nothing about the license the DLL is distributed under, ships no license
+text and lists no component, and the DLL does not state its FFmpeg license either. This folder
+holds only the files of mpv itself, taken from the mpv commit the DLL reports (Copyright,
+LICENSE.GPL, LICENSE.LGPL); mpv is under the GPL version 2 or later unless built without its
+GPL-only files. The licenses of the other libraries are those of the versions that
+mpv-winbuild-cmake pins for the build of 2026-11-08, found with the sources in its repository.
