@@ -3747,6 +3747,7 @@ name = "oxyfin-core"
 version = "1.1.0"
 dependencies = [
  "directories",
+ "env_logger",
  "keyring",
  "log",
  "oxyfin-api",

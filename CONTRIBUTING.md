@@ -208,6 +208,12 @@ cargo test -p oxyfin-api --test live_read -- --ignored
 cargo test -p oxyfin-api --test live_write -- --ignored --test-threads=1
 ```
 
+`live_conversion` plays "Video Without A Picture" with the real mpv, asks for its conversion and checks that the server's failure ends on an error. It needs a server started with `OXYFIN_TEST_UNDECODABLE_VIDEO=1`, and also refuses to run without `OXYFIN_TEST_DISPOSABLE=1`. `RUST_LOG=info` shows its log:
+
+```sh
+cargo test -p oxyfin-core --test live_conversion -- --ignored --nocapture
+```
+
 With a variable missing, the tests fail and name it instead of passing silently.
 
 `live_write` marks items played, toggles favorites, reports playback progress and signs out. It refuses to run unless `OXYFIN_TEST_DISPOSABLE=1`, which only the script sets. Never set it by hand and never point `live_write` at a personal server: it would alter your watch history and resume positions.
