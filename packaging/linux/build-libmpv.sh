@@ -45,6 +45,7 @@ build_openssl() {
             no-shared no-module no-tests no-docs no-apps -fPIC
         make -j"$jobs"
         make install_sw
+        collect_license openssl 3.5.10 Apache-2.0 https://www.openssl.org "$work/openssl" LICENSE.txt
     )
 }
 
@@ -52,6 +53,10 @@ build_nv_codec_headers() {
     fetch nv-codec-headers https://github.com/FFmpeg/nv-codec-headers/releases/download/n12.1.14.0/nv-codec-headers-12.1.14.0.tar.gz \
         62b30ab37e4e9be0d0c5b37b8fee4b094e38e570984d56e1135a6b6c2c164c9f
     make -C "$work/nv-codec-headers" PREFIX="$prefix" install
+    mkdir -p "$prefix/share/licenses/nv-codec-headers"
+    # The tarball has no license file: the MIT notice heads each header.
+    sed -n "1,/\*\//p" "$work/nv-codec-headers/include/ffnvcodec/dynlink_loader.h" >"$prefix/share/licenses/nv-codec-headers/LICENSE"
+    echo "nv-codec-headers|12.1.14.0|MIT|https://github.com/FFmpeg/nv-codec-headers" >"$prefix/share/licenses/nv-codec-headers/COMPONENT"
 }
 
 build_wayland() {
@@ -64,6 +69,7 @@ build_wayland_protocols() {
     fetch wayland-protocols https://gitlab.freedesktop.org/-/project/2891/uploads/5cae943e1b8a6bebc54465df95c94acf/wayland-protocols-1.38.tar.xz \
         ff17292c05159d2b20ce6cacfe42d7e31a28198fa1429a769b03af7c38581dbe
     meson_shared "$work/wayland-protocols" -Dtests=false
+    collect_license wayland-protocols 1.38 MIT https://gitlab.freedesktop.org/wayland/wayland-protocols "$work/wayland-protocols" COPYING
 }
 
 build_libdrm() {
@@ -76,6 +82,7 @@ build_libdisplay_info() {
     fetch libdisplay-info https://gitlab.freedesktop.org/emersion/libdisplay-info/uploads/e392a65bf1e7e631def7bfa513f33e49/libdisplay-info-0.2.0.tar.xz \
         5a2f002a16f42dd3540c8846f80a90b8f4bdcd067a94b9d2087bc2feae974176
     meson_shared "$work/libdisplay-info"
+    collect_license libdisplay-info 0.2.0 MIT https://gitlab.freedesktop.org/emersion/libdisplay-info "$work/libdisplay-info" LICENSE
 }
 
 build_libva() {
@@ -86,6 +93,7 @@ build_libva() {
     drivers=$drivers:/usr/lib/dri:/run/opengl-driver/lib/dri
     meson_shared "$work/libva" -Ddriverdir="$drivers" -Dwith_x11=yes -Dwith_wayland=yes \
         -Dwith_glx=no -Dwith_win32=no -Denable_docs=false
+    collect_license libva 2.24.1 MIT https://github.com/intel/libva "$work/libva" COPYING
 }
 
 build_ffmpeg() {
@@ -109,6 +117,7 @@ build_ffmpeg() {
             '#define CONFIG_HEVC_NVDEC_HWACCEL 1' '#define CONFIG_LIBDAV1D_DECODER 1'
         make -j"$jobs"
         make install
+        collect_license ffmpeg 9.1 LGPL-2.1-or-later https://ffmpeg.org "$work/ffmpeg" COPYING.LGPLv2.1 LICENSE.md
     )
 }
 
@@ -118,6 +127,7 @@ build_libass() {
     meson_build "$work/libass" -Dfontconfig=enabled -Dcoretext=disabled -Ddirectwrite=disabled \
         -Dasm=enabled -Dlibunibreak=disabled -Dtest=disabled
     have "$work/libass/build/config.h" '#define CONFIG_FONTCONFIG 1'
+    collect_license libass 0.17.5 ISC https://github.com/libass/libass "$work/libass" COPYING
 }
 
 build_mpv() {
@@ -144,6 +154,7 @@ build_mpv() {
         '#define HAVE_PULSE 1' '#define HAVE_ALSA 1' '#define HAVE_ZLIB 1' '#define HAVE_ICONV 1'
     meson compile -C "$work/mpv/build"
     meson install -C "$work/mpv/build"
+    collect_license mpv 0.42.0 GPL-2.0-or-later https://mpv.io "$work/mpv" LICENSE.GPL LICENSE.LGPL Copyright
 }
 
 steps=(openssl nv_codec_headers wayland wayland_protocols libdrm libdisplay_info libva

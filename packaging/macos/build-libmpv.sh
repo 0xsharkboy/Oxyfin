@@ -3,7 +3,7 @@
 #
 # Builds libmpv for the architecture of this Mac into PREFIX/lib/libmpv.2.dylib, with FFmpeg,
 # OpenSSL, libplacebo, libass and their dependencies linked in statically, for
-# MACOSX_DEPLOYMENT_TARGET, and the license of OpenSSL into PREFIX/share/licenses.
+# MACOSX_DEPLOYMENT_TARGET, and the licenses of every component into PREFIX/share/licenses.
 # Every source below is pinned by version, URL and SHA-256. Each step leaves a stamp in
 # PREFIX/stamps that covers its sources, its flags and every step before it, so a cached
 # PREFIX only rebuilds what changed. Needs the Xcode tools, meson, ninja, nasm and pkgconf.
@@ -36,8 +36,7 @@ build_openssl() {
             no-shared no-module no-dso no-engine no-legacy no-autoload-config no-tests no-docs no-apps
         make -j"$jobs"
         make install_sw
-        mkdir -p "$prefix/share/licenses/openssl"
-        cp LICENSE.txt "$prefix/share/licenses/openssl/"
+        collect_license openssl 3.5.10 Apache-2.0 https://www.openssl.org "$work/openssl" LICENSE.txt
     )
 }
 
@@ -61,6 +60,7 @@ build_ffmpeg() {
             '#define CONFIG_HEVC_VIDEOTOOLBOX_HWACCEL 1' '#define CONFIG_LIBDAV1D_DECODER 1'
         make -j"$jobs"
         make install
+        collect_license ffmpeg 9.1 LGPL-2.1-or-later https://ffmpeg.org "$work/ffmpeg" COPYING.LGPLv2.1 LICENSE.md
     )
 }
 
@@ -70,6 +70,7 @@ build_libass() {
     meson_build "$work/libass" -Dcoretext=enabled -Dfontconfig=disabled -Ddirectwrite=disabled \
         -Dasm=enabled -Dlibunibreak=disabled -Dtest=disabled
     have "$work/libass/build/config.h" '#define CONFIG_CORETEXT 1'
+    collect_license libass 0.17.5 ISC https://github.com/libass/libass "$work/libass" COPYING
 }
 
 build_mpv() {
@@ -96,6 +97,7 @@ build_mpv() {
         '#define HAVE_COREAUDIO 1' '#define HAVE_ZLIB 1' '#define HAVE_ICONV 1'
     meson compile -C "$work/mpv/build"
     meson install -C "$work/mpv/build"
+    collect_license mpv 0.42.0 GPL-2.0-or-later https://mpv.io "$work/mpv" LICENSE.GPL LICENSE.LGPL Copyright
     install_name_tool -id @executable_path/../Frameworks/libmpv.2.dylib "$prefix/lib/libmpv.2.dylib"
     # The Swift build adds the rpath of Xcode; the Swift runtime loads from /usr/lib/swift.
     local rpath
