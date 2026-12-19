@@ -201,7 +201,9 @@ impl Http {
 
 /// A client builder, with the TLS crypto provider installed for the whole process.
 pub(crate) fn client_builder() -> reqwest::ClientBuilder {
-    // Fails only when a provider is already installed, which serves as well.
+    // Fails only when a provider is already installed, which serves as well. The deprecation
+    // only notes that the ring provider has no post-quantum groups.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     Client::builder()
 }
