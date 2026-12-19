@@ -1750,7 +1750,9 @@ async fn user_selection_after_load_is_reported() {
     h.player
         .wait_call(|c| *c == Call::SelectSubtitle(None))
         .await;
-    h.sink.send(PlayerEvent::Tracks(file_tracks()));
+    let mut off = file_tracks();
+    off.push(external_track(false));
+    h.sink.send(PlayerEvent::Tracks(off));
     let event = wait_event(&mut h.events, |e| {
         matches!(e, PlaybackEvent::TracksChanged { .. })
     })
@@ -1815,6 +1817,59 @@ async fn an_external_subtitle_that_never_appears_is_awaited_until_playback_moves
     assert!(subtitles.iter().all(|s| !s.selected), "{subtitles:?}");
     let progress = wait_requests(&h.mock, PROGRESS, 1).await;
     assert_eq!(progress[0].get("SubtitleStreamIndex"), None);
+}
+
+#[tokio::test]
+async fn a_list_from_before_the_external_subtitle_is_ignored_with_no_subtitle_expected() {
+    let mock = MockServer::start().await;
+    let mut info = fixture("playback_info");
+    let Some(source) = info["MediaSources"][0].as_object_mut() else {
+        panic!("bad fixture");
+    };
+    source.remove("DefaultSubtitleStreamIndex");
+    mount_playback_info(&mock, info).await;
+    let mut h = harness_on(mock, quiet()).await;
+    h.start().await;
+    // Read before the external subtitle was added: its option would vanish.
+    h.sink.send(PlayerEvent::Tracks(file_tracks()));
+    let mut added = file_tracks();
+    added.push(external_track(false));
+    h.sink.send(PlayerEvent::Tracks(added));
+    let seen = h.stop().await;
+    assert!(
+        !seen
+            .iter()
+            .any(|e| matches!(e, PlaybackEvent::TracksChanged { .. })),
+        "{seen:?}"
+    );
+    assert!(bodies(&h.mock, PROGRESS).await.is_empty());
+}
+
+#[tokio::test]
+async fn an_expected_track_missing_from_the_list_is_dropped() {
+    let mut h = harness(quiet()).await;
+    h.start().await;
+    // English (id 1) was asked for and is not listed: mpv will never select it.
+    let mut tracks = vec![
+        track(1, TrackKind::Video, 0, true),
+        track(2, TrackKind::Audio, 2, true),
+    ];
+    tracks.push(external_track(true));
+    h.sink.send(PlayerEvent::Tracks(tracks));
+    let event = wait_event(&mut h.events, |e| {
+        matches!(e, PlaybackEvent::TracksChanged { .. })
+    })
+    .await;
+    let PlaybackEvent::TracksChanged { audio, .. } = event else {
+        unreachable!();
+    };
+    assert!(
+        audio.iter().any(|a| a.index == 3 && a.selected),
+        "{audio:?}"
+    );
+    let progress = wait_requests(&h.mock, PROGRESS, 1).await;
+    assert_eq!(progress[0]["AudioStreamIndex"], json!(3));
+    assert_eq!(progress[0]["SubtitleStreamIndex"], json!(0));
 }
 
 #[tokio::test]

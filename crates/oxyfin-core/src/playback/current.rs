@@ -123,15 +123,24 @@ impl Current {
 
     /// Whether `tracks` shows the default selection asked of mpv; once it
     /// does, every later track list counts. An expected track missing from
-    /// the list is no longer awaited, since mpv will never select it, unless
-    /// it is an external subtitle added for this load: a list without it was
-    /// read before mpv finished adding it.
+    /// the list is no longer awaited, since mpv will never select it. While a
+    /// selection is awaited, a list without an external subtitle added for
+    /// this load was read before mpv finished adding it and is ignored.
     pub(super) fn selection_settled(&mut self, tracks: &[Track]) -> bool {
         let listed = |kind: TrackKind, id: TrackId| {
             tracks
                 .iter()
                 .any(|track| track.kind == kind && track.id == id)
         };
+        let awaiting = self.expected_audio.is_some() || self.expected_subtitle.is_some();
+        if awaiting
+            && self
+                .externals
+                .iter()
+                .any(|(_, id)| !listed(TrackKind::Subtitle, *id))
+        {
+            return false;
+        }
         let selected = |kind: TrackKind| {
             tracks
                 .iter()
@@ -142,10 +151,7 @@ impl Current {
             .expected_audio
             .filter(|id| listed(TrackKind::Audio, *id) && selected(TrackKind::Audio) != Some(*id));
         self.expected_subtitle = self.expected_subtitle.filter(|expected| {
-            let possible = expected.is_none_or(|id| {
-                listed(TrackKind::Subtitle, id)
-                    || self.externals.iter().any(|(_, added)| *added == id)
-            });
+            let possible = expected.is_none_or(|id| listed(TrackKind::Subtitle, id));
             possible && selected(TrackKind::Subtitle) != *expected
         });
         self.expected_audio.is_none() && self.expected_subtitle.is_none()
