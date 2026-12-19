@@ -1,0 +1,10 @@
+Libraries of the Flatpak
+========================
+
+libass, libplacebo, mpv (libmpv), uchardet and libXpresent are built from source by the
+manifest of this package, and flatpak-builder installs the license files of each one in the
+folder named after it, next to this one.
+
+FFmpeg, FreeType, HarfBuzz, FriBidi, OpenSSL and every other library come from the
+org.freedesktop.Platform runtime, with its codecs-extra extension, not from this package:
+their notices are the runtime's (https://gitlab.com/freedesktop-sdk/freedesktop-sdk).

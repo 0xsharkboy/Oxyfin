@@ -136,6 +136,10 @@ modules:
       - install -Dm644 data/${FLATPAK_ID}.desktop -t ${FLATPAK_DEST}/share/applications
       - install -Dm644 data/${FLATPAK_ID}.svg -t ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps
       - install -Dm644 data/${FLATPAK_ID}.metainfo.xml -t ${FLATPAK_DEST}/share/metainfo
+      # The folder is rebuilt from scratch, so it goes through a staging one; flatpak-builder already put the modules' own there.
+      - packaging/licenses/assemble.sh flatpak/licenses licenses-out "$(uname -m)-unknown-linux-gnu"
+      - mkdir -p ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}
+      - cp -Rf licenses-out/. ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/
     sources:
       - type: git
         url: https://github.com/0xsharkboy/Oxyfin.git

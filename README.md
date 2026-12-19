@@ -201,4 +201,4 @@ Oxyfin stands on the work of:
 
 ## License
 
-Oxyfin is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only). The Windows zip, the macOS app and the AppImage carry the notices of the third-party code they bundle (mpv, FFmpeg and the other libraries of libmpv, the Inter font and the Rust crates) in a `licenses` folder: next to `oxyfin.exe`, in `Contents/Resources/licenses`, and in `usr/share/licenses/oxyfin`.
+Oxyfin is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only). The Windows zip, the macOS app, the AppImage and the Flatpak carry the notices of the third-party code they bundle (mpv, FFmpeg and the other libraries of libmpv, the Inter font and the Rust crates) in a `licenses` folder: next to `oxyfin.exe`, in `Contents/Resources/licenses`, in `usr/share/licenses/oxyfin`, and in `/app/share/licenses` of the Flatpak.
