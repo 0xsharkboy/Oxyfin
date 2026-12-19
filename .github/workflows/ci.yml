@@ -451,8 +451,20 @@ jobs:
           bundle=$(ls dist/*.flatpak)
           flatpak install --user --noninteractive -y "$bundle"
           flatpak info --user io.github._0xsharkboy.Oxyfin
-      - name: List the license files
-        run: dbus-run-session -- flatpak run --command=sh io.github._0xsharkboy.Oxyfin -c 'ls -R /app/share/licenses' || true
+      - name: Check the license notices
+        run: |
+          # shellcheck disable=SC2016
+          dbus-run-session -- flatpak run --command=sh io.github._0xsharkboy.Oxyfin -c '
+            set -e
+            d=/app/share/licenses/$FLATPAK_ID
+            ls -R $d
+            for file in THIRD-PARTY-NOTICES.txt oxyfin/LICENSE inter/LICENSE.txt rust-crates/INDEX.txt \
+                flatpak-modules/NOTICE.txt libmpv/LICENSE.GPL libplacebo/LICENSE libass/COPYING; do
+              test -s $d/$file
+            done
+            ls $d/rust-crates/tokio-*/LICENSE*
+            grep -F runtime $d/THIRD-PARTY-NOTICES.txt
+            grep -F Inter $d/THIRD-PARTY-NOTICES.txt'
       - name: Run --version
         run: |
           bundle=$(ls dist/*.flatpak)

@@ -7,6 +7,11 @@ https://sourceforge.net/projects/mpv-player-windows/files/libmpv/. Its builds co
 https://github.com/shinchiro/mpv-winbuild-cmake, which lists the sources it builds in its
 packages folder. The DLL reports itself as mpv v0.42.0-5-g55d3feb45.
 
+The upstream is the mpv-player-windows project on SourceForge, whose libmpv folder holds
+the archive. Neither the x86_64 mpv-dev and mpv archives of that build, nor the releases of
+mpv-winbuild-cmake on GitHub, includes a license text or a list of the libraries and versions
+the build holds; the packages folder of mpv-winbuild-cmake has the recipes, not that list.
+
 The DLL links mpv, FFmpeg, libplacebo, libass, libbluray, LuaJIT and other libraries into one file.
 The archive says nothing about the license the DLL is distributed under, ships no license
 text and lists no component, and the DLL does not state its FFmpeg license either. This folder
