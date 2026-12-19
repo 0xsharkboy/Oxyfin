@@ -38,6 +38,22 @@ if ($actual -ne $Sha256) {
 & 7z x -y "-o$Destination" $archive | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "cannot extract $archive" }
 
+# The archive ships no license text, so mpv's come from the commit that the DLL reports.
+$MpvCommit = '55d3feb45c3dda1afd02b3087d3463c57d6514f7'
+$MpvLicenses = [ordered]@{
+    'Copyright'    = 'BFE9EE4CCEABCB8ECBFADF208D04156F73D801E6A57369A5606BB8341E204A23'
+    'LICENSE.GPL'  = 'EDAEF632CBB643E4E7A221717A6C441A4C1A7C918E6E4D56DEBC3D8739B233F6'
+    'LICENSE.LGPL' = '72B672113D642CBB8EF5DCC76938DB801983C56E50B1400AB930F1A64D6DC8D9'
+}
+$licenseDir = Join-Path $Destination 'licenses\libmpv'
+New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
+foreach ($file in $MpvLicenses.Keys) {
+    $target = Join-Path $licenseDir $file
+    & curl.exe --fail --silent --show-error --location --retry 5 --retry-all-errors --output $target "https://raw.githubusercontent.com/mpv-player/mpv/$MpvCommit/$file"
+    if ($LASTEXITCODE -ne 0) { throw "cannot download $file of mpv" }
+    if ((Get-Sha256 $target) -ne $MpvLicenses[$file]) { throw "SHA-256 mismatch for $file of mpv" }
+}
+
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (-not $vs) { throw 'the MSVC build tools are not installed' }

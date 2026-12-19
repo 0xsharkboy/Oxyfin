@@ -4,8 +4,8 @@
 # Builds OUT_DIR/oxyfin-VERSION-linux-x86_64.AppImage around the release BINARY and the libmpv
 # that build-libmpv.sh left in LIBMPV_PREFIX. linuxdeploy copies the libraries they need, except
 # those of the AppImage excludelist and the few below, which every desktop provides and which
-# must match the host. It fails if a bundled file needs a newer glibc than the floor of the build
-# image. appimagetool then packs the AppDir behind a pinned type 2 runtime, which mounts the
+# must match the host. It adds the licenses of everything bundled under usr/share/licenses/oxyfin.
+# It fails if a bundled file needs a newer glibc than the floor of the build image. appimagetool then packs the AppDir behind a pinned type 2 runtime, which mounts the
 # image with FUSE or, with --appimage-extract-and-run, runs it without. It embeds the update
 # information of the GitHub releases and, through zsyncmake, writes the .zsync file next to the
 # AppImage, so that AppImageUpdate and Gear Lever download only the differences.
@@ -82,6 +82,40 @@ for library in "$appdir"/usr/lib/*; do
         rm "$library"
     fi
 done
+
+# The licenses of what the package holds: the sources libmpv was built from, and, for each other
+# bundled library, the copyright file of the Debian package it came from.
+components=$work/components
+cp -R "$libmpv_prefix/share/licenses" "$components"
+for library in "$appdir"/usr/lib/*; do
+    name=${library##*/}
+    if [ -d "$library" ] || [ -e "$libmpv_prefix/lib/$name" ]; then
+        continue
+    fi
+    path=$(ldconfig -p | awk -v name="$name" '$1 == name { print $NF }')
+    path=${path%%$'\n'*}
+    real=$(realpath "${path:?$name is not a system library}")
+    package=
+    for candidate in "$real" "${real#/usr}" "$path"; do
+        package=$(dpkg-query -S "$candidate" 2>/dev/null | head -n 1 | cut -d : -f 1 || true)
+        if [ -n "$package" ]; then
+            break
+        fi
+    done
+    if [ -z "$package" ]; then
+        echo "error: no Debian package owns $name ($real)" >&2
+        exit 1
+    fi
+    copyright=/usr/share/doc/$package/copyright
+    if [ ! -s "$copyright" ]; then
+        echo "error: $name comes from $package, which has no $copyright" >&2
+        exit 1
+    fi
+    mkdir -p "$components/debian-$package"
+    cp "$copyright" "$components/debian-$package/copyright"
+    echo "$package|$(dpkg-query -W -f '${Version}' "$package")|see copyright|https://packages.ubuntu.com/jammy/$package" >"$components/debian-$package/COMPONENT"
+done
+"$root/packaging/licenses/assemble.sh" "$components" "$appdir/usr/share/licenses/oxyfin" x86_64-unknown-linux-gnu
 
 echo "bundled libraries:"
 (cd "$appdir/usr/lib" && ls -l)

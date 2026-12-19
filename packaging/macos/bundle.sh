@@ -2,7 +2,8 @@
 # Usage: packaging/macos/bundle.sh BINARY LIBMPV LICENSES VERSION OUT_DIR
 #
 # Builds Oxyfin.app around the universal release BINARY and the universal LIBMPV from
-# build-libmpv.sh, with the license of Oxyfin and the LICENSES folder of build-libmpv.sh,
+# build-libmpv.sh, with the third-party notices (the LICENSES folder of build-libmpv.sh,
+# the licenses of Oxyfin and of its Rust crates and THIRD-PARTY-NOTICES.txt) in Contents/Resources/licenses,
 # checks that every Mach-O file holds both architectures and loads nothing from outside the
 # bundle or the system, signs it ad hoc and packs it into
 # OUT_DIR/oxyfin-VERSION-macos-universal.dmg. Needs librsvg.
@@ -29,10 +30,11 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Framewor
 cp "$binary" "$app/Contents/MacOS/oxyfin"
 cp "$libmpv" "$app/Contents/Frameworks/libmpv.2.dylib"
 chmod 755 "$app/Contents/MacOS/oxyfin" "$app/Contents/Frameworks/libmpv.2.dylib"
-cp -R "$licenses" "$app/Contents/Resources/licenses"
-mkdir -p "$app/Contents/Resources/licenses/oxyfin"
-cp "$root/LICENSE" "$app/Contents/Resources/licenses/oxyfin/"
-test -f "$app/Contents/Resources/licenses/openssl/LICENSE.txt"
+"$root/packaging/licenses/assemble.sh" "$licenses" "$app/Contents/Resources/licenses" aarch64-apple-darwin x86_64-apple-darwin
+for file in THIRD-PARTY-NOTICES.txt oxyfin/LICENSE inter/LICENSE.txt rust-crates/INDEX.txt openssl/LICENSE.txt \
+    ffmpeg/COPYING.LGPLv2.1 mpv/LICENSE.GPL dav1d/COPYING libplacebo/LICENSE freetype/FTL.TXT; do
+    test -s "$app/Contents/Resources/licenses/$file"
+done
 
 iconset=$work/Oxyfin.iconset
 mkdir -p "$iconset"

@@ -118,12 +118,24 @@ jobs:
           RUSTFLAGS: -C target-feature=+crt-static
         run: cargo build --release --locked -p oxyfin --features update-check --target x86_64-pc-windows-msvc
       - if: runner.os == 'Windows'
+        name: Collect the license notices
+        shell: bash
+        env:
+          MPV_DIR: ${{ steps.mpv.outputs.dir }}
+        run: |
+          temp=$(cygpath -u "$RUNNER_TEMP")
+          mkdir -p "$temp/components"
+          cp -R "$(cygpath -u "$MPV_DIR")/licenses/." "$temp/components/"
+          cp -R packaging/windows/licenses/. "$temp/components/"
+          packaging/licenses/assemble.sh "$temp/components" "$temp/licenses" x86_64-pc-windows-msvc
+      - if: runner.os == 'Windows'
         name: Package
         shell: pwsh
         run: >-
           ./packaging/windows/package.ps1
           -Binary target/x86_64-pc-windows-msvc/release/oxyfin.exe
           -MpvDir '${{ steps.mpv.outputs.dir }}'
+          -Licenses "$env:RUNNER_TEMP/licenses"
           -Version '${{ steps.version.outputs.version }}'
           -OutDir dist
       - uses: actions/upload-artifact@v7
@@ -264,6 +276,10 @@ jobs:
           if (-not $dir) { throw 'no package downloaded' }
           $expected = $dir.Name -replace '^oxyfin-(.+)-windows-x86_64$', 'oxyfin $1'
           Get-ChildItem $dir.FullName
+          foreach ($file in 'LICENSE.txt', 'licenses\THIRD-PARTY-NOTICES.txt', 'licenses\oxyfin\LICENSE', 'licenses\inter\LICENSE.txt', 'licenses\rust-crates\INDEX.txt', 'licenses\libmpv\NOTICE.txt', 'licenses\libmpv\LICENSE.GPL', 'licenses\libmpv\LICENSE.LGPL', 'licenses\libmpv\Copyright') {
+            if (-not (Test-Path -PathType Leaf (Join-Path $dir.FullName $file))) { throw "the package lacks $file" }
+          }
+          if (-not (Get-ChildItem (Join-Path $dir.FullName 'licenses\rust-crates\tokio-*\LICENSE*'))) { throw 'the package holds no license text of a Rust crate' }
           if (Get-Command libmpv-2.dll -ErrorAction SilentlyContinue) { throw 'libmpv is on PATH outside the package' }
           $out = (& (Join-Path $dir.FullName 'oxyfin.exe') --version | Out-String).Trim()
           Write-Output "exit $LASTEXITCODE, output: $out"
@@ -303,6 +319,12 @@ jobs:
             echo "$file: $(lipo -archs "$app/Contents/$file")"
           done
           ls -R "$app/Contents/Resources/licenses"
+          for file in THIRD-PARTY-NOTICES.txt oxyfin/LICENSE inter/LICENSE.txt rust-crates/INDEX.txt openssl/LICENSE.txt \
+              ffmpeg/COPYING.LGPLv2.1 mpv/LICENSE.GPL dav1d/COPYING libplacebo/LICENSE freetype/FTL.TXT \
+              fribidi/COPYING harfbuzz/COPYING libass/COPYING; do
+            test -s "$app/Contents/Resources/licenses/$file"
+          done
+          ls "$app"/Contents/Resources/licenses/rust-crates/tokio-*/LICENSE*
           out=$(DYLD_PRINT_LIBRARIES=1 "$app/Contents/MacOS/oxyfin" --version 2>"$RUNNER_TEMP/libs.txt") || {
             tail -n 40 "$RUNNER_TEMP/libs.txt"
             exit 1
@@ -429,6 +451,8 @@ jobs:
           bundle=$(ls dist/*.flatpak)
           flatpak install --user --noninteractive -y "$bundle"
           flatpak info --user io.github._0xsharkboy.Oxyfin
+      - name: List the license files
+        run: dbus-run-session -- flatpak run --command=sh io.github._0xsharkboy.Oxyfin -c 'ls -R /app/share/licenses' || true
       - name: Run --version
         run: |
           bundle=$(ls dist/*.flatpak)
@@ -593,6 +617,16 @@ jobs:
           if grep -F 'not found' ldd.txt; then
             exit 1
           fi
+      - name: Check the license notices
+        run: |
+          licenses=$APPDIR_PATH/usr/share/licenses/oxyfin
+          ls "$licenses"
+          for file in THIRD-PARTY-NOTICES.txt oxyfin/LICENSE inter/LICENSE.txt rust-crates/INDEX.txt openssl/LICENSE.txt \
+              ffmpeg/COPYING.LGPLv2.1 mpv/LICENSE.GPL dav1d/COPYING libplacebo/LICENSE libva/COPYING libass/COPYING; do
+            test -s "$licenses/$file"
+          done
+          ls "$licenses"/rust-crates/tokio-*/LICENSE*
+          grep -F openssl "$licenses/THIRD-PARTY-NOTICES.txt"
       - name: Play HTTPS streams with the bundled libmpv
         run: |
           LD_LIBRARY_PATH=$APPDIR_PATH/usr/lib ldd check/check-libmpv | grep -F "$APPDIR_PATH/usr/lib/libmpv.so.2"

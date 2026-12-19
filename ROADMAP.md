@@ -52,7 +52,7 @@ This file is the single source of truth for planned work. An item is checked onl
 - [x] Media keys on Windows (SMTC) and macOS (MPNowPlayingInfoCenter)
 - [x] Direct VAAPI on X11: the window prefers EGL over GLX through a patched copy of glutin-winit in `vendor/` (GLX stays the fallback); tested on AMD under XWayland (4K HEVC 10-bit, hwdec vaapi, no dropped frames). Drop the copy once a Slint release prefers EGL on X11
 - [x] Update notification in the downloadable packages (opt-in at first launch); tested on NixOS with the AppImage, including opening the release page
-- [ ] License notices of the bundled libraries: OpenSSL in the AppImage, and FFmpeg, mpv, dav1d, libplacebo, FreeType, HarfBuzz and FriBidi in the macOS disk image
+- [ ] License notices of the bundled libraries. The macOS disk image, the AppImage and the Windows zip now ship them with the Rust crates and the Inter font; left: the Flatpak, the components of the prebuilt Windows libmpv other than mpv (its archive ships none) and the AppImage runtime
 
 ## Milestone 4: New uses
 
