@@ -6,6 +6,7 @@ mod countdown;
 mod current;
 mod loader;
 mod media_player;
+mod opening;
 mod quality;
 mod queue;
 mod refresh;

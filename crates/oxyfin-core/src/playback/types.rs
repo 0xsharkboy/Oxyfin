@@ -40,6 +40,9 @@ pub const SUBTITLE_RETRIES: u32 = 10;
 pub const STALL_LIMIT: Duration = Duration::from_secs(10);
 /// Span over which the waits of the player for data add up.
 pub const STALL_WINDOW: Duration = Duration::from_secs(60);
+/// Time a server conversion may take to send the player its first data. The server holds a
+/// segment request while its encoder works, so a slow encoder delays playback without failing.
+pub const CONVERSION_START: Duration = Duration::from_secs(60);
 
 /// Durations driving the controller's timers.
 ///
@@ -64,6 +67,9 @@ pub struct PlaybackTimings {
     pub stall_limit: Duration,
     /// Span over which the waits of the player for data add up.
     pub stall_window: Duration,
+    /// Time a server conversion may take to send the player its first data before
+    /// [`PlaybackError::ConversionFailed`].
+    pub conversion_start: Duration,
 }
 
 impl Default for PlaybackTimings {
@@ -76,6 +82,7 @@ impl Default for PlaybackTimings {
             subtitle_retry: SUBTITLE_RETRY,
             stall_limit: STALL_LIMIT,
             stall_window: STALL_WINDOW,
+            conversion_start: CONVERSION_START,
         }
     }
 }
@@ -451,6 +458,10 @@ pub enum PlaybackError {
     /// The series has no episode to watch.
     #[error("the series has no episode to watch")]
     NothingToPlay,
+    /// The server converts the media but sent none of it: the converted stream failed to open,
+    /// or nothing arrived within [`PlaybackTimings::conversion_start`].
+    #[error("the server could not convert the media")]
+    ConversionFailed,
     /// The media could not be loaded or stopped playing on an error.
     #[error("the media could not be played: {detail}")]
     LoadFailed {

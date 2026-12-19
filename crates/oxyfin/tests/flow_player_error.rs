@@ -80,3 +80,36 @@ fn a_failed_item_is_tried_again() {
         Some(&PlaybackCommand::SetQuality(Quality::Original))
     );
 }
+
+#[test]
+fn a_conversion_the_server_cannot_make_is_told_with_a_retry() {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = AppWindow::new().unwrap();
+    window.window().set_size(LogicalSize::new(1280., 720.));
+    window.show().unwrap();
+    let sent = Rc::new(RefCell::new(Vec::new()));
+    let recorder = Rc::clone(&sent);
+    player::bind(
+        &window,
+        Rc::new(move |command| recorder.borrow_mut().push(command)),
+    );
+    player::reset(&window);
+    window.set_screen(Screen::Player);
+    player::apply(&window, PlaybackEvent::Converting);
+    assert!(window.get_player_loading());
+
+    player::apply(
+        &window,
+        PlaybackEvent::Error(PlaybackError::ConversionFailed),
+    );
+    assert!(!window.get_player_loading());
+    find(
+        &window,
+        "The server could not convert this video.",
+        AccessibleRole::Text,
+    )
+    .expect("no error");
+    let retry = find(&window, "Retry", AccessibleRole::Button).expect("no retry button");
+    click(&window, &retry);
+    assert_eq!(*sent.borrow(), [PlaybackCommand::Retry]);
+}

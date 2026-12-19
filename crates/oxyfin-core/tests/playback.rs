@@ -292,6 +292,7 @@ fn default_timings_follow_the_spec() {
     assert_eq!(timings.shutdown_timeout, Duration::from_secs(2));
     assert_eq!(timings.unload_grace, UNLOAD_GRACE);
     assert_eq!(timings.unload_grace, Duration::from_millis(500));
+    assert_eq!(timings.conversion_start, Duration::from_secs(60));
 }
 
 #[tokio::test]
@@ -3419,6 +3420,94 @@ async fn another_play_or_a_retry_plays_the_file_as_is_again() {
     assert_eq!(infos[4]["EnableDirectPlay"], json!(true));
 }
 
+/// Timings with a short wait for the first data of a conversion.
+fn short_conversion(limit: Duration) -> PlaybackTimings {
+    PlaybackTimings {
+        conversion_start: limit,
+        ..quiet()
+    }
+}
+
+/// Plays the movie, whose file fails to open, and waits until its conversion is loaded.
+async fn converting(h: &mut Harness) {
+    h.play(PlayMode::Auto).await;
+    h.sink.send(load_error());
+    wait_event(&mut h.events, |e| *e == PlaybackEvent::Converting).await;
+    let load = h.wait_load(2).await;
+    assert!(load.location.contains("/master.m3u8?"), "{}", load.location);
+}
+
+/// Sends a global player event and returns every event received up to it.
+async fn settle(h: &mut Harness) -> Vec<PlaybackEvent> {
+    h.sink.send(PlayerEvent::Volume(42.0));
+    events_until(&mut h.events, |e| *e == PlaybackEvent::Volume(42.0)).await
+}
+
+#[tokio::test]
+async fn a_conversion_that_sends_nothing_stops_on_an_error_once() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    let mut h = harness_on(mock, short_conversion(Duration::from_millis(300))).await;
+    converting(&mut h).await;
+
+    let error = wait_event(&mut h.events, is_error).await;
+    assert_eq!(error, PlaybackEvent::Error(PlaybackError::ConversionFailed));
+    let calls = h.player.calls();
+    let load = position_of(&calls, &Call::Load(h.wait_load(2).await));
+    assert!(calls[load..].contains(&Call::Stop), "{calls:?}");
+    wait_requests(&h.mock, ENCODINGS, 1).await;
+
+    // mpv tells the stop, then may tell the failed open late: neither is a new error, and
+    // nothing loads again by itself.
+    h.sink.send(PlayerEvent::Unloaded(UnloadReason::Stopped));
+    h.sink.send(load_error());
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    let seen = settle(&mut h).await;
+    assert!(!seen.iter().any(is_error), "{seen:?}");
+    assert_eq!(h.loads().len(), 2);
+    assert!(bodies(&h.mock, START).await.is_empty());
+
+    h.handle.send(PlaybackCommand::Retry);
+    let retried = h.wait_load(3).await;
+    assert!(retried.location.contains("/stream?static=true"));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(h.loads().len(), 3);
+}
+
+#[tokio::test]
+async fn a_conversion_that_fails_to_open_is_told_as_one() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    let mut h = harness_on(mock, quiet()).await;
+    converting(&mut h).await;
+    h.sink.send(load_error());
+    let error = wait_event(&mut h.events, is_error).await;
+    assert_eq!(error, PlaybackEvent::Error(PlaybackError::ConversionFailed));
+    assert_eq!(h.loads().len(), 2);
+}
+
+#[tokio::test]
+async fn a_slow_conversion_that_opens_in_time_plays_on() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    let mut h = harness_on(mock, short_conversion(Duration::from_secs(2))).await;
+    converting(&mut h).await;
+    h.loaded_with(transcode_tracks()).await;
+    tokio::time::sleep(Duration::from_millis(2500)).await;
+    let seen = h.stop().await;
+    assert!(!seen.iter().any(is_error), "{seen:?}");
+}
+
+#[tokio::test]
+async fn a_file_played_as_is_has_no_time_limit_to_open() {
+    let mut h = harness(short_conversion(Duration::from_millis(100))).await;
+    h.play(PlayMode::Auto).await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    let seen = settle(&mut h).await;
+    assert!(!seen.iter().any(is_error), "{seen:?}");
+    assert!(!h.player.calls().contains(&Call::Stop));
+}
+
 #[tokio::test]
 async fn a_chosen_quality_plays_what_failed_again() {
     let mock = MockServer::start().await;
@@ -5588,4 +5677,29 @@ async fn direct_play_does_not_reload_for_an_image_subtitle() {
         .wait_call(|call| *call == Call::SelectSubtitle(Some(TrackId(7))))
         .await;
     assert_eq!(h.loads().len(), 1);
+}
+
+#[tokio::test]
+async fn a_retry_after_a_failed_video_conversion_plays_the_file_as_is() {
+    let mock = MockServer::start().await;
+    mount_conversion(&mock).await;
+    let mut h = harness_on(mock, quiet()).await;
+    h.start().await;
+    h.sink.send(PlayerEvent::VideoDecoderFailed(
+        "Failed to initialize a decoder for codec 'hevc'.".into(),
+    ));
+    wait_event(&mut h.events, is_undecodable).await;
+    h.handle.send(PlaybackCommand::ConvertVideo);
+    h.wait_load(2).await;
+    h.sink.send(load_error());
+    let error = wait_event(&mut h.events, is_error).await;
+    assert_eq!(error, PlaybackEvent::Error(PlaybackError::ConversionFailed));
+
+    h.handle.send(PlaybackCommand::Retry);
+    let retried = h.wait_load(3).await;
+    assert!(retried.location.contains("/stream?static=true"));
+    let infos = wait_requests(&h.mock, PLAYBACK_INFO, 3).await;
+    assert_eq!(infos[1]["AllowVideoStreamCopy"], json!(false));
+    assert_eq!(infos[2]["AllowVideoStreamCopy"], json!(true));
+    assert_eq!(infos[2]["EnableDirectPlay"], json!(true));
 }

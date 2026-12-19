@@ -21,6 +21,7 @@ use super::countdown::Countdown;
 use super::current::{Current, Siblings, mark_selected};
 use super::loader::{LoadFailure, LoadMessage, LoadRequest, LoadStage, Loader, Prepared, Resume};
 use super::media_player::{MediaPlayer, PlayerEvents};
+use super::opening::Opening;
 use super::quality::Quality;
 use super::refresh::{RefreshRequest, Refreshed, Wanted, added, in_language, remapped};
 use super::reporter::{ReportKind, Reported, Reporter};
@@ -257,6 +258,10 @@ impl PlaybackController {
                 .and_then(|countdown| countdown.deadline);
             let grace = self.pending.as_ref().map(|(_, deadline)| *deadline);
             let stall = self.stall_deadline();
+            let opening = self
+                .current
+                .as_ref()
+                .and_then(|current| current.opening.deadline());
             tokio::select! {
                 message = messages.recv() => match message {
                     Some(Message::Command(command)) => self.on_command(command),
@@ -303,6 +308,9 @@ impl PlaybackController {
                 }
                 () = sleep_until(stall.unwrap_or_else(Instant::now)), if stall.is_some() => {
                     self.on_stalled();
+                }
+                () = sleep_until(opening.unwrap_or_else(Instant::now)), if opening.is_some() => {
+                    self.on_conversion_silent();
                 }
             }
         }
@@ -1149,6 +1157,7 @@ impl PlaybackController {
             self.converted = false;
             self.video_conversion = None;
             request.options.transcode_only = false;
+            request.options.convert_video = false;
             request.options.max_streaming_bitrate = self.quality.max_bitrate();
             request.options.max_height = self.quality.max_height();
             self.start_load(request);
@@ -1190,11 +1199,34 @@ impl PlaybackController {
             }
             return self.start_conversion(request, message);
         }
+        let error = if media && current.opening.waiting() {
+            log::warn!("the server could not convert the item: {message}");
+            PlaybackError::ConversionFailed
+        } else {
+            PlaybackError::load(message)
+        };
         let failed = self.request_again(&current, None, None, false);
         self.navigation = None;
         self.drop_wanted();
         self.failed = Some(failed);
-        self.emit(PlaybackEvent::Error(PlaybackError::load(message)));
+        self.emit(PlaybackEvent::Error(error));
+    }
+
+    /// The server conversion of the current item sent nothing in time: playback stops on an
+    /// error, with no new attempt until the user asks.
+    fn on_conversion_silent(&mut self) {
+        let now = Instant::now();
+        if !self
+            .current
+            .as_ref()
+            .is_some_and(|current| current.opening.failed(now))
+        {
+            return;
+        }
+        let _ = self.player.stop();
+        self.awaiting_unload = true;
+        let limit = self.timings.conversion_start;
+        self.on_failed(format!("no data within {limit:?}"), true);
     }
 
     /// Applies a new quality: the item being loaded starts again, the item
@@ -1333,6 +1365,7 @@ impl PlaybackController {
             prepared.siblings,
         );
         let transcoded = matches!(prepared.delivery, Delivery::Transcoded { .. });
+        current.opening = Opening::new(transcoded, Instant::now(), self.timings.conversion_start);
         current.series = prepared.series;
         current.delivery = prepared.delivery;
         current.resume = prepared.resume;
@@ -1365,6 +1398,9 @@ impl PlaybackController {
         }
         match event {
             PlayerEvent::FileLoaded { duration, tracks } => {
+                if let Some(current) = self.current.as_mut() {
+                    current.opening.opened();
+                }
                 self.on_file_loaded(duration, tracks);
                 self.update_buffering();
             }
