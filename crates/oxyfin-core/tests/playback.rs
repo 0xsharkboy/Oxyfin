@@ -1772,10 +1772,38 @@ fn external_track(selected: bool) -> Track {
 }
 
 #[tokio::test]
-async fn expected_track_missing_from_the_list_is_not_awaited() {
+async fn an_external_subtitle_still_being_added_is_awaited() {
     let mut h = harness(quiet()).await;
     h.start().await;
-    // The external subtitle the controller selected never appears.
+    // mpv lists the tracks before the external subtitle, then before its selection.
+    h.sink.send(PlayerEvent::Tracks(file_tracks()));
+    let mut added = file_tracks();
+    added.push(external_track(false));
+    h.sink.send(PlayerEvent::Tracks(added));
+    let mut selected = file_tracks();
+    selected.push(external_track(true));
+    h.sink.send(PlayerEvent::Tracks(selected));
+    let seen = h.stop().await;
+    assert!(
+        !seen
+            .iter()
+            .any(|e| matches!(e, PlaybackEvent::TracksChanged { .. })),
+        "{seen:?}"
+    );
+    assert!(bodies(&h.mock, PROGRESS).await.is_empty());
+}
+
+#[tokio::test]
+async fn an_external_subtitle_that_never_appears_is_awaited_until_playback_moves() {
+    let mut h = harness(quiet()).await;
+    h.start().await;
+    h.sink.send(PlayerEvent::Tracks(file_tracks()));
+    h.sink.send(PlayerEvent::Position(Duration::from_secs(5)));
+    wait_event(&mut h.events, |e| {
+        *e == PlaybackEvent::Position(Duration::from_secs(5))
+    })
+    .await;
+    assert!(bodies(&h.mock, PROGRESS).await.is_empty());
     h.sink.send(PlayerEvent::Tracks(file_tracks()));
     let event = wait_event(&mut h.events, |e| {
         matches!(e, PlaybackEvent::TracksChanged { .. })
