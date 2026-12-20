@@ -298,6 +298,7 @@ pub fn apply(window: &AppWindow, event: PlaybackEvent) -> Option<Message> {
         PlaybackEvent::SubtitleDelay(ms) => window.set_player_subtitle_delay(saturate(ms)),
         PlaybackEvent::AudioDelay(ms) => window.set_player_audio_delay(saturate(ms)),
         PlaybackEvent::Seeking => {}
+        PlaybackEvent::BufferedUntil(_) => {}
         PlaybackEvent::Seeked => {
             window.set_player_seek_pending(false);
             if !window.get_player_scrubbing() {

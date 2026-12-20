@@ -297,6 +297,18 @@ fn default_timings_follow_the_spec() {
 }
 
 #[tokio::test]
+async fn the_buffered_time_reaches_the_interface() {
+    let mut h = harness(PlaybackTimings::default()).await;
+    h.start().await;
+    h.sink
+        .send(PlayerEvent::BufferedUntil(Duration::from_secs(42)));
+    wait_event(&mut h.events, |e| {
+        *e == PlaybackEvent::BufferedUntil(Duration::from_secs(42))
+    })
+    .await;
+}
+
+#[tokio::test]
 async fn play_auto_resumes_at_saved_position() {
     let mut h = harness(quiet()).await;
     h.play(PlayMode::Auto).await;

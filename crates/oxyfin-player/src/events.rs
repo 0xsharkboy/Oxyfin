@@ -20,6 +20,8 @@ const VOLUME: &str = "volume";
 const SPEED: &str = "speed";
 const MUTE: &str = "mute";
 const PAUSED_FOR_CACHE: &str = "paused-for-cache";
+/// Media time up to which the demuxer cache reaches.
+const DEMUXER_CACHE_TIME: &str = "demuxer-cache-time";
 const TRACK_COUNT: &str = "track-list/count";
 const AID: &str = "aid";
 const SID: &str = "sid";
@@ -103,6 +105,7 @@ pub(crate) fn observe(mpv: &Mpv) -> libmpv2::Result<()> {
     mpv.observe_property(SPEED, Format::Double, 0)?;
     mpv.observe_property(MUTE, Format::Flag, 0)?;
     mpv.observe_property(PAUSED_FOR_CACHE, Format::Flag, 0)?;
+    mpv.observe_property(DEMUXER_CACHE_TIME, Format::Double, 0)?;
     observe_changes(mpv, TRACK_COUNT)?;
     observe_changes(mpv, AID)?;
     observe_changes(mpv, SID)?;
@@ -146,6 +149,7 @@ fn observe_changes(mpv: &Mpv, name: &str) -> libmpv2::Result<()> {
 /// Runs the event loop until mpv shuts down.
 pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) + ?Sized)) {
     let mut throttle = PositionThrottle::new(POSITION_STEP);
+    let mut cached = PositionThrottle::new(POSITION_STEP);
     let mut messages = MessageLimit::default();
     let mut first_frame = FirstFrame::default();
     let mut refresh = RefreshInterval::new(PIPELINE_REFRESH);
@@ -165,6 +169,7 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
             Ok(Event::Shutdown) => return,
             Ok(Event::StartFile) => {
                 first_frame.loading(Instant::now());
+                cached.force_next();
                 shared.pipeline.clear();
                 report_decoded(false);
             }
@@ -199,6 +204,7 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
                     shared.pipeline.record(pipeline);
                     refresh.done(now);
                 }
+                cached.force_next();
                 report_position_now(mpv, &mut throttle, on_event);
                 on_event(PlayerEvent::Seeked);
             }
@@ -253,6 +259,17 @@ pub(crate) fn run(mpv: &Mpv, shared: &Shared, on_event: &(impl Fn(PlayerEvent) +
                 change: PropertyData::Flag(muted),
                 ..
             }) => on_event(PlayerEvent::Muted(muted)),
+            Ok(Event::PropertyChange {
+                name: DEMUXER_CACHE_TIME,
+                change: PropertyData::Double(secs),
+                ..
+            }) => {
+                if let Some(until) = to_duration(secs)
+                    && cached.accept(until)
+                {
+                    on_event(PlayerEvent::BufferedUntil(until));
+                }
+            }
             Ok(Event::PropertyChange {
                 name: PAUSED_FOR_CACHE,
                 change: PropertyData::Flag(waiting),

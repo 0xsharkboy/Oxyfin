@@ -335,6 +335,8 @@ pub enum PlaybackEvent {
     Chapters(Vec<Chapter>),
     /// The position changed.
     Position(Duration),
+    /// The media time up to which the stream ahead of the position is downloaded.
+    BufferedUntil(Duration),
     /// The position entered a part the user can skip, or left it (`None`).
     ///
     /// Segments come from the server after the item starts; without them,
