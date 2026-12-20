@@ -36,6 +36,7 @@ export struct PlaybackChoice {
     intros: int,
     recaps: int,
     tracks: int,
+    buffer: int,
 }
 
 component SettingRow inherits HorizontalLayout {
@@ -402,6 +403,7 @@ export component SettingsScreen inherits Rectangle {
                                     intros: root.playback.intros,
                                     recaps: root.playback.recaps,
                                     tracks: root.playback.tracks,
+                                    buffer: root.playback.buffer,
                                 });
                             }
                         }
@@ -418,6 +420,7 @@ export component SettingsScreen inherits Rectangle {
                                     intros: root.playback.intros,
                                     recaps: root.playback.recaps,
                                     tracks: root.playback.tracks,
+                                    buffer: root.playback.buffer,
                                 });
                             }
                         }
@@ -432,6 +435,7 @@ export component SettingsScreen inherits Rectangle {
                                     intros: index,
                                     recaps: root.playback.recaps,
                                     tracks: root.playback.tracks,
+                                    buffer: root.playback.buffer,
                                 });
                             }
                         }
@@ -446,6 +450,7 @@ export component SettingsScreen inherits Rectangle {
                                     intros: root.playback.intros,
                                     recaps: index,
                                     tracks: root.playback.tracks,
+                                    buffer: root.playback.buffer,
                                 });
                             }
                         }
@@ -461,6 +466,23 @@ export component SettingsScreen inherits Rectangle {
                                     intros: root.playback.intros,
                                     recaps: root.playback.recaps,
                                     tracks: index,
+                                    buffer: root.playback.buffer,
+                                });
+                            }
+                        }
+                        ChoiceRow {
+                            label: @tr("Buffer");
+                            caption: @tr("Memory kept for smooth playback on unstable connections. Applies to the next video.");
+                            options: [@tr("{} MiB", 32), @tr("{} MiB", 64), @tr("{} MiB", 256), @tr("{} GiB", 1)];
+                            selected: root.playback.buffer;
+                            chosen(index) => {
+                                root.playback-changed({
+                                    autoplay: root.playback.autoplay,
+                                    countdown: root.playback.countdown,
+                                    intros: root.playback.intros,
+                                    recaps: root.playback.recaps,
+                                    tracks: root.playback.tracks,
+                                    buffer: index,
                                 });
                             }
                         }

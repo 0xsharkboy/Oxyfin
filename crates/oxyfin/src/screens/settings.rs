@@ -2,8 +2,8 @@
 //! style, the Quick Connect code entry, the diagnostics and the application version.
 
 use oxyfin_core::{
-    COUNTDOWNS, CoreError, PlaybackPrefs, SubtitleBackground, SubtitleColor, SubtitlePosition,
-    SubtitleSize, SubtitleStyle, TokenStorage, quick_connect_code,
+    BufferSize, COUNTDOWNS, CoreError, PlaybackPrefs, SubtitleBackground, SubtitleColor,
+    SubtitlePosition, SubtitleSize, SubtitleStyle, TokenStorage, quick_connect_code,
 };
 
 use crate::state::SessionInfo;
@@ -113,10 +113,12 @@ pub fn playback_choice(prefs: PlaybackPrefs) -> PlaybackChoice {
         intros: i32::from(prefs.skip_intros),
         recaps: i32::from(prefs.skip_recaps),
         tracks: i32::from(prefs.remember_tracks),
+        buffer: position_of(&BufferSize::ALL, prefs.buffer),
     }
 }
 
-/// The choices the chips select; a countdown index out of range keeps the one of `previous`.
+/// The choices the chips select; a countdown or buffer index out of range keeps the one of
+/// `previous`.
 pub fn playback_prefs(choice: &PlaybackChoice, previous: PlaybackPrefs) -> PlaybackPrefs {
     PlaybackPrefs {
         autoplay_next: choice.autoplay == 1,
@@ -127,7 +129,10 @@ pub fn playback_prefs(choice: &PlaybackChoice, previous: PlaybackPrefs) -> Playb
         skip_intros: choice.intros == 1,
         skip_recaps: choice.recaps == 1,
         remember_tracks: choice.tracks == 1,
-        buffer: previous.buffer,
+        buffer: usize::try_from(choice.buffer)
+            .ok()
+            .and_then(|index| BufferSize::ALL.get(index).copied())
+            .unwrap_or(previous.buffer),
     }
 }
 
@@ -332,6 +337,7 @@ mod tests {
                 intros: 0,
                 recaps: 0,
                 tracks: 1,
+                buffer: 1,
             }
         );
         assert_eq!(
@@ -344,16 +350,19 @@ mod tests {
             skip_intros: true,
             skip_recaps: true,
             remember_tracks: false,
-            ..PlaybackPrefs::default()
+            buffer: BufferSize::VeryLarge,
         };
         let choice = playback_choice(prefs);
         assert_eq!(choice.countdown, 3);
+        assert_eq!(choice.buffer, 3);
         assert_eq!(playback_prefs(&choice, PlaybackPrefs::default()), prefs);
         let odd = PlaybackChoice {
             countdown: 7,
+            buffer: 9,
             ..choice
         };
         assert_eq!(playback_prefs(&odd, prefs).countdown, prefs.countdown);
+        assert_eq!(playback_prefs(&odd, prefs).buffer, prefs.buffer);
     }
 
     #[test]
