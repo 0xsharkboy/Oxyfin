@@ -71,6 +71,7 @@ fn settings_playback_rows_save() {
             skip_intros: true,
             skip_recaps: true,
             remember_tracks: false,
+            ..PlaybackPrefs::default()
         };
         match saved(paths) {
             Some(prefs) if prefs == expected => Ok(()),

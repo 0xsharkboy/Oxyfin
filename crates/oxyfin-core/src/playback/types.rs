@@ -97,7 +97,8 @@ impl Default for PlaybackTimings {
 /// What the user chose for the end of an episode and for skippable segments.
 ///
 /// Stored as is in the configuration: a countdown that is not one of
-/// [`COUNTDOWNS`] reads as the default one, and a missing field as its default.
+/// [`COUNTDOWNS`] reads as the default one, a buffer size this version does not
+/// know reads as [`BufferSize::Normal`], and a missing field as its default.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PlaybackPrefs {
@@ -116,6 +117,9 @@ pub struct PlaybackPrefs {
     pub skip_recaps: bool,
     /// Whether the audio and subtitle choices are kept for the rest of a series.
     pub remember_tracks: bool,
+    /// How much media the player keeps in memory around the position.
+    #[serde(deserialize_with = "buffer_or_default")]
+    pub buffer: BufferSize,
 }
 
 impl Default for PlaybackPrefs {
@@ -126,6 +130,7 @@ impl Default for PlaybackPrefs {
             skip_intros: false,
             skip_recaps: false,
             remember_tracks: true,
+            buffer: BufferSize::default(),
         }
     }
 }
@@ -156,6 +161,51 @@ fn countdown_from_secs<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Dur
     } else {
         PlaybackPrefs::default().countdown
     })
+}
+
+/// How much media the player keeps in memory around the position: more rides out an
+/// unstable connection, less saves memory.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BufferSize {
+    /// 32 MiB ahead, 8 MiB behind.
+    Reduced,
+    /// 64 MiB ahead, 16 MiB behind.
+    #[default]
+    Normal,
+    /// 256 MiB ahead, 64 MiB behind.
+    Large,
+    /// 1 GiB ahead, 256 MiB behind.
+    VeryLarge,
+}
+
+impl BufferSize {
+    /// Every size, from the smallest.
+    pub const ALL: [Self; 4] = [Self::Reduced, Self::Normal, Self::Large, Self::VeryLarge];
+
+    /// Bytes kept ahead of the position.
+    pub fn ahead_bytes(self) -> u64 {
+        const MIB: u64 = 1024 * 1024;
+        match self {
+            Self::Reduced => 32 * MIB,
+            Self::Normal => 64 * MIB,
+            Self::Large => 256 * MIB,
+            Self::VeryLarge => 1024 * MIB,
+        }
+    }
+
+    /// Bytes kept behind the position, so short seeks back need no new request.
+    pub fn behind_bytes(self) -> u64 {
+        self.ahead_bytes() / 4
+    }
+}
+
+// A size written by a newer version reads as the default rather than failing the whole file.
+fn buffer_or_default<'de, D: Deserializer<'de>>(deserializer: D) -> Result<BufferSize, D::Error> {
+    use serde::de::IntoDeserializer;
+    let name = String::deserialize(deserializer)?;
+    let parsed: Result<BufferSize, serde::de::value::Error> =
+        BufferSize::deserialize(name.as_str().into_deserializer());
+    Ok(parsed.unwrap_or_default())
 }
 
 /// Where playback of an item starts.
@@ -522,5 +572,51 @@ impl PlaybackError {
         Self::Command {
             detail: error.to_string(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn buffer_sizes_match_the_levels() {
+        const MIB: u64 = 1024 * 1024;
+        let sizes: Vec<_> = BufferSize::ALL
+            .iter()
+            .map(|size| (size.ahead_bytes(), size.behind_bytes()))
+            .collect();
+        assert_eq!(
+            sizes,
+            [
+                (32 * MIB, 8 * MIB),
+                (64 * MIB, 16 * MIB),
+                (256 * MIB, 64 * MIB),
+                (1024 * MIB, 256 * MIB)
+            ]
+        );
+        assert_eq!(PlaybackPrefs::default().buffer, BufferSize::Normal);
+    }
+
+    #[test]
+    fn a_missing_or_unknown_buffer_reads_as_normal() {
+        let old: PlaybackPrefs = serde_json::from_str(r#"{"skip_intros":true}"#).unwrap();
+        assert_eq!(old.buffer, BufferSize::Normal);
+        assert!(old.skip_intros);
+        let newer: PlaybackPrefs =
+            serde_json::from_str(r#"{"skip_intros":true,"buffer":"Huge"}"#).unwrap();
+        assert_eq!(newer.buffer, BufferSize::Normal);
+        assert!(newer.skip_intros);
+    }
+
+    #[test]
+    fn the_buffer_size_is_saved() {
+        let prefs = PlaybackPrefs {
+            buffer: BufferSize::VeryLarge,
+            ..PlaybackPrefs::default()
+        };
+        let json = serde_json::to_string(&prefs).unwrap();
+        let read: PlaybackPrefs = serde_json::from_str(&json).unwrap();
+        assert_eq!(read, prefs);
     }
 }

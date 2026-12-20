@@ -32,9 +32,9 @@ pub use track_memory::{
     best_subtitle,
 };
 pub use types::{
-    COUNTDOWNS, PROGRESS_INTERVAL, PlayMode, PlaybackCommand, PlaybackError, PlaybackEvent,
-    PlaybackPrefs, PlaybackTimings, PlaybackTitle, SEEK_STEP, SHUTDOWN_TIMEOUT, SPEEDS,
-    SUBTITLE_RETRIES, SUBTITLE_RETRY, StatsReport, UNLOAD_GRACE,
+    BufferSize, COUNTDOWNS, PROGRESS_INTERVAL, PlayMode, PlaybackCommand, PlaybackError,
+    PlaybackEvent, PlaybackPrefs, PlaybackTimings, PlaybackTitle, SEEK_STEP, SHUTDOWN_TIMEOUT,
+    SPEEDS, SUBTITLE_RETRIES, SUBTITLE_RETRY, StatsReport, UNLOAD_GRACE,
 };
 
 /// An audio track the user can pick.

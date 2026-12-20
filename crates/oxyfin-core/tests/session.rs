@@ -7,9 +7,9 @@ use std::time::Duration;
 
 use common::{FailingStore, fixture, manager, memory_vault};
 use oxyfin_core::{
-    CoreError, MemoryStore, Paths, PlaybackPrefs, QUALITIES, Quality, SecretStore, SessionManager,
-    SignedIn, SubtitleBackground, SubtitleSize, SubtitleStyle, TokenStorage, TokenVault,
-    UpdateCheck, account_key,
+    BufferSize, CoreError, MemoryStore, Paths, PlaybackPrefs, QUALITIES, Quality, SecretStore,
+    SessionManager, SignedIn, SubtitleBackground, SubtitleSize, SubtitleStyle, TokenStorage,
+    TokenVault, UpdateCheck, account_key,
 };
 use serde_json::json;
 use tempfile::TempDir;
@@ -634,6 +634,7 @@ async fn playback_prefs_persist() {
         skip_intros: true,
         skip_recaps: true,
         remember_tracks: false,
+        buffer: BufferSize::Large,
     };
     first.set_playback_prefs(prefs).unwrap();
     assert_eq!(first.playback_prefs(), prefs);
