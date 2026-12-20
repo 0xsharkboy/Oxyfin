@@ -44,6 +44,12 @@ pub struct PlayerOptions {
     /// PEM file of the certificate authorities to verify HTTPS streams with, when it exists as
     /// the player is created; libmpv's own default otherwise. A [`MPV_CONFIG_FILE`] can override it.
     pub ca_file: Option<PathBuf>,
+    /// Bytes of media the demuxer keeps ahead of the position; 64 MiB when `None`. A
+    /// [`MPV_CONFIG_FILE`] can override it.
+    pub cache_ahead: Option<u64>,
+    /// Bytes of media the demuxer keeps behind the position, so short seeks back need no new
+    /// request; 16 MiB when `None`. A [`MPV_CONFIG_FILE`] can override it.
+    pub cache_behind: Option<u64>,
 }
 
 /// A libmpv player instance.
@@ -101,8 +107,14 @@ impl Player {
             }
             init.set_option("hwdec", "auto-safe")?;
             // mpv keeps up to 150 MiB ahead and 50 MiB behind for network streams by default.
-            init.set_option("demuxer-max-bytes", DEMUXER_MAX_BYTES)?;
-            init.set_option("demuxer-max-back-bytes", DEMUXER_MAX_BACK_BYTES)?;
+            init.set_option(
+                "demuxer-max-bytes",
+                byte_option(options.cache_ahead.unwrap_or(DEFAULT_CACHE_AHEAD)),
+            )?;
+            init.set_option(
+                "demuxer-max-back-bytes",
+                byte_option(options.cache_behind.unwrap_or(DEFAULT_CACHE_BEHIND)),
+            )?;
             // Otherwise rendering blocks the interface thread until each frame's display time.
             init.set_option("video-timing-offset", "0")?;
             // Windows decodes with a copy back to RAM, which leaves an integrated GPU no room
@@ -596,10 +608,15 @@ fn embedding_options(video_output: VideoOutput) -> Vec<(&'static str, &'static s
 const BOX_COLOR: &str = "#AF000000";
 /// Fully transparent, as `#AARRGGBB`.
 const NO_COLOR: &str = "#00000000";
-/// Demuxer cache kept ahead of the playback position: close to a minute of a 1080p stream.
-const DEMUXER_MAX_BYTES: &str = "64MiB";
-/// Demuxer cache kept behind the playback position, so short seeks back need no new request.
-const DEMUXER_MAX_BACK_BYTES: &str = "16MiB";
+/// Demuxer cache kept ahead of the playback position by default: close to a minute of a 1080p
+/// stream.
+const DEFAULT_CACHE_AHEAD: u64 = 64 * 1024 * 1024;
+/// Demuxer cache kept behind the playback position by default.
+const DEFAULT_CACHE_BEHIND: u64 = 16 * 1024 * 1024;
+
+fn byte_option(bytes: u64) -> i64 {
+    i64::try_from(bytes).unwrap_or(i64::MAX)
+}
 
 fn is_not_found(code: libmpv2::MpvError) -> bool {
     use libmpv2::mpv_error;
@@ -707,6 +724,25 @@ mod tests {
         assert_eq!(
             number(&player, "demuxer-max-back-bytes"),
             16.0 * 1024.0 * 1024.0
+        );
+    }
+
+    #[test]
+    fn the_cache_sizes_come_from_the_options() {
+        let options = PlayerOptions {
+            video_output: VideoOutput::None,
+            cache_ahead: Some(256 * 1024 * 1024),
+            cache_behind: Some(64 * 1024 * 1024),
+            ..PlayerOptions::default()
+        };
+        let player = Player::new(options, |_| {}).unwrap();
+        assert_eq!(
+            number(&player, "demuxer-max-bytes"),
+            256.0 * 1024.0 * 1024.0
+        );
+        assert_eq!(
+            number(&player, "demuxer-max-back-bytes"),
+            64.0 * 1024.0 * 1024.0
         );
     }
 
