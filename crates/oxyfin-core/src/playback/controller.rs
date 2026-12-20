@@ -1511,6 +1511,11 @@ impl PlaybackController {
             }
             PlayerEvent::Volume(volume) => self.emit(PlaybackEvent::Volume(volume)),
             PlayerEvent::Muted(muted) => self.emit(PlaybackEvent::Muted(muted)),
+            PlayerEvent::BufferedUntil(until) => {
+                if self.current.is_some() {
+                    self.emit(PlaybackEvent::BufferedUntil(until));
+                }
+            }
             PlayerEvent::Buffering(waiting) => {
                 if let Some(current) = self.current.as_mut() {
                     current.waiting = waiting;

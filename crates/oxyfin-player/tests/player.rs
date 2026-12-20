@@ -180,6 +180,20 @@ fn start_position_is_honoured() {
 }
 
 #[test]
+fn the_buffered_time_is_reported_ahead_of_the_position() {
+    let (events, on_event) = Events::new();
+    let player = headless(on_event);
+    player.load(&sample()).unwrap();
+    events.wait_for(TIMEOUT, is_file_loaded);
+
+    let buffered = events.wait_for(TIMEOUT, |e| matches!(e, PlayerEvent::BufferedUntil(_)));
+    let PlayerEvent::BufferedUntil(until) = buffered else {
+        unreachable!();
+    };
+    assert!(until > Duration::ZERO, "buffered until {until:?}");
+}
+
+#[test]
 fn pause_is_reported() {
     let (events, on_event) = Events::new();
     let player = headless(on_event);

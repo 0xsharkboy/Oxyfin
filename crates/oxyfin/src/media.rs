@@ -193,6 +193,7 @@ impl PlayerState {
             | PlaybackEvent::SubtitleDelay(_)
             | PlaybackEvent::AudioDelay(_)
             | PlaybackEvent::Seeking
+            | PlaybackEvent::BufferedUntil(_)
             | PlaybackEvent::Segment(_)
             | PlaybackEvent::Trickplay(_)
             | PlaybackEvent::Chapters(_)

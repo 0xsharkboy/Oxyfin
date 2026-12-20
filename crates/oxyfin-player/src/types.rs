@@ -181,6 +181,8 @@ pub enum PlayerEvent {
     /// Playback stopped to wait for data, or plays on once it has enough. The paused state
     /// is not changed by it.
     Buffering(bool),
+    /// The media time up to which the stream ahead of the position is downloaded.
+    BufferedUntil(Duration),
     /// A seek started.
     Seeking,
     /// A seek finished. mpv also reports it when playback first starts, so it
