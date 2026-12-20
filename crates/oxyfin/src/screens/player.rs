@@ -193,6 +193,7 @@ pub fn reset(window: &AppWindow) {
     window.set_player_has_error(false);
     window.set_player_paused(false);
     window.set_player_buffering(false);
+    window.set_player_buffered(0.0);
     window.set_player_speed(1.0);
     window.set_player_has_next(false);
     window.set_player_audio(ModelRc::default());
@@ -257,6 +258,7 @@ pub fn apply(window: &AppWindow, event: PlaybackEvent) -> Option<Message> {
             window.set_player_subtitle(subtitle);
             clear_preview(window);
             window.set_player_loading(true);
+            window.set_player_buffered(0.0);
             window.set_player_buffering(false);
             window.set_player_has_error(false);
             window.set_player_next_up(NextUp::default());
@@ -298,7 +300,7 @@ pub fn apply(window: &AppWindow, event: PlaybackEvent) -> Option<Message> {
         PlaybackEvent::SubtitleDelay(ms) => window.set_player_subtitle_delay(saturate(ms)),
         PlaybackEvent::AudioDelay(ms) => window.set_player_audio_delay(saturate(ms)),
         PlaybackEvent::Seeking => {}
-        PlaybackEvent::BufferedUntil(_) => {}
+        PlaybackEvent::BufferedUntil(until) => window.set_player_buffered(until.as_secs_f32()),
         PlaybackEvent::Seeked => {
             window.set_player_seek_pending(false);
             if !window.get_player_scrubbing() {
