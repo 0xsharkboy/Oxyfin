@@ -119,6 +119,13 @@ pub enum Call {
     RemoveSubtitle(TrackId),
     /// `set_subtitle_appearance`.
     SetSubtitles(SubtitleAppearance),
+    /// `set_cache_sizes`, in bytes.
+    SetCacheSizes {
+        /// Kept ahead of the position.
+        ahead: u64,
+        /// Kept behind the position.
+        behind: u64,
+    },
 }
 
 /// Pause, speed and volume of a [`FakePlayer`]. Like mpv, a load keeps them.
@@ -236,6 +243,9 @@ impl FakePlayer {
 }
 
 impl MediaPlayer for FakePlayer {
+    fn set_cache_sizes(&self, ahead: u64, behind: u64) -> std::result::Result<(), PlayerError> {
+        self.record(Call::SetCacheSizes { ahead, behind })
+    }
     fn load(&self, source: &MediaSource) -> std::result::Result<(), PlayerError> {
         self.record(Call::Load(source.clone()))
     }

@@ -60,6 +60,8 @@ pub struct Player {
     mpv: Arc<Mpv>,
     video_output: VideoOutput,
     shared: Arc<Shared>,
+    /// Whether a user `mpv.conf` was read, whose options then win over the player's own.
+    user_config: bool,
     event_thread: Option<JoinHandle<()>>,
 }
 
@@ -157,6 +159,7 @@ impl Player {
             mpv,
             video_output: options.video_output,
             shared,
+            user_config: user_config.is_some(),
             event_thread: Some(event_thread),
         })
     }
@@ -217,6 +220,16 @@ impl Player {
     /// Sets the playback speed; mpv rejects values outside `0.01..=100.0`.
     pub fn set_speed(&self, speed: f64) -> Result<(), PlayerError> {
         self.set_property("speed", speed)
+    }
+
+    /// Sets the bytes the demuxer keeps ahead of and behind the position, for the media
+    /// loaded next. Does nothing when a [`MPV_CONFIG_FILE`] was read, so that its options win.
+    pub fn set_cache_sizes(&self, ahead: u64, behind: u64) -> Result<(), PlayerError> {
+        if self.user_config {
+            return Ok(());
+        }
+        self.set_property("demuxer-max-bytes", byte_option(ahead))?;
+        self.set_property("demuxer-max-back-bytes", byte_option(behind))
     }
 
     /// Sets the volume, clamped to `0.0..=100.0`.
@@ -744,6 +757,31 @@ mod tests {
             number(&player, "demuxer-max-back-bytes"),
             64.0 * 1024.0 * 1024.0
         );
+    }
+
+    #[test]
+    fn the_cache_sizes_change_on_a_created_player() {
+        let player = headless();
+        player
+            .set_cache_sizes(256 * 1024 * 1024, 64 * 1024 * 1024)
+            .unwrap();
+        assert_eq!(
+            number(&player, "demuxer-max-bytes"),
+            256.0 * 1024.0 * 1024.0
+        );
+        assert_eq!(
+            number(&player, "demuxer-max-back-bytes"),
+            64.0 * 1024.0 * 1024.0
+        );
+    }
+
+    #[test]
+    fn a_user_mpv_conf_keeps_its_cache_sizes() {
+        let player = configured("mpv-conf-cache", Some("demuxer-max-bytes=10MiB\n"));
+        player
+            .set_cache_sizes(256 * 1024 * 1024, 64 * 1024 * 1024)
+            .unwrap();
+        assert_eq!(number(&player, "demuxer-max-bytes"), 10.0 * 1024.0 * 1024.0);
     }
 
     #[test]
