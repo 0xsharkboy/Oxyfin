@@ -51,12 +51,17 @@ pub trait MediaPlayer: Send + Sync + 'static {
     ) -> Result<(), PlayerError>;
     /// Sets how subtitles look, for the current and later media.
     fn set_subtitle_appearance(&self, appearance: &SubtitleAppearance) -> Result<(), PlayerError>;
+    /// Sets the bytes kept ahead of and behind the position, for the media loaded next.
+    fn set_cache_sizes(&self, ahead: u64, behind: u64) -> Result<(), PlayerError>;
     /// Reads the decoding, rendering and network figures of the media.
     fn stats(&self) -> PlaybackStats;
 }
 
 #[cfg(feature = "mpv")]
 impl MediaPlayer for oxyfin_player::Player {
+    fn set_cache_sizes(&self, ahead: u64, behind: u64) -> Result<(), PlayerError> {
+        oxyfin_player::Player::set_cache_sizes(self, ahead, behind)
+    }
     fn load(&self, source: &MediaSource) -> Result<(), PlayerError> {
         oxyfin_player::Player::load(self, source)
     }

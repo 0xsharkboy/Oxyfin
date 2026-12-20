@@ -468,6 +468,18 @@ impl PlaybackController {
     }
 
     /// Cancels the next episode countdown, if one runs.
+    /// Keeps `prefs`, and hands a new buffer size to the player for the media loaded next.
+    fn set_prefs(&mut self, prefs: PlaybackPrefs) {
+        if prefs.buffer != self.prefs.buffer
+            && let Err(error) = self
+                .player
+                .set_cache_sizes(prefs.buffer.ahead_bytes(), prefs.buffer.behind_bytes())
+        {
+            log::warn!("cannot change the buffer size: {error}");
+        }
+        self.prefs = prefs;
+    }
+
     fn cancel_countdown(&mut self) {
         if self.countdown.take().is_some() {
             self.emit(PlaybackEvent::NextUpCancelled);
@@ -639,7 +651,7 @@ impl PlaybackController {
                 }
             }
             PlaybackCommand::CancelNextUp => self.cancel_countdown(),
-            PlaybackCommand::SetPrefs(prefs) => self.prefs = prefs,
+            PlaybackCommand::SetPrefs(prefs) => self.set_prefs(prefs),
             PlaybackCommand::SkipSegment => {
                 let end = self
                     .current

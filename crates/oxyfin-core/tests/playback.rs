@@ -10,12 +10,12 @@ use common::{
 };
 use oxyfin_api::{ImageType, ItemId, MediaSourceId};
 use oxyfin_core::{
-    AudioPick, Chapter, ImageRef, PROGRESS_INTERVAL, Paths, PlayMethod, PlayMode, PlaybackCommand,
-    PlaybackController, PlaybackError, PlaybackEvent, PlaybackHandle, PlaybackPrefs, PlaybackStats,
-    PlaybackTimings, PlayerEventSink, QUALITIES, Quality, SHUTDOWN_TIMEOUT, SegmentKind,
-    SkippableSegment, SubtitleBackground, SubtitlePick, SubtitleSize, SubtitleStyle, TrackChoice,
-    TrackMemory, Trickplay, UNLOAD_GRACE, chapter_at, next_chapter, player_events,
-    previous_chapter, start_at,
+    AudioPick, BufferSize, Chapter, ImageRef, PROGRESS_INTERVAL, Paths, PlayMethod, PlayMode,
+    PlaybackCommand, PlaybackController, PlaybackError, PlaybackEvent, PlaybackHandle,
+    PlaybackPrefs, PlaybackStats, PlaybackTimings, PlayerEventSink, QUALITIES, Quality,
+    SHUTDOWN_TIMEOUT, SegmentKind, SkippableSegment, SubtitleBackground, SubtitlePick,
+    SubtitleSize, SubtitleStyle, TrackChoice, TrackMemory, Trickplay, UNLOAD_GRACE, chapter_at,
+    next_chapter, player_events, previous_chapter, start_at,
 };
 use oxyfin_player::{PlayerEvent, SeekTarget, Track, TrackId, TrackKind, UnloadReason};
 use serde_json::{Value, json};
@@ -5890,4 +5890,23 @@ async fn a_paused_conversion_waits_for_its_data_until_resumed() {
     h.sink.send(PlayerEvent::Paused(false));
     let error = wait_event(&mut h.events, is_error).await;
     assert_eq!(error, PlaybackEvent::Error(PlaybackError::ConversionFailed));
+}
+
+#[tokio::test]
+async fn a_new_buffer_size_reaches_the_player() {
+    let h = harness(quiet()).await;
+    h.handle.send(PlaybackCommand::SetPrefs(prefs(|p| {
+        p.buffer = BufferSize::Large;
+    })));
+    let call = h
+        .player
+        .wait_call(|c| matches!(c, Call::SetCacheSizes { .. }))
+        .await;
+    assert_eq!(
+        call,
+        Call::SetCacheSizes {
+            ahead: 256 * 1024 * 1024,
+            behind: 64 * 1024 * 1024,
+        }
+    );
 }
