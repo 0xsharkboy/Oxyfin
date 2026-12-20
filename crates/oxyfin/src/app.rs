@@ -666,8 +666,11 @@ impl App {
         if user_config.is_file() {
             log::info!("mpv options from {}", user_config.display());
         }
+        let buffer = self.manager.playback_prefs().buffer;
         let options = PlayerOptions {
             volume: Some(self.manager.volume()),
+            cache_ahead: Some(buffer.ahead_bytes()),
+            cache_behind: Some(buffer.behind_bytes()),
             config_dir: Some(self.paths.config_dir.clone()),
             ca_file: cfg!(target_os = "macos").then(|| self.paths.cache_dir.join("tls-ca.pem")),
             ..PlayerOptions::default()

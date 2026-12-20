@@ -127,6 +127,7 @@ pub fn playback_prefs(choice: &PlaybackChoice, previous: PlaybackPrefs) -> Playb
         skip_intros: choice.intros == 1,
         skip_recaps: choice.recaps == 1,
         remember_tracks: choice.tracks == 1,
+        buffer: previous.buffer,
     }
 }
 
@@ -343,6 +344,7 @@ mod tests {
             skip_intros: true,
             skip_recaps: true,
             remember_tracks: false,
+            ..PlaybackPrefs::default()
         };
         let choice = playback_choice(prefs);
         assert_eq!(choice.countdown, 3);

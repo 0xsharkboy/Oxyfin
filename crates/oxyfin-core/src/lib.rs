@@ -89,13 +89,14 @@ pub use models::{
 pub use oxyfin_api::{DiscoveredServer, RemoteSubtitleInfo};
 pub use paths::Paths;
 pub use playback::{
-    AudioOption, AudioPick, CHAPTER_RESTART_GRACE, COUNTDOWNS, Chapter, HdrFormat, HdrInfo,
-    MediaPlayer, PROGRESS_INTERVAL, PlayMethod, PlayMode, PlaybackCommand, PlaybackController,
-    PlaybackError, PlaybackEvent, PlaybackHandle, PlaybackPrefs, PlaybackStats, PlaybackTimings,
-    PlaybackTitle, PlayerEventSink, PlayerEvents, QUALITIES, Quality, SEEK_STEP, SHUTDOWN_TIMEOUT,
-    SPEEDS, SUBTITLE_RETRIES, SUBTITLE_RETRY, SegmentKind, SkippableSegment, StatsReport,
-    SubtitleOption, SubtitlePick, TRACK_MEMORY_LIMIT, TrackChoice, TrackMemory, UNLOAD_GRACE,
-    best_audio, best_subtitle, chapter_at, next_chapter, player_events, previous_chapter, start_at,
+    AudioOption, AudioPick, BufferSize, CHAPTER_RESTART_GRACE, COUNTDOWNS, Chapter, HdrFormat,
+    HdrInfo, MediaPlayer, PROGRESS_INTERVAL, PlayMethod, PlayMode, PlaybackCommand,
+    PlaybackController, PlaybackError, PlaybackEvent, PlaybackHandle, PlaybackPrefs, PlaybackStats,
+    PlaybackTimings, PlaybackTitle, PlayerEventSink, PlayerEvents, QUALITIES, Quality, SEEK_STEP,
+    SHUTDOWN_TIMEOUT, SPEEDS, SUBTITLE_RETRIES, SUBTITLE_RETRY, SegmentKind, SkippableSegment,
+    StatsReport, SubtitleOption, SubtitlePick, TRACK_MEMORY_LIMIT, TrackChoice, TrackMemory,
+    UNLOAD_GRACE, best_audio, best_subtitle, chapter_at, next_chapter, player_events,
+    previous_chapter, start_at,
 };
 pub use presence::{PRESENCE_ASSET, PRESENCE_TEXT_LIMIT, Presence, TMDB_IMAGES, presence_for};
 pub use quick_connect::{QUICK_CONNECT_POLL_INTERVAL, QuickConnect, quick_connect_code};
