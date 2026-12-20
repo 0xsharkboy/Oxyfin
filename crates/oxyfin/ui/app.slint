@@ -207,6 +207,7 @@ export component AppWindow inherits Window {
     in property <Message> player-error;
     in property <bool> player-video-active;
     in property <float> player-position;
+    in property <float> player-buffered;
     in property <float> player-duration;
     in property <string> player-elapsed;
     in property <string> player-total;
@@ -724,6 +725,7 @@ export component AppWindow inherits Window {
             error: root.player-error;
             video-active: root.player-video-active;
             position: root.player-position;
+            buffered: root.player-buffered;
             duration: root.player-duration;
             elapsed: root.player-elapsed;
             total: root.player-total;

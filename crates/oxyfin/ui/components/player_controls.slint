@@ -7,6 +7,8 @@ import { LabelText } from "text.slint";
 // Horizontal slider of the player: the value follows the pointer while dragging and is committed on release.
 export component Scrubber inherits Rectangle {
     in property <float> value;
+    // Value up to which the media is downloaded, drawn under the value.
+    in property <float> buffered;
     in property <float> maximum: 1;
     in property <float> step: 1;
     in property <string> label;
@@ -60,6 +62,7 @@ export component Scrubber inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: parent.width;
         value: root.ratio;
+        buffered: root.maximum > 0 ? root.buffered / root.maximum : 0;
     }
 
     for mark in root.marks: gap := Rectangle {
@@ -125,6 +128,8 @@ export component Scrubber inherits Rectangle {
 // Bottom bar of the player: seek bar, transport, time, volume, menus and fullscreen.
 export component PlayerControls inherits Rectangle {
     in property <float> position;
+    // Media time up to which the stream is downloaded.
+    in property <float> buffered;
     in property <float> duration;
     in property <string> elapsed;
     in property <string> total;
@@ -179,6 +184,7 @@ export component PlayerControls inherits Rectangle {
             label: @tr("Seek");
             value: root.position;
             maximum: max(root.duration, 0);
+            buffered: root.buffered;
             step: 10;
             knob: true;
             marks: root.chapter-marks;

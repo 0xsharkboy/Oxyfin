@@ -4,6 +4,8 @@ import { Theme } from "../theme.slint";
 export component ProgressBar inherits Rectangle {
     in property <float> value;
     in property <string> label;
+    // Fraction already downloaded, from 0 to 1, drawn under the value.
+    in property <float> buffered;
 
     accessible-role: progress-indicator;
     accessible-label: label;
@@ -15,6 +17,14 @@ export component ProgressBar inherits Rectangle {
     border-radius: Theme.radius-full;
     background: Theme.progress-track;
     clip: true;
+
+    if root.buffered > 0: Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width * clamp(root.buffered, 0, 1);
+        height: parent.height;
+        background: Theme.progress-buffered;
+    }
 
     Rectangle {
         x: 0;

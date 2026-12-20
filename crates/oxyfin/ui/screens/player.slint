@@ -30,6 +30,7 @@ export component PlayerScreen inherits Rectangle {
     // Whether the video renderer drew a frame for the current session.
     in property <bool> video-active;
     in property <float> position;
+    in property <float> buffered;
     in property <float> duration;
     in property <string> elapsed;
     in property <string> total;
@@ -558,6 +559,7 @@ export component PlayerScreen inherits Rectangle {
                 visible: root.controls-visible;
                 position: root.position;
                 duration: root.duration;
+                buffered: root.buffered;
                 elapsed: root.elapsed;
                 total: root.total;
                 remaining: root.remaining;
