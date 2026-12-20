@@ -34,6 +34,7 @@ This file is the single source of truth for planned work. An item is checked onl
 - [x] Next episode options (countdown, autoplay, automatic segment skipping)
 - [x] Subtitle search and download
 - [x] Playback statistics
+- [x] Buffer size setting and buffered range on the seek bar
 - [x] "More like this" on detail pages
 - [x] Cast and crew pages
 - [x] Collections (box sets)
