@@ -231,6 +231,7 @@ export component AppWindow inherits Window {
     in property <int> player-current-chapter: -1;
     in property <[float]> player-chapter-marks;
     in property <NextUp> player-next-up;
+    in property <image> player-next-up-image;
     in property <SkipKind> player-skip-kind;
     // Where skipping the offered segment seeks to, in seconds.
     in property <float> player-skip-end;
@@ -753,6 +754,7 @@ export component AppWindow inherits Window {
             current-chapter: root.player-current-chapter;
             chapter-marks: root.player-chapter-marks;
             next-up: root.player-next-up;
+            next-up-image: root.player-next-up-image;
             skip-kind: root.player-skip-kind;
             skip-end: root.player-skip-end;
             skipped: root.player-skipped;

@@ -1051,7 +1051,7 @@ impl App {
             let Some(window) = weak.upgrade() else { return };
             let mut next = window.get_player_next_up();
             if next.id == id {
-                next.image = image;
+                window.set_player_next_up_image(image);
                 next.has_image = true;
                 window.set_player_next_up(next);
             }

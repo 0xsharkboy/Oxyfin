@@ -632,6 +632,7 @@ fn next_up(window: &AppWindow, episode: &Episode) -> NextUp {
     let mut next = if next.id == id {
         next
     } else {
+        window.set_player_next_up_image(slint::Image::default());
         NextUp {
             id,
             title: next_up_title(episode),
