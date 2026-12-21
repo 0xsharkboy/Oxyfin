@@ -66,6 +66,7 @@ export component PlayerScreen inherits Rectangle {
     in property <bool> fullscreen-own;
     in-out property <bool> scrubbing;
     in property <SeekPreview> preview;
+    in property <image> preview-image;
     in property <[StatSection]> stats;
     // Whether the playback statistics show; they are asked for every second while they do.
     in-out property <bool> stats-visible;
@@ -830,6 +831,7 @@ export component PlayerScreen inherits Rectangle {
                 x: max(Theme.space-sm, min(parent.width - self.width - Theme.space-sm, controls.x + controls.seek-hover-x - self.width / 2));
                 y: controls.y + controls.seek-top - self.height - Theme.space-sm;
                 preview: root.preview;
+                image: root.preview-image;
             }
 
             if root.menu == PlayerMenu.subtitles: Rectangle {

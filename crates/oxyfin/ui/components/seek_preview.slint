@@ -5,6 +5,8 @@ import { BodyStrongText, CaptionText } from "text.slint";
 // label with the name of its chapter, when the item has chapters, over the time.
 export component SeekPreviewPopup inherits Rectangle {
     in property <SeekPreview> preview;
+    // Kept apart from `preview`: the renderer uploads the sheet again whenever its source changes.
+    in property <image> image;
 
     property <length> thumb-width: Theme.seek-preview-width;
     property <length> thumb-height: root.preview.width > 0 ? root.thumb-width * root.preview.height / root.preview.width : 0;
@@ -29,7 +31,7 @@ export component SeekPreviewPopup inherits Rectangle {
             Image {
                 width: parent.width;
                 height: parent.height;
-                source: root.preview.image;
+                source: root.image;
                 source-clip-x: root.preview.x;
                 source-clip-y: root.preview.y;
                 source-clip-width: root.preview.width;

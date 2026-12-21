@@ -520,7 +520,7 @@ fn preview(window: &AppWindow, seconds: f32, request: &dyn Fn(TrickplaySheet)) {
     if wanted {
         preview.sheet = key;
         preview.has_image = false;
-        preview.image = slint::Image::default();
+        window.set_player_preview_image(slint::Image::default());
     }
     // Set first: the answer may come before `request` returns.
     window.set_player_preview(preview);
@@ -533,7 +533,7 @@ fn preview(window: &AppWindow, seconds: f32, request: &dyn Fn(TrickplaySheet)) {
 pub fn show_sheet(window: &AppWindow, sheet: &TrickplaySheet, image: slint::Image) {
     let mut preview = window.get_player_preview();
     if preview.sheet == sheet_key(sheet) {
-        preview.image = image;
+        window.set_player_preview_image(image);
         preview.has_image = true;
         window.set_player_preview(preview);
     }
@@ -542,6 +542,7 @@ pub fn show_sheet(window: &AppWindow, sheet: &TrickplaySheet, image: slint::Imag
 fn clear_preview(window: &AppWindow) {
     window.set_player_trickplay(TrickplayGrid::default());
     window.set_player_preview(SeekPreview::default());
+    window.set_player_preview_image(slint::Image::default());
 }
 
 fn sheet_key(sheet: &TrickplaySheet) -> SharedString {

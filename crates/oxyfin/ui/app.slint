@@ -242,6 +242,7 @@ export component AppWindow inherits Window {
     in-out property <bool> player-scrubbing;
     in property <TrickplayGrid> player-trickplay;
     in property <SeekPreview> player-preview;
+    in property <image> player-preview-image;
     callback player-preview-requested(seconds: float);
     // Whether the player turned fullscreen on: leaving the player or Escape drops only that one.
     in-out property <bool> player-fullscreen-own;
@@ -759,6 +760,7 @@ export component AppWindow inherits Window {
             fullscreen-own: root.player-fullscreen-own;
             scrubbing <=> root.player-scrubbing;
             preview: root.player-preview;
+            preview-image: root.player-preview-image;
             stats: root.player-stats;
             stats-visible <=> root.player-stats-visible;
             preview-requested(seconds) => {

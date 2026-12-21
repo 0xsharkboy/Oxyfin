@@ -299,7 +299,8 @@ export struct TrickplayGrid {
 }
 
 // What the seek bar preview shows: the hovered time and, once its sheet is loaded, the
-// thumbnail of that time as a rectangle of `image` in pixels. `sheet` names the sheet wanted.
+// thumbnail of that time as a rectangle of the sheet image in pixels. `sheet` names the sheet
+// wanted. The image itself is a separate property, so that hovering does not re-upload it.
 // `chapter-number` counts from 1 and is 0 when the time has no chapter; `chapter` is its name.
 export struct SeekPreview {
     time: string,
@@ -307,7 +308,6 @@ export struct SeekPreview {
     chapter-number: int,
     sheet: string,
     has-image: bool,
-    image: image,
     x: int,
     y: int,
     width: int,
