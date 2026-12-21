@@ -315,7 +315,8 @@ export struct SeekPreview {
 }
 
 // The next episode offered at the end of an episode. `ask` waits for the user; otherwise it starts
-// once `remaining` of `total` seconds have passed.
+// once `remaining` of `total` seconds have passed. Its thumbnail is a separate property, so
+// that the countdown does not re-upload it every second.
 export struct NextUp {
     visible: bool,
     id: string,
@@ -323,7 +324,6 @@ export struct NextUp {
     remaining: int,
     total: int,
     ask: bool,
-    image: image,
     has-image: bool,
 }
 

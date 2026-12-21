@@ -57,6 +57,7 @@ export component PlayerScreen inherits Rectangle {
     // Where each chapter but the first starts, as fractions of the duration.
     in property <[float]> chapter-marks;
     in property <NextUp> next-up;
+    in property <image> next-up-image;
     in property <SkipKind> skip-kind;
     in property <float> skip-end;
     // The last segment skipped without asking, shown for a moment with a way back.
@@ -747,6 +748,7 @@ export component PlayerScreen inherits Rectangle {
 
                 if root.next-up.visible: NextEpisodeToast {
                     next-up: root.next-up;
+                    image: root.next-up-image;
                     play-now => {
                         root.control-vanished();
                         root.command-play-next-now();

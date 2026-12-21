@@ -7,6 +7,7 @@ import { BodyStrongText, LabelText } from "text.slint";
 // waits for the user when they asked so.
 export component NextEpisodeToast inherits Rectangle {
     in property <NextUp> next-up;
+    in property <image> image;
     callback play-now();
     callback cancel();
 
@@ -41,7 +42,7 @@ export component NextEpisodeToast inherits Rectangle {
             clip: true;
 
             if root.next-up.has-image: Image {
-                source: root.next-up.image;
+                source: root.image;
                 width: parent.width;
                 height: parent.height;
                 image-fit: cover;
