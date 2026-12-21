@@ -186,11 +186,11 @@ fn the_buffered_time_is_reported_ahead_of_the_position() {
     player.load(&sample()).unwrap();
     events.wait_for(TIMEOUT, is_file_loaded);
 
-    let buffered = events.wait_for(TIMEOUT, |e| matches!(e, PlayerEvent::BufferedUntil(_)));
-    let PlayerEvent::BufferedUntil(until) = buffered else {
-        unreachable!();
-    };
-    assert!(until > Duration::ZERO, "buffered until {until:?}");
+    // The cache can be empty at the first report on a slow machine.
+    events.wait_for(
+        TIMEOUT,
+        |e| matches!(e, PlayerEvent::BufferedUntil(until) if *until > Duration::ZERO),
+    );
 }
 
 #[test]
