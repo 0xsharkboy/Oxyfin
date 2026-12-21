@@ -30,6 +30,8 @@ pub const SETTLE: Duration = Duration::from_millis(300);
 pub const DRIFT: i64 = 2;
 /// Activity type "Watching".
 pub const WATCHING: u8 = 3;
+/// Status display type "Details": the status names the title rather than Oxyfin.
+pub const STATUS_DETAILS: u8 = 2;
 
 #[cfg(unix)]
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
@@ -177,6 +179,7 @@ pub fn set_activity(presence: Option<&Presence>, pid: u32, nonce: &str) -> Value
         let text = |text: &str| (text.chars().count() >= 2).then(|| text.to_owned());
         let mut activity = json!({
             "type": WATCHING,
+            "status_display_type": STATUS_DETAILS,
             "instance": false,
             "assets": { "large_image": presence.large_image },
         });
@@ -696,6 +699,7 @@ mod tests {
         assert_eq!(command["args"]["pid"], 42);
         let activity = &command["args"]["activity"];
         assert_eq!(activity["type"], 3);
+        assert_eq!(activity["status_display_type"], 2);
         assert_eq!(activity["details"], "Les Veilleurs");
         assert_eq!(activity["state"], "S02E05 · The Pact");
         assert_eq!(activity["timestamps"]["start"], 1_000_000);
