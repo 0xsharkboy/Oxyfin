@@ -136,6 +136,7 @@ pub struct App {
     #[cfg(all(target_os = "linux", feature = "mpv"))]
     inhibitor: RefCell<Option<crate::inhibit::Inhibitor>>,
     discord: RefCell<Option<crate::discord::Discord>>,
+    #[cfg(feature = "mpv")]
     posters: Option<Arc<oxyfin_core::Posters>>,
     folder_opener: RefCell<Rc<FolderOpener>>,
     clipboard: RefCell<Rc<Clipboard>>,
@@ -210,6 +211,7 @@ impl App {
             #[cfg(all(target_os = "linux", feature = "mpv"))]
             inhibitor: RefCell::new(None),
             discord: RefCell::new(None),
+            #[cfg(feature = "mpv")]
             posters: crate::discord::posters(),
             folder_opener: RefCell::new(Rc::new(crate::logs::open_folder)),
             clipboard: RefCell::new(Rc::new(|window: &AppWindow, text: &str| {
@@ -555,6 +557,7 @@ impl App {
 
     /// Looks for the public poster of `item` while Discord shows what plays,
     /// and hands it to the activity.
+    #[cfg(feature = "mpv")]
     fn find_poster(&self, item: &ItemId) {
         if !self.manager.discord() {
             return;
