@@ -175,7 +175,7 @@ It uses the [mpv option syntax](https://mpv.io/manual/stable/#configuration-file
 - **Credentials.** Oxyfin keeps the access token issued by the server, never your password. The token goes to the system keyring (Secret Service on Linux). Without a keyring, it falls back to `tokens.json` in the data directory, readable by your user only, and the settings say where it is stored.
 - **Logs.** The log file is readable by your user only, capped at about 2 MB, and scrubbed of tokens, API keys and passwords. "Copy logs" also replaces every server address with `<server>`.
 - **No telemetry.** Oxyfin talks to your Jellyfin server and to nothing else by default. In the Windows, macOS, AppImage and Flatpak downloads, it asks at first launch whether to check for updates; if you agree, it asks GitHub once a day for the latest version. Server discovery sends a broadcast on the local network only.
-- **Discord** (opt-in): shows the title and progress of what plays through the local Discord app, with its poster when that is a public TMDb image. It never sends the server address, item ids or user names.
+- **Discord** (opt-in): shows the title and progress of what plays through the local Discord app, with its poster when that is a public TMDb image, and a button to the Oxyfin page that the settings can remove. It never sends the server address, item ids or user names.
 - **Online subtitles** are searched and downloaded by your server, through the providers it has installed (such as OpenSubtitles). Oxyfin does not contact them itself.
 
 ## Getting help

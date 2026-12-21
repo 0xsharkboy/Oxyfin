@@ -191,6 +191,17 @@ impl SessionManager {
         self.update(|config| config.discord = on)
     }
 
+    /// Returns whether the Discord activity offers a button to the Oxyfin page, as last saved.
+    pub fn discord_link(&self) -> bool {
+        self.config().discord_link
+    }
+
+    /// Saves whether the Discord activity offers a button to the Oxyfin page. The saved
+    /// choice is unchanged on failure.
+    pub fn set_discord_link(&self, on: bool) -> Result<()> {
+        self.update(|config| config.discord_link = on)
+    }
+
     /// Returns what the user chose about checking for new releases, as last saved.
     pub fn update_check(&self) -> UpdateCheck {
         self.config().update_check

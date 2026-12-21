@@ -59,6 +59,9 @@ pub struct Config {
     /// Whether Discord shows what plays.
     #[serde(default)]
     pub discord: bool,
+    /// Whether the Discord activity offers a button to the Oxyfin page.
+    #[serde(default = "on")]
+    pub discord_link: bool,
     /// Whether the player shows the time left rather than the total duration.
     #[serde(default)]
     pub time_remaining: bool,
@@ -83,6 +86,10 @@ pub struct Config {
     pub dismissed_update: Option<String>,
 }
 
+fn on() -> bool {
+    true
+}
+
 fn storage<E: std::fmt::Display>(error: E) -> CoreError {
     CoreError::Storage(error.to_string())
 }
@@ -99,6 +106,7 @@ impl Config {
             start_fullscreen: false,
             playback: PlaybackPrefs::default(),
             discord: false,
+            discord_link: true,
             time_remaining: false,
             volume: None,
             language: None,
@@ -243,6 +251,23 @@ mod tests {
         let config = Config::load_or_create(&paths).unwrap();
         assert_eq!(config.device_id, "abc");
         assert_eq!(config.quality, Quality::Original);
+    }
+
+    #[test]
+    fn discord_link_round_trips_and_defaults_to_on() {
+        let (_dir, paths) = temp();
+        let mut config = Config::load_or_create(&paths).unwrap();
+        assert!(config.discord_link);
+        config.discord_link = false;
+        config.save(&paths).unwrap();
+        assert!(!Config::load_or_create(&paths).unwrap().discord_link);
+
+        fs::write(
+            paths.config_dir.join("config.json"),
+            r#"{"device_id":"abc","discord":true}"#,
+        )
+        .unwrap();
+        assert!(Config::load_or_create(&paths).unwrap().discord_link);
     }
 
     #[test]
