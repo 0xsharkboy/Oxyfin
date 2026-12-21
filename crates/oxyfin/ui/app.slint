@@ -288,6 +288,8 @@ export component AppWindow inherits Window {
     callback settings-start-fullscreen-changed(on: bool);
     in property <bool> settings-discord;
     callback settings-discord-changed(on: bool);
+    in property <bool> settings-discord-link;
+    callback settings-discord-link-changed(on: bool);
     // Whether this build can check for updates, which the user allows with `settings-update-check`.
     in property <bool> settings-updates-supported;
     in property <bool> settings-update-check;
@@ -865,6 +867,10 @@ export component AppWindow inherits Window {
             discord: root.settings-discord;
             discord-changed(on) => {
                 root.settings-discord-changed(on);
+            }
+            discord-link: root.settings-discord-link;
+            discord-link-changed(on) => {
+                root.settings-discord-link-changed(on);
             }
             updates-supported: root.settings-updates-supported;
             update-check: root.settings-update-check;

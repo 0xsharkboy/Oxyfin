@@ -15,6 +15,10 @@ pub const PRESENCE_ASSET: &str = "oxyfin";
 pub const TMDB_IMAGES: &str = "https://image.tmdb.org/";
 /// Longest text Discord accepts in an activity field, in characters.
 pub const PRESENCE_TEXT_LIMIT: usize = 128;
+/// Page the activity button leads to.
+pub const OXYFIN_PAGE: &str = "https://github.com/0xsharkboy/Oxyfin";
+/// Text of the activity button.
+pub const OXYFIN_PAGE_LABEL: &str = "Get Oxyfin";
 
 /// An activity to show, as Discord takes it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -31,6 +35,8 @@ pub struct Presence {
     pub large_image: String,
     /// Text shown over the image.
     pub large_text: String,
+    /// Whether to offer a button to [`OXYFIN_PAGE`]. [`presence_for`] leaves it off.
+    pub link: bool,
 }
 
 /// Builds the activity for `title` played at `position` out of `duration`, at
@@ -81,6 +87,7 @@ pub fn presence_for(
         end,
         large_image: poster.unwrap_or_else(|| PRESENCE_ASSET.to_owned()),
         large_text: fit(large_text),
+        link: false,
     }
 }
 

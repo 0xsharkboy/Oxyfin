@@ -8,8 +8,9 @@
 //! quietly every [`RETRY`] when Discord is not running, and clears the
 //! activity when playback stops, the player closes or the setting goes off.
 //!
-//! The activity is built by [`oxyfin_core::presence_for`]: titles and times
-//! only, never the server address, item ids or user names.
+//! The activity is built by [`oxyfin_core::presence_for`]: titles, times and
+//! an optional button to the Oxyfin page, never the server address, item ids
+//! or user names.
 
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
@@ -17,7 +18,10 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use oxyfin_core::{PlaybackError, PlaybackEvent, PlaybackTitle, Presence, presence_for};
+use oxyfin_core::{
+    OXYFIN_PAGE, OXYFIN_PAGE_LABEL, PlaybackError, PlaybackEvent, PlaybackTitle, Presence,
+    presence_for,
+};
 use serde_json::{Value, json};
 
 /// Public ID of the Oxyfin application on Discord.
@@ -47,6 +51,8 @@ const OP_PONG: u32 = 4;
 pub enum Update {
     /// The setting was turned on or off.
     Enabled(bool),
+    /// The button to the Oxyfin page was turned on or off.
+    Link(bool),
     /// The player screen was opened or closed.
     Active(bool),
     /// An event of the playback controller.
@@ -72,6 +78,7 @@ pub fn concerns(event: &PlaybackEvent) -> bool {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Watching {
     enabled: bool,
+    link: bool,
     active: bool,
     title: Option<PlaybackTitle>,
     ready: bool,
@@ -88,6 +95,7 @@ impl Watching {
     pub fn apply(&mut self, update: &Update) -> bool {
         match update {
             Update::Enabled(enabled) => self.enabled = *enabled,
+            Update::Link(link) => self.link = *link,
             Update::Active(active) => {
                 self.active = *active;
                 if !active {
@@ -127,14 +135,11 @@ impl Watching {
             return None;
         }
         let title = self.title.as_ref()?;
-        Some(presence_for(
-            title,
-            self.position,
-            self.duration,
-            self.paused,
-            None,
-            now,
-        ))
+        let presence = presence_for(title, self.position, self.duration, self.paused, None, now);
+        Some(Presence {
+            link: self.link,
+            ..presence
+        })
     }
 
     /// Whether the setting is on.
@@ -145,6 +150,7 @@ impl Watching {
     fn reset(&mut self) {
         *self = Self {
             enabled: self.enabled,
+            link: self.link,
             active: self.active,
             ..Self::default()
         };
@@ -164,6 +170,7 @@ pub fn differs(shown: Option<&Presence>, next: Option<&Presence>) -> bool {
                 || shown.state != next.state
                 || shown.large_image != next.large_image
                 || shown.large_text != next.large_text
+                || shown.link != next.link
                 || drifted(shown.start, next.start)
                 || drifted(shown.end, next.end)
         }
@@ -185,6 +192,9 @@ pub fn set_activity(presence: Option<&Presence>, pid: u32, nonce: &str) -> Value
         });
         if let Some(large_text) = text(&presence.large_text) {
             activity["assets"]["large_text"] = json!(large_text);
+        }
+        if presence.link {
+            activity["buttons"] = json!([{ "label": OXYFIN_PAGE_LABEL, "url": OXYFIN_PAGE }]);
         }
         if let Some(details) = text(&presence.details) {
             activity["details"] = json!(details);
@@ -711,6 +721,30 @@ mod tests {
         assert!(clear["args"].get("activity").is_none());
     }
 
+    fn activity(presence: &Presence) -> Value {
+        set_activity(Some(presence), 1, "1")["args"]["activity"].clone()
+    }
+
+    #[test]
+    fn the_button_follows_its_setting() {
+        let mut watching = playing();
+        let shown = watching.presence(1000);
+        assert!(activity(shown.as_ref().unwrap()).get("buttons").is_none());
+
+        watching.apply(&Update::Link(true));
+        let linked = watching.presence(1000).unwrap();
+        assert!(differs(shown.as_ref(), Some(&linked)));
+        let buttons = &activity(&linked)["buttons"];
+        assert_eq!(buttons.as_array().map(Vec::len), Some(1));
+        assert_eq!(buttons[0]["label"], "Get Oxyfin");
+        assert_eq!(buttons[0]["url"], "https://github.com/0xsharkboy/Oxyfin");
+
+        watching.apply(&Update::Event(PlaybackEvent::Stopped));
+        watching.apply(&loading());
+        watching.apply(&ready());
+        assert!(watching.presence(1000).unwrap().link);
+    }
+
     #[test]
     fn short_texts_and_missing_times_are_left_out() {
         let presence = Presence {
@@ -720,6 +754,7 @@ mod tests {
             end: None,
             large_image: "oxyfin".into(),
             large_text: "Oxyfin".into(),
+            link: false,
         };
         let activity = set_activity(Some(&presence), 1, "1")["args"]["activity"].clone();
         assert!(activity.get("details").is_none());

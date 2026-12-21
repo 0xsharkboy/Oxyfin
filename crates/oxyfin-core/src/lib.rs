@@ -98,7 +98,10 @@ pub use playback::{
     UNLOAD_GRACE, best_audio, best_subtitle, chapter_at, next_chapter, player_events,
     previous_chapter, start_at,
 };
-pub use presence::{PRESENCE_ASSET, PRESENCE_TEXT_LIMIT, Presence, TMDB_IMAGES, presence_for};
+pub use presence::{
+    OXYFIN_PAGE, OXYFIN_PAGE_LABEL, PRESENCE_ASSET, PRESENCE_TEXT_LIMIT, Presence, TMDB_IMAGES,
+    presence_for,
+};
 pub use quick_connect::{QUICK_CONNECT_POLL_INTERVAL, QuickConnect, quick_connect_code};
 pub use secrets::{
     FileStore, KeyringStore, MemoryStore, SecretStore, TokenStorage, TokenVault, account_key,
