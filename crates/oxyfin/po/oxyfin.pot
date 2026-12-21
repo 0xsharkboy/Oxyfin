@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: oxyfin VERSION\n"
-"POT-Creation-Date: 2026-12-21 14:34+0000\n"
+"POT-Creation-Date: 2026-12-21 14:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2338,6 +2338,13 @@ msgstr ""
 #: crates/oxyfin/ui/screens/settings.slint:695
 msgctxt "SettingsScreen"
 msgid "Version"
+msgstr ""
+
+#: crates/oxyfin/ui/screens/settings.slint:700
+msgctxt "SettingsScreen"
+msgid ""
+"Posters on Discord come from TMDB. This product uses the TMDB API but is not "
+"endorsed or certified by TMDB."
 msgstr ""
 
 #: crates/oxyfin/ui/screens/sign_in.slint:109

@@ -130,6 +130,10 @@ pub struct BaseItemDto {
     pub chapters: Vec<ChapterInfo>,
     /// Folder holding the item.
     pub parent_id: Option<ItemId>,
+    /// Identifiers of the item in metadata providers, by provider name such as
+    /// `Tmdb`. Look one up with [`BaseItemDto::provider_id`].
+    #[serde(deserialize_with = "nullable_ids")]
+    pub provider_ids: HashMap<String, String>,
 }
 
 /// A chapter of an item.
@@ -167,6 +171,25 @@ impl BaseItemDto {
             .map(|(_, widths)| widths)
             .filter(|widths| !widths.is_empty())
     }
+
+    /// The identifier of the item at `provider`, such as `Tmdb`, matched ignoring case.
+    pub fn provider_id(&self, provider: &str) -> Option<&str> {
+        self.provider_ids
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(provider))
+            .map(|(_, id)| id.as_str())
+    }
+}
+
+fn nullable_ids<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<HashMap<String, String>, D::Error> {
+    let ids =
+        Option::<HashMap<String, Option<String>>>::deserialize(deserializer)?.unwrap_or_default();
+    Ok(ids
+        .into_iter()
+        .filter_map(|(provider, id)| Some((provider, id.filter(|id| !id.is_empty())?)))
+        .collect())
 }
 
 fn id_key(id: &str) -> String {
@@ -243,6 +266,7 @@ impl Default for BaseItemDto {
             trickplay: HashMap::new(),
             chapters: Vec::new(),
             parent_id: None,
+            provider_ids: HashMap::new(),
         }
     }
 }

@@ -627,3 +627,20 @@ async fn similar_query() {
         assert_eq!(page.items.len(), 2, "{label}");
     }
 }
+
+#[test]
+fn provider_ids_skip_empty_values_and_ignore_case() {
+    let item: BaseItemDto = serde_json::from_value(json!({
+        "Id": "a",
+        "Type": "Movie",
+        "ProviderIds": {"Tmdb": "603", "Imdb": "", "Tvdb": null},
+    }))
+    .unwrap();
+    assert_eq!(item.provider_id("tmdb"), Some("603"));
+    assert_eq!(item.provider_id("Imdb"), None);
+    assert_eq!(item.provider_id("Tvdb"), None);
+
+    let item: BaseItemDto =
+        serde_json::from_value(json!({"Id": "a", "Type": "Movie", "ProviderIds": null})).unwrap();
+    assert!(item.provider_ids.is_empty());
+}

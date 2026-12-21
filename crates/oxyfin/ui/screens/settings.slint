@@ -696,6 +696,10 @@ export component SettingsScreen inherits Rectangle {
                             // Brand name, not translated.
                             value: Messages.joined("Oxyfin \{root.version}", Messages.update-status(root.update-checked, root.newer-version));
                         }
+                        CaptionText {
+                            text: @tr("Posters on Discord come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.");
+                            wrap: word-wrap;
+                        }
                     }
                 }
             }
