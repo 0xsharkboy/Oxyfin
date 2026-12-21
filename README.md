@@ -106,7 +106,7 @@ At runtime the window also loads the Wayland or X11 and OpenGL libraries. The de
 - Keeps the screen awake during playback (Linux).
 - Fullscreen launch option (`--fullscreen`), keyboard navigation and a shortcuts overlay (`?`).
 - Authorize another device by typing its Quick Connect code.
-- Optional Discord Rich Presence, off by default.
+- Optional Discord Rich Presence, off by default, with the title in your status and the poster from TMDB.
 
 **Privacy**
 - No telemetry and no analytics. The downloads for Windows, macOS, AppImage and Flatpak can, if you agree at first launch, check once a day for a new version. See [Privacy and security](#privacy-and-security).
@@ -175,7 +175,7 @@ It uses the [mpv option syntax](https://mpv.io/manual/stable/#configuration-file
 - **Credentials.** Oxyfin keeps the access token issued by the server, never your password. The token goes to the system keyring (Secret Service on Linux). Without a keyring, it falls back to `tokens.json` in the data directory, readable by your user only, and the settings say where it is stored.
 - **Logs.** The log file is readable by your user only, capped at about 2 MB, and scrubbed of tokens, API keys and passwords. "Copy logs" also replaces every server address with `<server>`.
 - **No telemetry.** Oxyfin talks to your Jellyfin server and to nothing else by default. In the Windows, macOS, AppImage and Flatpak downloads, it asks at first launch whether to check for updates; if you agree, it asks GitHub once a day for the latest version. Server discovery sends a broadcast on the local network only.
-- **Discord** (opt-in): shows the title and progress of what plays through the local Discord app, with its poster when that is a public TMDb image, and a button to the Oxyfin page that the settings can remove. It never sends the server address, item ids or user names.
+- **Discord** (opt-in): shows the title and progress of what plays through the local Discord app, with a button to the Oxyfin page that the settings can remove. For the poster, Oxyfin asks TMDB for the public poster of the movie or series, by its TMDB identifier, and Discord shows that TMDB image. It never sends the server address, item ids or user names.
 - **Online subtitles** are searched and downloaded by your server, through the providers it has installed (such as OpenSubtitles). Oxyfin does not contact them itself.
 
 ## Getting help
@@ -197,6 +197,7 @@ Oxyfin stands on the work of:
 - [Slint](https://slint.dev), the native UI toolkit;
 - [mpv](https://mpv.io), through libmpv and the [`libmpv2`](https://crates.io/crates/libmpv2) crate;
 - [Inter](https://rsms.me/inter/), the interface typeface, under the SIL Open Font License;
+- [TMDB](https://www.themoviedb.org), for the posters of the Discord activity. This product uses the TMDB API but is not endorsed or certified by TMDB;
 - [Tokio](https://tokio.rs), [reqwest](https://crates.io/crates/reqwest) and [keyring](https://crates.io/crates/keyring), among many other crates.
 
 ## License

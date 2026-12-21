@@ -8,19 +8,21 @@
 //! quietly every [`RETRY`] when Discord is not running, and clears the
 //! activity when playback stops, the player closes or the setting goes off.
 //!
-//! The activity is built by [`oxyfin_core::presence_for`]: titles, times and
-//! an optional button to the Oxyfin page, never the server address, item ids
-//! or user names.
+//! The activity is built by [`oxyfin_core::presence_for`]: titles, times, a
+//! public TMDB poster and an optional button to the Oxyfin page, never the
+//! server address, item ids or user names.
 
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use oxyfin_api::{ItemId, Tmdb};
 use oxyfin_core::{
-    OXYFIN_PAGE, OXYFIN_PAGE_LABEL, PlaybackError, PlaybackEvent, PlaybackTitle, Presence,
-    presence_for,
+    OXYFIN_PAGE, OXYFIN_PAGE_LABEL, PRESENCE_ASSET, PlaybackError, PlaybackEvent, PlaybackTitle,
+    Posters, Presence, presence_for,
 };
 use serde_json::{Value, json};
 
@@ -34,6 +36,14 @@ pub const SETTLE: Duration = Duration::from_millis(300);
 pub const DRIFT: i64 = 2;
 /// Activity type "Watching".
 pub const WATCHING: u8 = 3;
+/// Read-only API token of Oxyfin on TMDB; `OXYFIN_TMDB_TOKEN` at build time
+/// replaces it, and an empty one keeps the Oxyfin art.
+const TMDB_TOKEN: &str = match option_env!("OXYFIN_TMDB_TOKEN") {
+    Some(token) => token,
+    None => {
+        "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJiODVkNTA5NDY2MmVlZDE1YTVhNTNlYzAyZmE4MTlkOCIsIm5iZiI6MTc4NDY2NjEwMy4zMjE5OTk4LCJzdWIiOiI2YTVmZDdmNzExNDA4MjU5YzFhZjgyMjciLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.vIF5NvPGSawhrNKgSwe-wHGBpThKAlqVkeK4awN9eq4"
+    }
+};
 /// Status display type "Details": the status names the title rather than Oxyfin.
 pub const STATUS_DETAILS: u8 = 2;
 
@@ -57,6 +67,27 @@ pub enum Update {
     Active(bool),
     /// An event of the playback controller.
     Event(PlaybackEvent),
+    /// The public poster found for `item`, when it still plays.
+    Poster {
+        /// Item the poster stands for.
+        item: ItemId,
+        /// Address of the poster.
+        url: String,
+    },
+}
+
+/// Finds public posters for the activity, unless the build emptied the TMDB token.
+pub fn posters() -> Option<Arc<Posters>> {
+    if TMDB_TOKEN.is_empty() {
+        return None;
+    }
+    match Tmdb::public(TMDB_TOKEN, env!("CARGO_PKG_VERSION")) {
+        Ok(tmdb) => Some(Arc::new(Posters::new(tmdb))),
+        Err(error) => {
+            log::warn!("cannot reach TMDB for the activity poster: {error}");
+            None
+        }
+    }
 }
 
 /// Whether `event` can change the activity, so the app forwards only those.
@@ -80,7 +111,9 @@ pub struct Watching {
     enabled: bool,
     link: bool,
     active: bool,
+    item: Option<ItemId>,
     title: Option<PlaybackTitle>,
+    poster: Option<String>,
     ready: bool,
     duration: Option<Duration>,
     position: Duration,
@@ -96,6 +129,12 @@ impl Watching {
         match update {
             Update::Enabled(enabled) => self.enabled = *enabled,
             Update::Link(link) => self.link = *link,
+            Update::Poster { item, url } => {
+                if self.item.as_ref() != Some(item) {
+                    return false;
+                }
+                self.poster = Some(url.clone());
+            }
             Update::Active(active) => {
                 self.active = *active;
                 if !active {
@@ -103,8 +142,9 @@ impl Watching {
                 }
             }
             Update::Event(event) => match event {
-                PlaybackEvent::Loading { title, .. } => {
+                PlaybackEvent::Loading { item, title } => {
                     self.reset();
+                    self.item = Some(item.clone());
                     self.title = Some(title.clone());
                     return false;
                 }
@@ -135,7 +175,14 @@ impl Watching {
             return None;
         }
         let title = self.title.as_ref()?;
-        let presence = presence_for(title, self.position, self.duration, self.paused, None, now);
+        let presence = presence_for(
+            title,
+            self.position,
+            self.duration,
+            self.paused,
+            self.poster.clone(),
+            now,
+        );
         Some(Presence {
             link: self.link,
             ..presence
@@ -192,6 +239,10 @@ pub fn set_activity(presence: Option<&Presence>, pid: u32, nonce: &str) -> Value
         });
         if let Some(large_text) = text(&presence.large_text) {
             activity["assets"]["large_text"] = json!(large_text);
+        }
+        if presence.large_image != PRESENCE_ASSET {
+            activity["assets"]["small_image"] = json!(PRESENCE_ASSET);
+            activity["assets"]["small_text"] = json!("Oxyfin");
         }
         if presence.link {
             activity["buttons"] = json!([{ "label": OXYFIN_PAGE_LABEL, "url": OXYFIN_PAGE }]);
@@ -594,7 +645,6 @@ fn unix_now() -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oxyfin_api::ItemId;
 
     fn title() -> PlaybackTitle {
         PlaybackTitle {
@@ -743,6 +793,41 @@ mod tests {
         watching.apply(&loading());
         watching.apply(&ready());
         assert!(watching.presence(1000).unwrap().link);
+    }
+
+    #[test]
+    fn the_poster_shows_only_for_the_item_it_stands_for() {
+        let poster = "https://image.tmdb.org/t/p/w500/s.jpg";
+        let mut watching = playing();
+        let other = Update::Poster {
+            item: ItemId::from("0000000000000000000000000000000b"),
+            url: poster.into(),
+        };
+        assert!(!watching.apply(&other));
+        assert_eq!(watching.presence(1000).unwrap().large_image, "oxyfin");
+
+        let own = Update::Poster {
+            item: ItemId::from("0000000000000000000000000000000a"),
+            url: poster.into(),
+        };
+        assert!(watching.apply(&own));
+        let presence = watching.presence(1000).unwrap();
+        assert_eq!(presence.large_image, poster);
+        assert_eq!(presence.large_text, "Les Veilleurs");
+
+        watching.apply(&loading());
+        watching.apply(&ready());
+        assert_eq!(watching.presence(1000).unwrap().large_image, "oxyfin");
+    }
+
+    #[test]
+    fn a_poster_keeps_the_oxyfin_art_as_a_badge() {
+        let mut presence = playing().presence(1000).unwrap();
+        assert!(activity(&presence)["assets"].get("small_image").is_none());
+        presence.large_image = "https://image.tmdb.org/t/p/w500/abc.jpg".into();
+        let assets = &activity(&presence)["assets"];
+        assert_eq!(assets["small_image"], "oxyfin");
+        assert_eq!(assets["small_text"], "Oxyfin");
     }
 
     #[test]

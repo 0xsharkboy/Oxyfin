@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: oxyfin VERSION\n"
-"POT-Creation-Date: 2026-12-21 11:40+0000\n"
+"POT-Creation-Date: 2026-12-20 16:34+0000\n"
 "PO-Revision-Date: 2026-11-15 12:00+0000\n"
 "Last-Translator: Oxyfin contributors\n"
 "Language-Team: French\n"
@@ -2308,6 +2308,15 @@ msgstr "Rechercher les mises à jour"
 msgctxt "SettingsScreen"
 msgid "Version"
 msgstr "Version"
+
+#: crates/oxyfin/ui/screens/settings.slint:678
+msgctxt "SettingsScreen"
+msgid ""
+"Posters on Discord come from TMDB. This product uses the TMDB API but is not "
+"endorsed or certified by TMDB."
+msgstr ""
+"Les affiches sur Discord viennent de TMDB. Ce produit utilise l'API TMDB mais "
+"n'est ni approuvé ni certifié par TMDB."
 
 #: crates/oxyfin/ui/screens/sign_in.slint:109
 msgctxt "FoundServers"

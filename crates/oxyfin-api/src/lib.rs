@@ -35,6 +35,7 @@ mod server;
 mod session;
 mod subtitles;
 mod ticks;
+mod tmdb;
 mod trickplay;
 mod user_data;
 mod version;
@@ -60,6 +61,7 @@ pub use server::Server;
 pub use session::Session;
 pub use subtitles::RemoteSubtitleInfo;
 pub use ticks::{TICKS_PER_SECOND, Ticks};
+pub use tmdb::{TMDB_POSTERS, Tmdb, TmdbKind};
 pub use version::{MINIMUM_SERVER_VERSION, ServerVersion};
 
 /// Client name sent in the `Client=` field of the Jellyfin `Authorization` header.
