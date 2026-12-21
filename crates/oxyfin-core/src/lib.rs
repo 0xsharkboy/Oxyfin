@@ -99,8 +99,8 @@ pub use playback::{
     previous_chapter, start_at,
 };
 pub use presence::{
-    OXYFIN_PAGE, OXYFIN_PAGE_LABEL, PRESENCE_ASSET, PRESENCE_TEXT_LIMIT, Presence, TMDB_IMAGES,
-    presence_for,
+    OXYFIN_PAGE, OXYFIN_PAGE_LABEL, PRESENCE_ASSET, PRESENCE_TEXT_LIMIT, Posters, Presence,
+    TMDB_IMAGES, presence_for,
 };
 pub use quick_connect::{QUICK_CONNECT_POLL_INTERVAL, QuickConnect, quick_connect_code};
 pub use secrets::{

@@ -1,8 +1,15 @@
 //! What the Discord activity shows for the item playing.
 
+mod common;
+
 use std::time::Duration;
 
-use oxyfin_core::{PlaybackTitle, Presence, presence_for};
+use oxyfin_api::{ItemId, Tmdb};
+use oxyfin_core::{PlaybackTitle, Posters, Presence, presence_for};
+use serde_json::json;
+use url::Url;
+use wiremock::matchers::{method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const NOW: i64 = 1_800_000_000;
 
@@ -119,4 +126,60 @@ fn presence_long_texts_are_cut_to_what_discord_accepts() {
     let presence = presence_for(&title, Duration::ZERO, None, false, None, NOW);
     assert_eq!(presence.details.chars().count(), 128);
     assert!(presence.details.ends_with('…'));
+}
+
+async fn item(mock: &MockServer, id: &str, body: serde_json::Value) {
+    Mock::given(method("GET"))
+        .and(path(format!("/Items/{id}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(body))
+        .mount(mock)
+        .await;
+}
+
+#[tokio::test]
+async fn posters_show_the_series_of_an_episode_once_asked() {
+    let mock = MockServer::start().await;
+    item(
+        &mock,
+        "e1",
+        json!({"Id": "e1", "Type": "Episode", "SeriesId": "s1", "ProviderIds": {"Tmdb": "999"}}),
+    )
+    .await;
+    item(
+        &mock,
+        "e2",
+        json!({"Id": "e2", "Type": "Episode", "SeriesId": "s1"}),
+    )
+    .await;
+    item(
+        &mock,
+        "s1",
+        json!({"Id": "s1", "Type": "Series", "ProviderIds": {"Tmdb": "1399"}}),
+    )
+    .await;
+    item(
+        &mock,
+        "m1",
+        json!({"Id": "m1", "Type": "Movie", "ProviderIds": {}}),
+    )
+    .await;
+    Mock::given(method("GET"))
+        .and(path("/3/tv/1399"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"poster_path": "/s.jpg"})))
+        .expect(1)
+        .mount(&mock)
+        .await;
+    let base = Url::parse(&format!("{}/", mock.uri())).unwrap();
+    let posters = Posters::new(Tmdb::new(base, "token", "9.9.9").unwrap());
+    let session = common::session(&mock);
+    let poster = Some("https://image.tmdb.org/t/p/w500/s.jpg".to_owned());
+    assert_eq!(
+        posters.poster_of(&session, &ItemId::from("e1")).await,
+        poster
+    );
+    assert_eq!(
+        posters.poster_of(&session, &ItemId::from("e2")).await,
+        poster
+    );
+    assert_eq!(posters.poster_of(&session, &ItemId::from("m1")).await, None);
 }

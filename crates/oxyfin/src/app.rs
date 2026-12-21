@@ -136,6 +136,7 @@ pub struct App {
     #[cfg(all(target_os = "linux", feature = "mpv"))]
     inhibitor: RefCell<Option<crate::inhibit::Inhibitor>>,
     discord: RefCell<Option<crate::discord::Discord>>,
+    posters: Option<Arc<oxyfin_core::Posters>>,
     folder_opener: RefCell<Rc<FolderOpener>>,
     clipboard: RefCell<Rc<Clipboard>>,
     /// Gives the language the system asks for.
@@ -209,6 +210,7 @@ impl App {
             #[cfg(all(target_os = "linux", feature = "mpv"))]
             inhibitor: RefCell::new(None),
             discord: RefCell::new(None),
+            posters: crate::discord::posters(),
             folder_opener: RefCell::new(Rc::new(crate::logs::open_folder)),
             clipboard: RefCell::new(Rc::new(|window: &AppWindow, text: &str| {
                 window.invoke_copy_to_clipboard(text.into())
@@ -551,6 +553,37 @@ impl App {
         self.discord.borrow_mut().take()
     }
 
+    /// Looks for the public poster of `item` while Discord shows what plays,
+    /// and hands it to the activity.
+    fn find_poster(&self, item: &ItemId) {
+        if !self.manager.discord() {
+            return;
+        }
+        let Some(posters) = self.posters.clone() else {
+            return;
+        };
+        let Some(session) = self
+            .generation
+            .borrow()
+            .as_ref()
+            .map(|generation| generation.session.clone())
+        else {
+            return;
+        };
+        let item = item.clone();
+        self.spawn(
+            async move {
+                let url = posters.poster_of(&session, &item).await;
+                (item, url)
+            },
+            |app, (item, url)| {
+                if let Some(url) = url {
+                    app.discord_update(crate::discord::Update::Poster { item, url });
+                }
+            },
+        );
+    }
+
     fn discord_update(&self, update: crate::discord::Update) {
         if let Some(discord) = &*self.discord.borrow() {
             discord.update(update);
@@ -845,6 +878,9 @@ impl App {
         #[cfg(target_os = "linux")]
         if crate::inhibit::concerns(&event) {
             self.inhibit_update(crate::inhibit::Update::Event(event.clone()));
+        }
+        if let PlaybackEvent::Loading { item, .. } = &event {
+            self.find_poster(item);
         }
         if crate::discord::concerns(&event) {
             self.discord_update(crate::discord::Update::Event(event.clone()));
