@@ -17,15 +17,19 @@ fn saved(paths: &Shared) -> Option<bool> {
     config(paths).map(|config| config.discord)
 }
 
+fn linked(paths: &Shared) -> Option<bool> {
+    config(paths).map(|config| config.discord_link)
+}
+
 fn fullscreen(paths: &Shared) -> Option<bool> {
     config(paths).map(|config| config.start_fullscreen)
 }
 
-/// The chip labelled `label` on the row of the Discord setting.
-fn discord_chip(window: &AppWindow, label: &str) -> Result<ElementHandle, String> {
-    let row = ElementHandle::find_by_accessible_label(window, "Discord")
+/// The chip labelled `label` on the row of the setting labelled `setting`.
+fn row_chip(window: &AppWindow, setting: &str, label: &str) -> Result<ElementHandle, String> {
+    let row = ElementHandle::find_by_accessible_label(window, setting)
         .find(|element| element.size().height > 0.)
-        .ok_or("no Discord setting")?;
+        .ok_or_else(|| format!("no {setting} setting"))?;
     let top = row.absolute_position().y;
     chips(window, label)
         .into_iter()
@@ -33,7 +37,22 @@ fn discord_chip(window: &AppWindow, label: &str) -> Result<ElementHandle, String
             let y = chip.absolute_position().y;
             y >= top - 8. && y <= top + 40.
         })
-        .ok_or_else(|| format!("no {label} chip next to the Discord setting"))
+        .ok_or_else(|| format!("no {label} chip next to the {setting} setting"))
+}
+
+fn discord_chip(window: &AppWindow, label: &str) -> Result<ElementHandle, String> {
+    row_chip(window, "Discord", label)
+}
+
+fn link_chip(window: &AppWindow, label: &str) -> Result<ElementHandle, String> {
+    row_chip(window, "Oxyfin button", label)
+}
+
+fn link_checked(window: &AppWindow, label: &str) -> bool {
+    link_chip(window, label)
+        .ok()
+        .and_then(|chip| chip.accessible_checked())
+        .unwrap_or(false)
 }
 
 fn checked(window: &AppWindow, label: &str) -> bool {
@@ -65,6 +84,9 @@ fn discord_setting_off_by_default_and_saves() {
         {
             return Err("the Discord hint is missing".into());
         }
+        if link_chip(window, "On").is_ok() {
+            return Err("the Oxyfin button setting shows while Discord is off".into());
+        }
 
         click(window, &discord_chip(window, "On")?);
         wait_until("Discord saved on", || saved(paths) == Some(true)).await?;
@@ -72,6 +94,29 @@ fn discord_setting_off_by_default_and_saves() {
         if fullscreen(paths) != Some(false) {
             return Err("the Discord chip changed the fullscreen setting".into());
         }
+
+        wait_until("the Oxyfin button on by default", || {
+            link_checked(window, "On") && !link_checked(window, "Off")
+        })
+        .await?;
+        if linked(paths) != Some(true) {
+            return Err(format!("the Oxyfin button saved as {:?}", linked(paths)));
+        }
+        click(window, &link_chip(window, "Off")?);
+        wait_until("the Oxyfin button saved off", || {
+            linked(paths) == Some(false)
+        })
+        .await?;
+        wait_until("the Oxyfin button off chip selected", || {
+            link_checked(window, "Off")
+        })
+        .await?;
+        if saved(paths) != Some(true) {
+            return Err("the Oxyfin button chip changed the Discord setting".into());
+        }
+        click(window, &link_chip(window, "On")?);
+        wait_until("the Oxyfin button saved on", || linked(paths) == Some(true)).await?;
+
         click(window, &discord_chip(window, "Off")?);
         wait_until("Discord saved off", || saved(paths) == Some(false)).await?;
         wait_until("the off chip selected", || checked(window, "Off")).await

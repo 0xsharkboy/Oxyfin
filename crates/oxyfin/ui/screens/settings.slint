@@ -225,6 +225,9 @@ export component SettingsScreen inherits Rectangle {
     // Whether Discord shows what plays.
     in property <bool> discord;
     callback discord-changed(on: bool);
+    // Whether the Discord activity offers a button to the Oxyfin page.
+    in property <bool> discord-link;
+    callback discord-link-changed(on: bool);
     // Whether this build can check for updates, and whether the user allows it.
     in property <bool> updates-supported;
     in property <bool> update-check;
@@ -537,6 +540,15 @@ export component SettingsScreen inherits Rectangle {
                             selected: root.discord ? 1 : 0;
                             chosen(index) => {
                                 root.discord-changed(index == 1);
+                            }
+                        }
+                        if root.discord: ChoiceRow {
+                            label: @tr("Oxyfin button");
+                            caption: @tr("Adds a button to your Discord activity so others can find Oxyfin.");
+                            options: [@tr("Off"), @tr("On")];
+                            selected: root.discord-link ? 1 : 0;
+                            chosen(index) => {
+                                root.discord-link-changed(index == 1);
                             }
                         }
                     }

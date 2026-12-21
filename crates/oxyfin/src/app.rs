@@ -536,6 +536,7 @@ impl App {
     pub fn start_discord(&self) {
         match crate::discord::Discord::start(self.manager.discord()) {
             Ok(discord) => {
+                discord.update(crate::discord::Update::Link(self.manager.discord_link()));
                 discord.update(crate::discord::Update::Active(
                     self.state.borrow().screen() == Screen::Player,
                 ));
@@ -1249,6 +1250,20 @@ impl App {
         }
     }
 
+    /// Saves whether the Discord activity offers a button to the Oxyfin page
+    /// and applies it at once; the settings then show what is saved.
+    fn set_discord_link(&self, on: bool) {
+        if let Err(error) = self.manager.set_discord_link(on) {
+            log::error!("cannot save the Discord button setting: {error}");
+            self.notify(Message::StorageError);
+        }
+        let on = self.manager.discord_link();
+        self.discord_update(crate::discord::Update::Link(on));
+        if let Some(window) = self.window() {
+            window.set_settings_discord_link(on);
+        }
+    }
+
     /// Saves the playback choices the settings picked and applies them to the
     /// current playback; the settings then show what is saved.
     fn set_playback_prefs(&self, choice: &crate::PlaybackChoice) {
@@ -1729,6 +1744,12 @@ impl App {
                 app.set_discord(on);
             }
         });
+        let this = self.this.clone();
+        window.on_settings_discord_link_changed(move |on| {
+            if let Some(app) = this.upgrade() {
+                app.set_discord_link(on);
+            }
+        });
         window.set_settings_updates_supported(cfg!(feature = "update-check"));
         #[cfg(feature = "update-check")]
         {
@@ -2135,6 +2156,7 @@ impl App {
                         ));
                         window.set_settings_start_fullscreen(self.manager.start_fullscreen());
                         window.set_settings_discord(self.manager.discord());
+                        window.set_settings_discord_link(self.manager.discord_link());
                         window.set_settings_update_check(
                             self.manager.update_check() == oxyfin_core::UpdateCheck::On,
                         );
