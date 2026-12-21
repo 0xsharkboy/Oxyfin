@@ -243,6 +243,9 @@ pub fn set_activity(presence: Option<&Presence>, pid: u32, nonce: &str) -> Value
         if presence.large_image != PRESENCE_ASSET {
             activity["assets"]["small_image"] = json!(PRESENCE_ASSET);
             activity["assets"]["small_text"] = json!("Oxyfin");
+            if presence.link {
+                activity["assets"]["small_url"] = json!(OXYFIN_PAGE);
+            }
         }
         if presence.link {
             activity["buttons"] = json!([{ "label": OXYFIN_PAGE_LABEL, "url": OXYFIN_PAGE }]);
@@ -828,6 +831,11 @@ mod tests {
         let assets = &activity(&presence)["assets"];
         assert_eq!(assets["small_image"], "oxyfin");
         assert_eq!(assets["small_text"], "Oxyfin");
+        assert!(assets.get("small_url").is_none());
+
+        presence.link = true;
+        let assets = &activity(&presence)["assets"];
+        assert_eq!(assets["small_url"], "https://github.com/0xsharkboy/Oxyfin");
     }
 
     #[test]
