@@ -3787,6 +3787,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxyfin-seerr"
+version = "1.2.0"
+dependencies = [
+ "log",
+ "oxyfin-api",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
+ "wiremock",
+]
+
+[[package]]
 name = "parking"
 version = "2.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -46,6 +46,7 @@
                 ./Cargo.lock
                 ./crates
                 ./data
+                ./integrations
                 ./vendor
               ];
             };
