@@ -58,12 +58,16 @@ impl SeerrClient {
     pub async fn cancel_request(&self, id: u64) -> Result<()> {
         let route = format!("request/{id}");
         let answer = self.delete(&route, &[], self.delete_timeout()).await?;
-        self.deleted(answer).await
+        match answer.status {
+            404 => Ok(()),
+            _ => self.deleted(answer).await,
+        }
     }
 
     /// Deletes the media `id` and its files from Radarr or Sonarr, for every user.
     ///
-    /// [`SeerrError::Unconfirmed`] means that the server never said whether it did.
+    /// [`SeerrError::Unconfirmed`] means that the server never said whether it did. "Not found" is
+    /// a failure too: Seerr 3.3.0 answers it whatever went wrong.
     pub async fn delete_media(&self, id: u64) -> Result<()> {
         self.prime().await?;
         let route = format!("media/{id}/file");
@@ -94,7 +98,7 @@ impl SeerrClient {
 
     async fn deleted(&self, answer: Answer) -> Result<()> {
         match answer.status {
-            200..300 | 404 => Ok(()),
+            200..300 => Ok(()),
             401 | 403 => Err(self.refused(SeerrError::NotAllowed).await),
             status => Err(SeerrError::Server(status)),
         }
