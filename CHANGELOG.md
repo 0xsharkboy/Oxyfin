@@ -2,6 +2,26 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
+## 1.2.0 (2026-12-22)
+
+### Features
+
+- **player**: take the demuxer cache sizes from the options
+- **core**: report how far the stream is buffered
+- **core**: add a buffer size preference for the player cache
+- **ui**: let the user pick the buffer size
+- **ui**: show the buffered range on the seek bar
+- **ui**: name the title in the Discord status
+- **ui**: offer a button to the Oxyfin page in the Discord activity
+- **ui**: show the TMDB poster in the Discord activity
+- **ui**: link the Oxyfin badge of the Discord activity to its page
+
+### Bug fixes
+
+- **core**: apply a new buffer size without restarting the player
+- **ui**: look up the activity poster only in builds with mpv
+- **ui**: stop re-uploading the trickplay sheet on every seek bar hover
+- **ui**: keep the next episode thumbnail out of the countdown updates
 ## 1.1.1 (2026-12-19)
 
 ### Bug fixes

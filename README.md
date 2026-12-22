@@ -67,7 +67,7 @@ To try unreleased changes, each run of the [CI workflow](https://github.com/0xsh
 
 ```sh
 nix run github:0xsharkboy/Oxyfin          # latest main
-nix run github:0xsharkboy/Oxyfin/v1.1.1   # pinned to a release
+nix run github:0xsharkboy/Oxyfin/v1.2.0   # pinned to a release
 ```
 
 **Arch Linux (AUR).** Coming soon. The `oxyfin-git` package is ready in [`packaging/aur/oxyfin-git/`](packaging/aur/oxyfin-git/) but not published yet; you can build it with `makepkg -si` from that directory.
@@ -98,15 +98,15 @@ At runtime the window also loads the Wayland or X11 and OpenGL libraries. The de
 - Resume and progress sync with the server, next episode with a countdown and autoplay.
 - Audio and subtitle menu, choices remembered per series, subtitle and audio delay, subtitle style settings. Image subtitles (PGS, VobSub) are drawn into the picture by the server during a conversion.
 - Subtitle search and download through the server's subtitle providers.
-- Chapters on the seek bar and in a menu, trickplay thumbnails, intro, recap and credits skipping (manual or automatic).
-- Playback statistics (`I`), playback speed, time remaining, and an optional [`mpv.conf`](#mpv-options) for power users.
+- Chapters on the seek bar and in a menu, the buffered range on the seek bar, trickplay thumbnails, intro, recap and credits skipping (manual or automatic).
+- Playback statistics (`I`), playback speed, time remaining, a buffer size setting and an optional [`mpv.conf`](#mpv-options) for power users.
 
 **Desktop integration**
 - Media keys and system media controls: MPRIS on Linux, the media flyout on Windows, Now Playing and the Control Center on macOS.
 - Keeps the screen awake during playback (Linux).
 - Fullscreen launch option (`--fullscreen`), keyboard navigation and a shortcuts overlay (`?`).
 - Authorize another device by typing its Quick Connect code.
-- Optional Discord Rich Presence, off by default, with the title in your status and the poster from TMDB.
+- Optional Discord Rich Presence, off by default, with the title in your status, the poster from TMDB and a button to the Oxyfin page.
 
 **Privacy**
 - No telemetry and no analytics. The downloads for Windows, macOS, AppImage and Flatpak can, if you agree at first launch, check once a day for a new version. See [Privacy and security](#privacy-and-security).
