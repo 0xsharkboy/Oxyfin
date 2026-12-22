@@ -158,6 +158,7 @@ pub struct App {
     pub(crate) hover: crate::hover::HoverController,
     pub(crate) menu: crate::menu::MenuController,
     pub(crate) prefetch: crate::prefetch::Prefetcher,
+    pub(crate) seerr: crate::integrations::SeerrController,
     #[cfg(feature = "update-check")]
     pub(crate) updates: crate::updates::Updates,
 }
@@ -232,6 +233,7 @@ impl App {
             hover: Default::default(),
             menu: Default::default(),
             prefetch: Default::default(),
+            seerr: Default::default(),
             #[cfg(feature = "update-check")]
             updates: Default::default(),
         });
@@ -1752,6 +1754,7 @@ impl App {
                 }
             }
         };
+        self.seerr.bind(&self.this, window);
         window.on_content_released(with(|app| app.content_released()));
         window.on_open_quick_connect(with(|app| app.sign_in.open_quick_connect(app)));
         window.on_cancel_quick_connect(with(|app| app.dispatch(Msg::CloseQuickConnect)));
@@ -2112,7 +2115,11 @@ impl App {
                     return;
                 };
                 let _guard = self.runtime.enter();
-                *self.generation.borrow_mut() = Some(Generation::new(id, session, &self.paths));
+                let generation = Generation::new(id, session.clone(), &self.paths);
+                *self.generation.borrow_mut() = Some(generation);
+                let user = self.state.borrow().session().map(|s| s.user_name.clone());
+                self.seerr
+                    .session_started(self, session, user.unwrap_or_default());
             }
             Effect::ValidateSession(id) => {
                 let session = match &*self.generation.borrow() {
@@ -2134,6 +2141,7 @@ impl App {
                 self.waiting.borrow_mut().clear();
                 self.prefetch.stop();
                 self.library.end_generation();
+                self.seerr.session_ended(self, end);
                 let generation = {
                     let mut current = self.generation.borrow_mut();
                     match &*current {

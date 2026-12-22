@@ -102,7 +102,7 @@ pub fn open_settings_prepared(
     setup(&flow.app);
     flow.window
         .window()
-        .set_size(LogicalSize::new(WIDTH, 2000.));
+        .set_size(LogicalSize::new(WIDTH, 2600.));
     let window = flow.window.as_weak();
 
     run(&flow, async move {

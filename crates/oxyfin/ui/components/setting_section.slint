@@ -1,0 +1,43 @@
+import { Theme } from "../theme.slint";
+import { BodyText, HeadingText, LabelText } from "text.slint";
+
+// A value beside its label.
+export component SettingRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+
+    spacing: Theme.space-lg;
+
+    LabelText {
+        width: 160px;
+        text: root.label;
+        vertical-alignment: center;
+    }
+    BodyText {
+        horizontal-stretch: 1;
+        text: root.value;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+}
+
+// Titled card of the settings.
+export component SettingSection inherits Rectangle {
+    in property <string> title;
+
+    background: Theme.bg-elevated;
+    border-radius: Theme.radius-lg;
+    border-width: Theme.border-thin;
+    border-color: Theme.border-default;
+
+    VerticalLayout {
+        alignment: start;
+        padding: Theme.space-xl;
+        spacing: Theme.space-md;
+
+        HeadingText {
+            text: root.title;
+        }
+        @children
+    }
+}

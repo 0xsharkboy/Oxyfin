@@ -7,6 +7,8 @@ import { Chip } from "../components/chip.slint";
 import { TextField } from "../components/text_field.slint";
 import { Shortcuts } from "../components/shortcuts_overlay.slint";
 import { Dropdown } from "../components/dropdown.slint";
+import { SettingRow, SettingSection } from "../components/setting_section.slint";
+import { Seerr, SeerrSettings } from "@seerr";
 
 // Texts of the settings that Rust puts together, translated here.
 export global SettingsTitles {
@@ -37,25 +39,6 @@ export struct PlaybackChoice {
     recaps: int,
     tracks: int,
     buffer: int,
-}
-
-component SettingRow inherits HorizontalLayout {
-    in property <string> label;
-    in property <string> value;
-
-    spacing: Theme.space-lg;
-
-    LabelText {
-        width: 160px;
-        text: root.label;
-        vertical-alignment: center;
-    }
-    BodyText {
-        horizontal-stretch: 1;
-        text: root.value;
-        overflow: elide;
-        vertical-alignment: center;
-    }
 }
 
 // A setting picked among a few chips, with an optional caption under its label.
@@ -184,26 +167,6 @@ component ActionRow inherits HorizontalLayout {
 
             @children
         }
-    }
-}
-
-component SettingSection inherits Rectangle {
-    in property <string> title;
-
-    background: Theme.bg-elevated;
-    border-radius: Theme.radius-lg;
-    border-width: Theme.border-thin;
-    border-color: Theme.border-default;
-
-    VerticalLayout {
-        alignment: start;
-        padding: Theme.space-xl;
-        spacing: Theme.space-md;
-
-        HeadingText {
-            text: root.title;
-        }
-        @children
     }
 }
 
@@ -574,6 +537,8 @@ export component SettingsScreen inherits Rectangle {
                             }
                         }
                     }
+
+                    if Seerr.built-in: SeerrSettings { }
 
                     SettingSection {
                         title: @tr("Devices");

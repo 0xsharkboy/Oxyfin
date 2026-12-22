@@ -1,0 +1,129 @@
+import { Theme } from "../../theme.slint";
+import { Button, ButtonStyle } from "../../components/button.slint";
+import { SettingRow, SettingSection } from "../../components/setting_section.slint";
+import { CaptionText, LabelText } from "../../components/text.slint";
+import { TextField } from "../../components/text_field.slint";
+import { Seerr, SeerrConnection, SeerrProblem, SeerrTexts } from "state.slint";
+
+// Settings section that connects a Seerr server, or tells which one is.
+export component SeerrSettings inherits SettingSection {
+    property <bool> checking: Seerr.connection == SeerrConnection.checking;
+    property <bool> linked: Seerr.connection == SeerrConnection.connected || Seerr.connection == SeerrConnection.expired;
+    property <string> password;
+
+    title: @tr("Integrations: Seerr");
+
+    function connect() {
+        if !root.checking && Seerr.address != "" {
+            Seerr.connect(Seerr.address);
+        }
+    }
+
+    function sign-in() {
+        let password = root.password;
+        root.password = "";
+        Seerr.sign-in(password);
+    }
+
+    if !root.linked: CaptionText {
+        text: @tr("Search and request titles missing from your library. Signs in to Seerr as {}: Seerr gets access to your Jellyfin account, as when you sign in on its website. Posters may come from TMDB (image.tmdb.org).", Seerr.account);
+        wrap: word-wrap;
+    }
+    if !root.linked: HorizontalLayout {
+        spacing: Theme.space-md;
+
+        TextField {
+            horizontal-stretch: 1;
+            label: @tr("Server address");
+            placeholder: "https://seerr.example.com";
+            text <=> Seerr.address;
+            enabled: !root.checking;
+            accepted => {
+                root.connect();
+            }
+        }
+        VerticalLayout {
+            alignment: end;
+
+            Button {
+                label: root.checking ? @tr("Connecting") : @tr("Connect");
+                style: Seerr.connection == SeerrConnection.needs-password ? ButtonStyle.secondary : ButtonStyle.primary;
+                enabled: !root.checking && Seerr.address != "";
+                clicked => {
+                    root.connect();
+                }
+            }
+        }
+    }
+
+    if Seerr.connection == SeerrConnection.needs-password: CaptionText {
+        text: @tr("Quick Connect did not work with this Seerr server. Your password is sent once and never stored.");
+        wrap: word-wrap;
+    }
+    if Seerr.connection == SeerrConnection.needs-password && Seerr.plain-http: LabelText {
+        text: @tr("This address is not encrypted: your password will be sent in clear text.");
+        color: Theme.warning;
+        wrap: word-wrap;
+    }
+    if Seerr.connection == SeerrConnection.needs-password: HorizontalLayout {
+        spacing: Theme.space-md;
+
+        TextField {
+            horizontal-stretch: 1;
+            label: @tr("Jellyfin password for {}", Seerr.account);
+            password: true;
+            text <=> root.password;
+            accepted => {
+                root.sign-in();
+            }
+        }
+        VerticalLayout {
+            alignment: end;
+
+            Button {
+                label: @tr("Sign in");
+                clicked => {
+                    root.sign-in();
+                }
+            }
+        }
+    }
+
+    if root.linked: SettingRow {
+        label: @tr("Server");
+        value: Seerr.address;
+    }
+    if Seerr.connection == SeerrConnection.connected && Seerr.user-name != "": SettingRow {
+        label: @tr("Signed in as");
+        value: Seerr.user-name;
+    }
+    if Seerr.connection == SeerrConnection.expired: LabelText {
+        text: @tr("Sign in to Seerr again");
+        color: Theme.warning;
+        wrap: word-wrap;
+    }
+    if Seerr.error != SeerrProblem.none: LabelText {
+        accessible-role: text;
+        text: SeerrTexts.problem(Seerr.error);
+        color: Theme.danger;
+        wrap: word-wrap;
+    }
+    if root.linked: HorizontalLayout {
+        alignment: start;
+        spacing: Theme.space-sm;
+
+        if Seerr.connection == SeerrConnection.expired: Button {
+            label: @tr("Sign in");
+            clicked => {
+                Seerr.reconnect();
+            }
+        }
+        Button {
+            label: @tr("Disconnect");
+            style: ButtonStyle.secondary;
+            clicked => {
+                Seerr.disconnect();
+            }
+        }
+    }
+}

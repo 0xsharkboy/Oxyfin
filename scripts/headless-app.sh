@@ -60,7 +60,7 @@ if [ -n "$BUILD" ]; then
   echo "building into target/headless (the first build takes several minutes)" >&2
   (cd "$ROOT" && CARGO_TARGET_DIR=$TARGET CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 \
     SLINT_EMIT_DEBUG_INFO=1 cargo build -j 2 -p oxyfin --no-default-features \
-    --features slint/mcp,slint/renderer-software) >&2
+    --features seerr,slint/mcp,slint/renderer-software) >&2
 fi
 [ -x "$BIN" ] || { echo "$BIN not found: run without --no-build" >&2; exit 1; }
 
