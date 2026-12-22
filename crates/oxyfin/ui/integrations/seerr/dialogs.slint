@@ -1,0 +1,260 @@
+import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { Button, ButtonStyle } from "../../components/button.slint";
+import { StatusBadge } from "../../components/card.slint";
+import { BodyStrongText, BodyText, CaptionText, HeadingText } from "../../components/text.slint";
+import { Seerr, SeerrDialog, SeerrProblem, SeerrSeasonRow, SeerrTexts } from "state.slint";
+
+// A dialog over a scrim that keeps the keyboard focus. A click outside or Escape dismisses it.
+component Dialog inherits Rectangle {
+    in property <string> title;
+    callback dismissed();
+    // Asked when Tab leaves the dialog by its end or its start.
+    callback focus-first();
+    callback focus-last();
+
+    background: Theme.dialog-scrim;
+
+    TouchArea {
+        mouse-cursor: default;
+        clicked => {
+            root.dismissed();
+        }
+        double-clicked => { }
+        scroll-event(event) => {
+            accept
+        }
+    }
+
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.dismissed();
+            }
+            accept
+        }
+
+        Rectangle {
+            width: min(Theme.dialog-width, parent.width - 2 * Theme.space-xl);
+            height: min(content.preferred-height, parent.height - 2 * Theme.space-xl);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+
+            accessible-role: groupbox;
+            accessible-label: root.title;
+
+            background: Theme.bg-elevated;
+            border-radius: Theme.radius-xl;
+            border-width: Theme.border-thin;
+            border-color: Theme.border-default;
+            drop-shadow-offset-y: Theme.dialog-shadow-offset-y;
+            drop-shadow-blur: Theme.dialog-shadow-blur;
+            drop-shadow-color: Theme.menu-shadow;
+
+            // Clicks inside the dialog never dismiss it nor reach the page behind.
+            TouchArea {
+                double-clicked => { }
+            }
+
+            before := FocusScope {
+                focus-on-click: false;
+                focus-gained => {
+                    root.focus-last();
+                }
+            }
+
+            content := VerticalLayout {
+                padding: Theme.space-xl;
+                spacing: Theme.space-lg;
+
+                HeadingText {
+                    text: root.title;
+                    wrap: word-wrap;
+                }
+
+                @children
+            }
+
+            after := FocusScope {
+                focus-on-click: false;
+                focus-gained => {
+                    root.focus-first();
+                }
+            }
+        }
+    }
+}
+
+// A season that can be picked, or where it stands.
+component SeasonLine inherits Rectangle {
+    in property <SeerrSeasonRow> season;
+    callback toggled();
+    callback focused();
+
+    property <string> name: root.season.name != "" ? root.season.name : @tr("Season {}", root.season.number);
+
+    accessible-role: checkbox;
+    accessible-label: root.name;
+    accessible-description: root.season.status-text;
+    accessible-checkable: true;
+    accessible-checked: root.season.picked;
+    accessible-enabled: !root.season.taken;
+    accessible-action-default => {
+        root.toggle();
+    }
+    forward-focus: focus;
+
+    height: Theme.space-3xl;
+    border-radius: Theme.radius-md;
+    background: touch.has-hover && !root.season.taken ? Theme.bg-hover : transparent;
+    border-width: focus.has-focus ? Theme.border-focus : 0;
+    border-color: Theme.accent;
+
+    function toggle() {
+        if !root.season.taken {
+            root.toggled();
+        }
+    }
+
+    touch := TouchArea {
+        enabled: !root.season.taken;
+        mouse-cursor: pointer;
+        clicked => {
+            focus.focus();
+            root.toggle();
+        }
+    }
+
+    focus := FocusScope {
+        enabled: !root.season.taken;
+        focus-on-click: false;
+        focus-gained => {
+            root.focused();
+        }
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.toggle();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.space-sm;
+        padding-right: Theme.space-sm;
+        spacing: Theme.space-md;
+
+        VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: Theme.checkbox-size;
+                height: self.width;
+                border-radius: Theme.space-xs;
+                border-width: root.season.picked ? 0 : Theme.border-thin;
+                border-color: root.season.taken ? Theme.border-default : Theme.text-muted;
+                background: root.season.picked ? Theme.accent : transparent;
+
+                if root.season.picked: Image {
+                    width: Theme.link-icon-size;
+                    height: self.width;
+                    source: Icons.check-on-accent;
+                }
+            }
+        }
+        BodyStrongText {
+            accessible-role: none;
+            horizontal-stretch: 1;
+            text: root.name;
+            color: root.season.taken ? Theme.text-muted : Theme.text-primary;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        CaptionText {
+            accessible-role: none;
+            text: @tr("{n} episode" | "{n} episodes" % root.season.episodes);
+            vertical-alignment: center;
+        }
+        if root.season.status-text != "": VerticalLayout {
+            alignment: center;
+
+            StatusBadge {
+                label: root.season.status-text;
+                tone: root.season.tone;
+            }
+        }
+    }
+}
+
+// Picks the seasons to request.
+component SeasonsDialog inherits Dialog {
+    property <bool> over: Seerr.season-limit >= 0 && Seerr.picked > Seerr.season-limit;
+
+    title: @tr("Request {}", Seerr.title.title);
+    dismissed => {
+        Seerr.dialog = SeerrDialog.none;
+    }
+    focus-first => {
+        cancel.focus();
+    }
+    focus-last => {
+        cancel.focus();
+    }
+    init => {
+        cancel.focus();
+    }
+
+    list := Flickable {
+        mouse-drag-pan-enabled: false;
+        vertical-stretch: 1;
+        preferred-height: lines.preferred-height;
+        min-height: min(lines.preferred-height, Theme.space-3xl);
+        content-width: self.width;
+        content-height: lines.preferred-height;
+
+        lines := VerticalLayout {
+            for season[index] in Seerr.seasons: SeasonLine {
+                season: season;
+                toggled => {
+                    Seerr.toggle-season(season.number);
+                }
+                // Keeps the line the keyboard reaches in view.
+                focused => {
+                    list.content-y = max(min(list.content-y, -index * Theme.space-3xl), list.height - (index + 1) * Theme.space-3xl);
+                }
+            }
+        }
+    }
+
+    CaptionText {
+        text: root.over ? @tr("Only {n} more season with your quota" | "Only {n} more seasons with your quota" % Seerr.season-limit) : SeerrTexts.quota(-1, Seerr.season-limit);
+        color: root.over ? Theme.warning : Theme.text-muted;
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: Theme.space-md;
+
+        cancel := Button {
+            label: @tr("Cancel");
+            style: ButtonStyle.secondary;
+            clicked => {
+                root.dismissed();
+            }
+        }
+        Button {
+            label: @tr("Request {n} season" | "Request {n} seasons" % Seerr.picked);
+            enabled: Seerr.picked > 0 && !root.over;
+            clicked => {
+                Seerr.request-seasons();
+            }
+        }
+    }
+}
+
+// The dialogs of the page of a title.
+export component SeerrDialogs inherits Rectangle {
+    if Seerr.dialog == SeerrDialog.seasons: SeasonsDialog { }
+}

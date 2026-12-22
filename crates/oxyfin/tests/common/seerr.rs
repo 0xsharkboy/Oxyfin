@@ -2,6 +2,9 @@
 
 use std::cell::OnceCell;
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use oxyfin::{App, AppWindow, Screen};
@@ -286,4 +289,54 @@ pub async fn feeds(mock: &MockServer) {
         mock.register(answer("GET", &format!("discover/{route}"), 200, page))
             .await;
     }
+}
+
+/// A mock of `verb route` answering `before` until `done` is set, then `after`.
+pub fn turning(
+    verb: &str,
+    route: &str,
+    done: &Arc<AtomicBool>,
+    before: Value,
+    after: Value,
+) -> Mock {
+    let done = Arc::clone(done);
+    Mock::given(method(verb))
+        .and(path(format!("/api/v1/{route}")))
+        .respond_with(move |_: &wiremock::Request| {
+            let body = if done.load(Ordering::SeqCst) {
+                &after
+            } else {
+                &before
+            };
+            ResponseTemplate::new(200).set_body_json(body)
+        })
+}
+
+/// A mock of `verb route` answering `status` after half a second, and setting `done`.
+pub fn doing(verb: &str, route: &str, status: u16, done: &Arc<AtomicBool>) -> Mock {
+    let done = Arc::clone(done);
+    Mock::given(method(verb))
+        .and(path(format!("/api/v1/{route}")))
+        .respond_with(move |_: &wiremock::Request| {
+            done.store(true, Ordering::SeqCst);
+            ResponseTemplate::new(status)
+                .set_body_json(json!({}))
+                .set_delay(Duration::from_millis(500))
+        })
+}
+
+/// A page of requests that only holds those of `requests`.
+pub fn request_page(requests: &[Value]) -> Value {
+    json!({
+        "pageInfo": { "pages": 1, "pageSize": 20, "results": requests.len(), "page": 1 },
+        "results": requests
+    })
+}
+
+/// The request `id` of `user` for the media `media`, with the `status` of a request.
+pub fn request(id: u64, user: u64, status: u32, media: &Value) -> Value {
+    json!({
+        "id": id, "type": "movie", "status": status, "is4k": false,
+        "requestedBy": { "id": user }, "media": media
+    })
 }

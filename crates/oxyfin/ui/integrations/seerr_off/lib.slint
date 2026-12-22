@@ -24,3 +24,10 @@ export component SeerrListScreen {
     callback open-tab(page: TopBarPage);
     callback open-settings();
 }
+
+export component SeerrTitleScreen {
+    in property <TopBarPage> page;
+    callback back();
+    callback open-tab(page: TopBarPage);
+    callback open-settings();
+}
