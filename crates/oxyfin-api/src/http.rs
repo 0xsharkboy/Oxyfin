@@ -199,8 +199,8 @@ impl Http {
     }
 }
 
-/// A client builder, with the TLS crypto provider installed for the whole process.
-pub(crate) fn client_builder() -> reqwest::ClientBuilder {
+/// A `reqwest` client builder, with the TLS crypto provider installed for the whole process.
+pub fn client_builder() -> reqwest::ClientBuilder {
     // Fails only when a provider is already installed, which serves as well. The deprecation
     // only notes that the ring provider has no post-quantum groups.
     #[allow(deprecated)]
