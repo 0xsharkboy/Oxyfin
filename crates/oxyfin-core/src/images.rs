@@ -397,7 +397,7 @@ impl ImageCache {
             request.max_width = Some(size.max_width);
             request.max_height = Some(size.max_height);
             let _slot = self.fetches.slot(priority).await;
-            self.session.fetch_image(&request).await
+            Ok(self.session.fetch_image(&request).await?)
         })
         .await
     }
@@ -406,14 +406,28 @@ impl ImageCache {
     /// the server, within the same budgets as the other images.
     pub async fn trickplay_sheet(&self, sheet: &TrickplaySheet) -> Result<Arc<[u8]>> {
         self.cached(sheet_file_name(sheet), async {
-            self.session
-                .trickplay_sheet(
-                    &sheet.item,
-                    &sheet.media_source,
-                    sheet.resolution,
-                    sheet.index,
-                )
-                .await
+            let sheet = self.session.trickplay_sheet(
+                &sheet.item,
+                &sheet.media_source,
+                sheet.resolution,
+                sheet.index,
+            );
+            Ok(sheet.await?)
+        })
+        .await
+    }
+
+    /// Returns the bytes of the image `key` of another source than the Jellyfin server, from
+    /// memory, disk or `fetch`, within the same budgets and download slots as [`Self::get`].
+    pub async fn external(
+        &self,
+        key: &str,
+        priority: ImagePriority,
+        fetch: impl Future<Output = Result<Vec<u8>>>,
+    ) -> Result<Arc<[u8]>> {
+        self.cached(format!("external-{}", sanitize(key)), async {
+            let _slot = self.fetches.slot(priority).await;
+            fetch.await
         })
         .await
     }
@@ -421,7 +435,7 @@ impl ImageCache {
     async fn cached(
         &self,
         name: String,
-        fetch: impl Future<Output = oxyfin_api::Result<Vec<u8>>>,
+        fetch: impl Future<Output = Result<Vec<u8>>>,
     ) -> Result<Arc<[u8]>> {
         self.trimmer.ensure_ran();
         if let Some(bytes) = self.lock().get(&name) {

@@ -169,6 +169,36 @@ fn load(
     )
 }
 
+/// Fetches the image `key` of another source than the Jellyfin server with `fetch` unless it is
+/// cached, decodes it, then calls `apply` with it on the Slint thread. A failure shows nothing and
+/// never ends the Jellyfin session.
+pub fn load_external(
+    app: &App,
+    images: &Arc<ImageCache>,
+    key: String,
+    fetch: impl Future<Output = oxyfin_core::Result<Vec<u8>>> + Send + 'static,
+    apply: impl FnOnce(slint::Image) + 'static,
+) -> AbortHandle {
+    let images = Arc::clone(images);
+    let priority = app.image_priority();
+    app.spawn(
+        async move {
+            match images.external(&key, priority, fetch).await {
+                Ok(bytes) => decode_off_thread(bytes).await,
+                Err(error) => {
+                    log::debug!("cannot fetch the image {key}: {error}");
+                    None
+                }
+            }
+        },
+        move |_, pixels| {
+            if let Some(pixels) = pixels {
+                apply(pixels.into_image());
+            }
+        },
+    )
+}
+
 /// The image loads of one page, aborted together when the page shows something else.
 #[derive(Default)]
 pub(crate) struct PageLoads(RefCell<Loads>);
