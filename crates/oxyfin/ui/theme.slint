@@ -357,6 +357,8 @@ export enum Message {
     load-failed,
     conversion-failed,
     command-failed,
+    // Something an integration was asked for; the detail holds its words.
+    integration-failed,
     playback-unavailable,
     subtitle-not-added,
     removed-from-resume,
@@ -425,8 +427,12 @@ export global Messages {
     }
 
     // `detail` is only used by `unsupported-server`, where it carries "<installed> / <required>"
-    // versions, and by `update-available`, where it carries the new version.
+    // versions, by `update-available`, where it carries the new version, and by
+    // `integration-failed`, where it is the whole text.
     public pure function message-text(m: Message, detail: string) -> string {
+        if m == Message.integration-failed {
+            return detail;
+        }
         if m == Message.server-unreachable {
             return @tr("Cannot reach the server. Check the address and your connection.");
         }

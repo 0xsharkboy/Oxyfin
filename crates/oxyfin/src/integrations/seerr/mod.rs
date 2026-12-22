@@ -152,7 +152,6 @@ impl SeerrController {
     /// also signs out of Seerr.
     pub(crate) fn session_ended(&self, app: &App, end: SessionEnd) {
         self.jellyfin.borrow_mut().take();
-        self.title.end_session();
         let link = self.clear(app);
         if let (Some(link), SessionEnd::SignOut) = (link, end) {
             app.spawn(async move { link.client.sign_out().await }, |_, ()| {});

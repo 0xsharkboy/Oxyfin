@@ -2393,6 +2393,7 @@ fn is_persistent(message: Message) -> bool {
         Message::SessionExpired
             | Message::FileTokenWarning
             | Message::StorageError
+            | Message::IntegrationFailed
             | Message::SlowStream
             | Message::VideoUndecodable
             | Message::VideoStillUndecodable
@@ -2409,6 +2410,7 @@ fn keeps_notice(message: Message, screen: &Screen) -> bool {
             matches!(screen, Screen::SignIn | Screen::QuickConnect)
         }
         Message::UpdateCheckQuestion | Message::UpdateAvailable => *screen != Screen::Player,
+        Message::IntegrationFailed => screen.is_signed_in() && *screen != Screen::Player,
         _ => false,
     }
 }

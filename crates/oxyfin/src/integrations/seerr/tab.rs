@@ -295,6 +295,8 @@ pub(super) async fn library_screen(
 pub(super) struct Tab {
     /// Whether the tab is in the stack.
     active: Cell<bool>,
+    /// Whether the page of every request is in the stack.
+    listed: Cell<bool>,
     lists: [List; 7],
     /// The text the results belong to.
     query: RefCell<String>,
@@ -310,6 +312,7 @@ impl Default for Tab {
     fn default() -> Self {
         Self {
             active: Cell::default(),
+            listed: Cell::default(),
             lists: [
                 Key::Mine,
                 Key::All,
@@ -360,6 +363,7 @@ impl Tab {
                 }
             }
             Screen::RequestList => {
+                self.listed.set(true);
                 self.refreshing.stop();
                 if self.list(Key::All).page.get() == 0 {
                     self.request(app, Key::All, 1, PAGE_SIZE);
@@ -390,12 +394,28 @@ impl Tab {
         for key in ROWS {
             self.request(app, key, 1, PAGE_SIZE);
         }
+        for key in self.grids() {
+            if self.list(key).page.get() == 0 {
+                self.request(app, key, 1, PAGE_SIZE);
+            }
+        }
         self.read_quota(app);
+    }
+
+    /// The grids that show beside or over the rows.
+    fn grids(&self) -> impl Iterator<Item = Key> + use<> {
+        let results = self.is_searching().then_some(Key::Results);
+        let all = self.listed.get().then_some(Key::All);
+        results.into_iter().chain(all)
+    }
+
+    fn is_searching(&self) -> bool {
+        !self.query.borrow().is_empty()
     }
 
     /// The server gave no account, because of `problem`.
     pub(super) fn unavailable(&self, app: &App, problem: SeerrProblem) {
-        for key in ROWS {
+        for key in ROWS.into_iter().chain(self.grids()) {
             self.list(key).publish(app, |list| {
                 list.loading = false;
                 list.error = problem;
@@ -461,6 +481,7 @@ impl Tab {
                 self.reset(app);
             }
             Screen::RequestList => {
+                self.listed.set(false);
                 self.list(Key::All).reset(app);
                 if let Some(window) = app.window() {
                     window.global::<Seerr>().set_list_viewport_y(0.0);
@@ -548,7 +569,7 @@ impl Tab {
     fn grid(&self, app: &App) -> Option<&List> {
         match app.screen() {
             Screen::RequestList => Some(self.list(Key::All)),
-            Screen::Requests if !self.query.borrow().is_empty() => Some(self.list(Key::Results)),
+            Screen::Requests if self.is_searching() => Some(self.list(Key::Results)),
             _ => None,
         }
     }
@@ -575,10 +596,18 @@ impl Tab {
 
     /// Asks for `page` of the list `key`; the first one replaces what it shows.
     fn request(&self, app: &Rc<App>, key: Key, page: u32, take: u32) {
+        let list = self.list(key);
         let Some((client, account)) = app.seerr.signed_in() else {
+            // The answer about the account comes back to `ready` or `unavailable`.
+            if key != Key::Missing && app.seerr.client().is_some() {
+                list.publish(app, |shown| {
+                    shown.loading = list.cards.row_count() == 0;
+                    shown.error = SeerrProblem::None;
+                });
+                app.seerr.check(app);
+            }
             return;
         };
-        let list = self.list(key);
         list.load.set(list.load.get() + 1);
         list.in_flight.set(true);
         list.more_failed.set(false);
@@ -586,7 +615,8 @@ impl Tab {
         let cards = ModelRc::from(Rc::clone(&list.cards));
         list.publish(app, |shown| {
             shown.cards = cards;
-            shown.loading = page == 1 && list.cards.row_count() == 0;
+            // Reading an empty list again shows nothing until it has a title.
+            shown.loading = list.page.get() == 0 && list.cards.row_count() == 0;
             shown.loading_more = page > 1;
             shown.more_failed = false;
             shown.error = SeerrProblem::None;

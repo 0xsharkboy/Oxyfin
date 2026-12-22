@@ -22,8 +22,8 @@ use crate::present::initials;
 use crate::screens::library::open_detail;
 use crate::state::{Msg, Screen};
 use crate::{
-    PersonCardData, PersonJob, Seerr, SeerrDialog, SeerrOffer, SeerrProblem, SeerrSeasonRow,
-    SeerrTexts, SeerrTitleData,
+    Message, NoticeAction, PersonCardData, PersonJob, Seerr, SeerrDialog, SeerrOffer, SeerrProblem,
+    SeerrSeasonRow, SeerrTexts, SeerrTitleData,
 };
 
 /// People shown at most.
@@ -62,7 +62,11 @@ pub(super) struct TitlePage {
     busy: Cell<bool>,
     details: RefCell<Option<TitleDetails>>,
     actions: Cell<Actions>,
+    /// Whether something was done since the title was read, so that `actions` no longer hold.
+    outdated: Cell<bool>,
     picked: RefCell<BTreeSet<u32>>,
+    /// Titles with an action on its way, whatever page is on screen.
+    acting: RefCell<HashSet<TitleId>>,
     /// Titles whose deletion Seerr confirmed, until it says so itself.
     deleted: RefCell<HashSet<TitleId>>,
     loads: PageLoads,
@@ -96,6 +100,7 @@ impl TitlePage {
         self.busy.set(false);
         self.details.borrow_mut().take();
         self.actions.set(Actions::default());
+        self.outdated.set(false);
         self.picked.borrow_mut().clear();
         self.loads.abort();
         let Some(window) = app.window() else { return };
@@ -113,8 +118,8 @@ impl TitlePage {
         self.show_actions(app);
     }
 
-    /// The Jellyfin session ended.
-    pub(super) fn end_session(&self) {
+    /// The connection is gone: another one may lead to another server.
+    pub(super) fn disconnected(&self) {
         self.deleted.borrow_mut().clear();
     }
 
@@ -147,6 +152,10 @@ impl TitlePage {
         if let Some(window) = app.window() {
             window.global::<Seerr>().set_title_error(SeerrProblem::None);
         }
+        // The page was left and opened again during an action.
+        if self.acting.borrow().contains(&id) {
+            self.set_busy(app, true);
+        }
         let Some(Link {
             client,
             server: Some(_),
@@ -168,7 +177,8 @@ impl TitlePage {
                 if page.load.get() != load {
                     return;
                 }
-                page.set_busy(app, false);
+                let acting = page.acting.borrow().contains(&id);
+                page.set_busy(app, acting);
                 match details {
                     Ok(details) => {
                         // Without its quota, Seerr itself refuses what goes over it.
@@ -181,6 +191,10 @@ impl TitlePage {
                     Err(SeerrError::Expired) => app.seerr.expired(app),
                     Err(error) => {
                         log::warn!("cannot read a title on Seerr: {error}");
+                        if page.outdated.get() {
+                            page.actions.set(Actions::default());
+                            page.show_actions(app);
+                        }
                         if let Some(window) = app.window() {
                             let seerr = window.global::<Seerr>();
                             if page.details.borrow().is_some() {
@@ -226,6 +240,7 @@ impl TitlePage {
         let allowed = actions(&details, account, server, &quota);
         let allowed = if gone { Actions::default() } else { allowed };
         self.actions.set(allowed);
+        self.outdated.set(false);
         show_quota(app, quota);
         let texts = window.global::<SeerrTexts>();
         let status = shown_status(details.title.status);
@@ -261,9 +276,9 @@ impl TitlePage {
                 .collect::<Vec<_>>(),
         )));
         self.unpick(app);
-        self.show_actions(app);
         app.seerr.tab.patch(app, id, details.title.status);
         let first = self.details.replace(Some(details)).is_none();
+        self.show_actions(app);
         if first {
             self.show_pictures(app);
         }
@@ -283,6 +298,21 @@ impl TitlePage {
         seerr.set_can_open(actions.open_library);
         seerr.set_can_cancel(actions.cancel.is_some());
         seerr.set_can_delete(actions.delete.is_some());
+        let seasons = actions.cancel.map(|id| self.seasons_of(id));
+        let seasons = seasons.unwrap_or_default();
+        seerr.set_cancel_season_count(i32::try_from(seasons.len()).unwrap_or(i32::MAX));
+        let seasons: Vec<String> = seasons.iter().map(u32::to_string).collect();
+        seerr.set_cancel_seasons(seasons.join(", ").into());
+    }
+
+    /// Seasons the request `id` asks for, in order.
+    fn seasons_of(&self, id: u64) -> Vec<u32> {
+        let details = self.details.borrow();
+        let media = details.as_ref().and_then(|details| details.media.as_ref());
+        let request = media.and_then(|media| media.requests.iter().find(|r| r.id == id));
+        let mut seasons = request.map_or_else(Vec::new, |request| request.seasons.clone());
+        seasons.sort_unstable();
+        seasons
     }
 
     /// Shows the people, then loads every image of the page.
@@ -421,7 +451,7 @@ impl TitlePage {
         else {
             return;
         };
-        if self.busy.get() {
+        if self.busy.get() || !self.acting.borrow_mut().insert(id) {
             return;
         }
         self.set_busy(app, true);
@@ -430,37 +460,72 @@ impl TitlePage {
         seerr.set_title_notice(SeerrProblem::None);
         // A reading on its way would show the title as it was.
         self.load.set(self.load.get() + 1);
-        let load = self.load.get();
+        let name = seerr.get_title().title;
         let epoch = app.seerr.epoch.get();
         app.spawn(act(client, id, asked.clone()), move |app, result| {
+            let page = &app.seerr.title;
+            page.acting.borrow_mut().remove(&id);
+            let here = page.id.get() == Some(id);
             if app.seerr.epoch.get() != epoch {
+                if here {
+                    page.set_busy(app, false);
+                }
                 return;
             }
-            let page = &app.seerr.title;
             if result.is_ok() && matches!(asked, Act::Delete(_)) {
                 page.deleted.borrow_mut().insert(id);
             }
             // The tab may show the title, whatever page is on screen by now.
             app.seerr.tab.changed(app);
-            if page.load.get() != load {
-                return;
-            }
             match result {
+                Ok(()) if here => {
+                    page.outdated.set(true);
+                    if matches!(asked, Act::Delete(_)) {
+                        page.show_deleted(app, id);
+                    }
+                }
                 Ok(()) => {}
                 Err(SeerrError::Expired) => return app.seerr.expired(app),
                 Err(error) => {
                     log::warn!("Seerr refused an action: {error}");
-                    if let Some(window) = app.window() {
-                        let problem = problem_of(&error);
-                        window.global::<Seerr>().set_title_notice(problem);
+                    let Some(window) = app.window() else { return };
+                    let problem = problem_of(&error);
+                    if !here {
+                        let text = window.global::<SeerrTexts>().invoke_problem(problem);
+                        let text = format!("{name}: {text}");
+                        return app.show_notice_with(
+                            Message::IntegrationFailed,
+                            &text,
+                            NoticeAction::None,
+                        );
                     }
+                    window.global::<Seerr>().set_title_notice(problem);
                     if error == SeerrError::Unconfirmed {
                         return page.set_busy(app, false);
                     }
                 }
             }
-            page.read(app);
+            if here {
+                page.read(app);
+            }
         });
+    }
+
+    /// Shows the title as deleted, before Seerr is read again.
+    fn show_deleted(&self, app: &App, id: TitleId) {
+        let status = TitleStatus::Deleted;
+        self.actions.set(Actions::default());
+        self.show_actions(app);
+        app.seerr.tab.patch(app, id, status);
+        if let Some(window) = app.window() {
+            let seerr = window.global::<Seerr>();
+            let texts = window.global::<SeerrTexts>();
+            let mut title = seerr.get_title();
+            title.status = shown_status(status);
+            title.status_text = texts.invoke_status(title.status);
+            title.tone = tone(status);
+            seerr.set_title(title);
+        }
     }
 
     /// Opens the item of the library this title is.

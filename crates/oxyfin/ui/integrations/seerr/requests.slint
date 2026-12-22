@@ -316,6 +316,11 @@ export component SeerrListScreen inherits Rectangle {
     changed connection => {
         keys.focus();
     }
+    // So does the one that tries again.
+    property <bool> failed: Seerr.all-requests.error != SeerrProblem.none || Seerr.all-requests.more-failed;
+    changed failed => {
+        keys.focus();
+    }
     init => {
         keys.focus();
     }

@@ -90,6 +90,18 @@ required-features = ["seerr"]
 name = "flow_seerr_search"
 required-features = ["seerr"]
 
+[[test]]
+name = "flow_seerr_late"
+required-features = ["seerr"]
+
+[[test]]
+name = "flow_seerr_list"
+required-features = ["seerr"]
+
+[[test]]
+name = "flow_seerr_leave"
+required-features = ["seerr"]
+
 [build-dependencies]
 slint-build = "=1.18.1"
 
