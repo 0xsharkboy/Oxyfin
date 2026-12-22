@@ -5,8 +5,8 @@ mod common;
 use common::session;
 use oxyfin_api::{ImageType, ItemId, MediaSourceId};
 use oxyfin_core::{
-    ARTWORK_FETCHES, CacheBudgets, DEFAULT_DISK_BUDGET, DEFAULT_MEMORY_BUDGET, IMAGE_FETCHES,
-    ImageCache, ImagePriority, ImageRef, ImageSize, Paths, TrickplaySheet,
+    ARTWORK_FETCHES, CacheBudgets, CoreError, DEFAULT_DISK_BUDGET, DEFAULT_MEMORY_BUDGET,
+    IMAGE_FETCHES, ImageCache, ImagePriority, ImageRef, ImageSize, Paths, TrickplaySheet,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -622,4 +622,66 @@ async fn clear_without_a_cache_directory_succeeds() {
     let cache = cache(&mock, &dir, 1024);
     cache.clear().await.unwrap();
     assert_eq!(cache.disk_usage().await, 0);
+}
+
+async fn external(cache: &ImageCache, key: &str, bytes: &[u8], fetched: &AtomicUsize) -> Vec<u8> {
+    let fetch = async {
+        fetched.fetch_add(1, Ordering::SeqCst);
+        Ok(bytes.to_vec())
+    };
+    match cache.external(key, PAGE, fetch).await {
+        Ok(bytes) => bytes.to_vec(),
+        Err(error) => panic!("cannot load {key}: {error}"),
+    }
+}
+
+#[tokio::test]
+async fn an_external_image_is_fetched_once() {
+    let mock = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let fetched = AtomicUsize::new(0);
+    let first = cache(&mock, &dir, 1024);
+    assert_eq!(
+        external(&first, "a/w342/x.jpg", b"one", &fetched).await,
+        b"one"
+    );
+    assert_eq!(
+        external(&first, "a/w342/x.jpg", b"two", &fetched).await,
+        b"one"
+    );
+    let second = cache(&mock, &dir, 1024);
+    assert_eq!(
+        external(&second, "a/w342/x.jpg", b"two", &fetched).await,
+        b"one"
+    );
+    assert_eq!(fetched.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        external(&second, "a/w780/x.jpg", b"two", &fetched).await,
+        b"two"
+    );
+}
+
+#[tokio::test]
+async fn external_images_share_the_disk_budget() {
+    let mock = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let cache = with_budgets(&mock, &dir, 0, 100);
+    let fetched = AtomicUsize::new(0);
+    for key in ["a", "b", "c"] {
+        external(&cache, key, &[7; 40], &fetched).await;
+    }
+    cache.trim().await;
+    assert!(cache.disk_usage().await <= 90);
+}
+
+#[tokio::test]
+async fn an_external_401_is_not_an_expired_session() {
+    let mock = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let cache = cache(&mock, &dir, 1024);
+    let error = CoreError::Storage("HTTP 401".into());
+    let refused = async { Err(error.clone()) };
+    assert_eq!(cache.external("a", PAGE, refused).await, Err(error));
+    let fetched = AtomicUsize::new(0);
+    assert_eq!(external(&cache, "a", b"one", &fetched).await, b"one");
 }
