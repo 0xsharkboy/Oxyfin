@@ -91,6 +91,23 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.2.0" date="2026-12-22">
+      <description>
+        <p>
+          Oxyfin 1.2.0 lets you choose how much of a video it loads ahead, shows what is already
+          loaded on the seek bar, and gives the Discord activity the poster of what you watch.
+        </p>
+        <ul>
+          <li>A buffer size setting chooses how much of the stream Oxyfin loads ahead, and applies from the next video without a restart</li>
+          <li>The seek bar shows how far the video is already loaded</li>
+          <li>The Discord activity names the title in your status and shows its poster from TMDB</li>
+          <li>The Discord activity offers a button to the Oxyfin page, which a setting can remove</li>
+          <li>Hovering the seek bar over trickplay thumbnails no longer drops frames</li>
+          <li>The next episode countdown no longer reloads its thumbnail every second</li>
+        </ul>
+      </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v1.2.0</url>
+    </release>
     <release version="1.1.1" date="2026-12-19">
       <description>
         <p>
