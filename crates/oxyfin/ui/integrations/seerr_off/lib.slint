@@ -31,3 +31,9 @@ export component SeerrTitleScreen {
     callback open-tab(page: TopBarPage);
     callback open-settings();
 }
+
+export component SeerrSearchRow inherits Rectangle {
+    in property <bool> shown;
+
+    preferred-height: 0px;
+}

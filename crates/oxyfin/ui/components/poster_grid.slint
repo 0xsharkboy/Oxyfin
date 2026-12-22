@@ -9,6 +9,8 @@ export component PosterGrid inherits Rectangle {
     in property <[CardData]> cards;
     // True while a page of cards is on its way: bones fill the view, or follow the last card.
     in property <bool> loading;
+    // Height of the children, which follow the last card.
+    in property <length> footer-height;
     in-out property <length> viewport-y <=> flick.content-y;
     callback open(card: CardData);
     // Emitted when less than two view heights are left to scroll.
@@ -27,7 +29,8 @@ export component PosterGrid inherits Rectangle {
     // Bones stand for a view full of posters, or for the rest of the last row and one more row.
     property <int> bone-count: cards.length == 0 ? columns * max(1, ceil(self.height / (row-height + gap))) : bones-beside + columns;
     property <int> all-rows: ceil((cards.length + (loading ? bone-count : 0)) / columns);
-    property <length> content-height: all-rows == 0 ? 0px : all-rows * row-height + (all-rows - 1) * gap + margin;
+    property <length> cards-height: all-rows == 0 ? 0px : all-rows * row-height + (all-rows - 1) * gap + margin;
+    property <length> content-height: root.cards-height + root.footer-height;
 
     pure function status(card: CardData) -> CardStatus {
         if card.watched {
@@ -104,6 +107,14 @@ export component PosterGrid inherits Rectangle {
             }
         }
 
+        Rectangle {
+            y: root.cards-height;
+            width: flick.width;
+            height: root.footer-height;
+
+            @children
+        }
+
         // The bones beside the last posters, then those below: apart, so that their light never
         // sweeps over the posters.
         if root.loading && root.bones-beside > 0: beside := Skeleton {
@@ -127,7 +138,7 @@ export component PosterGrid inherits Rectangle {
             x: 0;
             y: root.rows * (root.row-height + root.gap);
             width: flick.width;
-            height: root.content-height - self.y;
+            height: root.cards-height - self.y;
 
             Rectangle {
                 for index in root.bone-count - root.bones-beside: PosterCardBones {

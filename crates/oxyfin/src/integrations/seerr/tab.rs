@@ -47,6 +47,8 @@ pub(super) enum Key {
     Movies,
     Shows,
     Results,
+    /// What the search of the library lacks.
+    Missing,
 }
 
 /// Lists of the tab itself.
@@ -93,6 +95,7 @@ impl List {
             Key::Movies => seerr.get_movies(),
             Key::Shows => seerr.get_shows(),
             Key::Results => seerr.get_results(),
+            Key::Missing => seerr.get_missing(),
         };
         change(&mut list);
         match self.key {
@@ -102,6 +105,7 @@ impl List {
             Key::Movies => seerr.set_movies(list),
             Key::Shows => seerr.set_shows(list),
             Key::Results => seerr.set_results(list),
+            Key::Missing => seerr.set_missing(list),
         }
     }
 
@@ -271,7 +275,7 @@ async fn fetch(
         Key::Trending => client.feed(Feed::Trending, &language).await,
         Key::Movies => client.feed(Feed::Movies, &language).await,
         Key::Shows => client.feed(Feed::Shows, &language).await,
-        Key::Results => client.search(&text, page, &language).await,
+        Key::Results | Key::Missing => client.search(&text, page, &language).await,
     }
 }
 
@@ -291,9 +295,11 @@ pub(super) async fn library_screen(
 pub(super) struct Tab {
     /// Whether the tab is in the stack.
     active: Cell<bool>,
-    lists: [List; 6],
+    lists: [List; 7],
     /// The text the results belong to.
     query: RefCell<String>,
+    /// The text searched for in the library.
+    library_query: RefCell<String>,
     /// Number of the last title opened; a newer click replaces an older one.
     opening: Cell<u64>,
     typing: Timer,
@@ -311,9 +317,11 @@ impl Default for Tab {
                 Key::Movies,
                 Key::Shows,
                 Key::Results,
+                Key::Missing,
             ]
             .map(List::new),
             query: RefCell::default(),
+            library_query: RefCell::default(),
             opening: Cell::default(),
             typing: Timer::default(),
             refreshing: Timer::default(),
@@ -330,6 +338,7 @@ impl Tab {
             Key::Movies => &self.lists[3],
             Key::Shows => &self.lists[4],
             Key::Results => &self.lists[5],
+            Key::Missing => &self.lists[6],
         }
     }
 
@@ -523,6 +532,18 @@ impl Tab {
         self.request(app, Key::Results, 1, PAGE_SIZE);
     }
 
+    /// The library is searched for `text`: Seerr is asked for what it lacks.
+    pub(super) fn searched(&self, app: &Rc<App>, text: &str) {
+        self.list(Key::Missing).reset(app);
+        *self.library_query.borrow_mut() = text.to_owned();
+        self.request(app, Key::Missing, 1, PAGE_SIZE);
+    }
+
+    /// Nothing is searched for in the library any more.
+    pub(super) fn search_cleared(&self, app: &App) {
+        self.list(Key::Missing).reset(app);
+    }
+
     /// The grid on screen, if any.
     fn grid(&self, app: &App) -> Option<&List> {
         match app.screen() {
@@ -570,7 +591,11 @@ impl Tab {
             shown.more_failed = false;
             shown.error = SeerrProblem::None;
         });
-        let text = self.query.borrow().clone();
+        let text = match key {
+            Key::Missing => &self.library_query,
+            _ => &self.query,
+        };
+        let text = text.borrow().clone();
         app.spawn(
             fetch(key, client, account, text, page, take),
             move |app, result| app.seerr.tab.answered(app, key, load, page, take, result),
@@ -591,8 +616,12 @@ impl Tab {
             return;
         }
         list.in_flight.set(false);
-        let listing = match result {
+        let mut listing = match result {
             Ok(listing) => listing,
+            // The search of the library goes on without Seerr.
+            Err(error) if key == Key::Missing => {
+                return log::warn!("cannot search Seerr: {error}");
+            }
             Err(SeerrError::Expired) => return app.seerr.expired(app),
             Err(error) => {
                 log::warn!("cannot read a Seerr list ({key:?}): {error}");
@@ -614,6 +643,11 @@ impl Tab {
             Key::Mine | Key::All => listing.total.div_ceil(PAGE_SIZE),
             _ => listing.pages,
         });
+        if key == Key::Missing {
+            listing.titles.retain(|title| {
+                !matches!(title.status, TitleStatus::Available | TitleStatus::Partial)
+            });
+        }
         let added = list.add(app, listing.titles, page == 1);
         list.publish(app, |shown| {
             shown.loading = false;
