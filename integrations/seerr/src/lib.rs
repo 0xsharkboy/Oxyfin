@@ -7,8 +7,16 @@
 mod client;
 mod error;
 mod models;
+mod rules;
 mod sign_in;
+mod titles;
 
 pub use client::{SeerrClient, SeerrServer};
 pub use error::{Result, SeerrError};
+pub use rules::{
+    Actions, MediaState, Quota, QuotaLeft, RequestOffer, RequestState, TitleStatus, actions,
+};
 pub use sign_in::{Account, MediaKind};
+pub use titles::{
+    Credit, CreditJob, Feed, InvalidTitleId, Listing, SeasonState, Title, TitleDetails, TitleId,
+};

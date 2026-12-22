@@ -1,6 +1,7 @@
 //! HTTP client: requests, cookies, CSRF token, redirects and images.
 
 use crate::models::{PublicSettings, Status};
+use crate::titles::Briefs;
 use crate::{Result, SeerrError};
 use reqwest::header::{ACCEPT, COOKIE, HeaderMap, SET_COOKIE};
 use reqwest::redirect::Policy;
@@ -83,6 +84,7 @@ impl Jar {
 struct State {
     jar: Mutex<Jar>,
     address: Mutex<Url>,
+    briefs: Mutex<Briefs>,
 }
 
 /// Talks to a Seerr server as one user. Cheap to clone; clones share the session.
@@ -162,6 +164,7 @@ impl SeerrClient {
             state: Arc::new(State {
                 jar: Mutex::default(),
                 address: Mutex::new(address),
+                briefs: Mutex::default(),
             }),
             image_host: Url::parse(IMAGE_HOST).map_err(|_| SeerrError::InvalidAddress)?,
             delete_timeout: DELETE_TIMEOUT,
@@ -331,6 +334,9 @@ impl SeerrClient {
         let mut url = join(&self.base(), &format!("api/v1/{route}"));
         if !query.is_empty() {
             url.query_pairs_mut().extend_pairs(query);
+            // Seerr refuses a space written as a plus sign.
+            let encoded = url.query().map(|query| query.replace('+', "%20"));
+            url.set_query(encoded.as_deref());
         }
         let mut request = self
             .http
@@ -383,6 +389,13 @@ impl SeerrClient {
     fn lock_address(&self) -> MutexGuard<'_, Url> {
         self.state
             .address
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn known_briefs(&self) -> MutexGuard<'_, Briefs> {
+        self.state
+            .briefs
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
     }
