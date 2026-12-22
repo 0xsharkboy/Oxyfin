@@ -24,6 +24,11 @@ undocumented_unsafe_blocks = "warn"
 [profile.dev.package."*"]
 opt-level = 1
 
+# About 150 test binaries each embed the whole app: with debug info they took over 100 GB.
+# Panic messages still name the file and line.
+[profile.test]
+debug = false
+
 # Trickplay sheets are large JPEGs: an unoptimized decoder takes seconds on each.
 [profile.dev.package.image]
 opt-level = 3
