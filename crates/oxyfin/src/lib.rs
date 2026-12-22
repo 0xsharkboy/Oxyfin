@@ -14,6 +14,7 @@ mod hover;
 pub mod images;
 #[cfg(target_os = "linux")]
 pub mod inhibit;
+mod integrations;
 pub mod launch;
 #[cfg(feature = "update-check")]
 mod links;

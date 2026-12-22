@@ -29,7 +29,7 @@ jobs:
           - name: ubuntu-latest
             os: ubuntu-latest
             cargo_flags: ""
-          # The only build of the code paths without libmpv.
+          # The only build of the code paths without libmpv and without the integrations.
           - name: ubuntu-latest, no mpv
             os: ubuntu-latest
             cargo_flags: "--no-default-features"

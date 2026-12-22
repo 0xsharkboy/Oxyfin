@@ -1,0 +1,63 @@
+// What the Seerr screens show and ask, filled and answered by the Rust side of the integration.
+
+// Where the connection to the server stands. Without Quick Connect it needs the password of the
+// Jellyfin account; an expired one keeps its address and asks to sign in again.
+export enum SeerrConnection { off, checking, needs-password, connected, expired }
+
+// Why something did not work.
+export enum SeerrProblem { none, invalid-address, unreachable, not-seerr, not-jellyfin, not-set-up, wrong-password, access-denied, other-account, storage, server }
+
+export global Seerr {
+    // Whether this build holds the integration.
+    out property <bool> built-in: true;
+
+    in property <SeerrConnection> connection;
+    // Address of the server, as typed until it is connected.
+    in-out property <string> address;
+    // Jellyfin user who signs in, and the name of their Seerr account once known.
+    in property <string> account;
+    in property <string> user-name;
+    // Whether a password would travel in clear text.
+    in property <bool> plain-http;
+    in property <SeerrProblem> error;
+    callback connect(address: string);
+    callback sign-in(password: string);
+    callback reconnect();
+    callback disconnect();
+}
+
+export global SeerrTexts {
+    public pure function problem(problem: SeerrProblem) -> string {
+        if problem == SeerrProblem.invalid-address {
+            return @tr("This server address is not valid.");
+        }
+        if problem == SeerrProblem.unreachable {
+            return @tr("Cannot reach the Seerr server. Check the address and your connection.");
+        }
+        if problem == SeerrProblem.not-seerr {
+            return @tr("There is no Seerr server at this address.");
+        }
+        if problem == SeerrProblem.not-jellyfin {
+            return @tr("This Seerr server does not work with Jellyfin.");
+        }
+        if problem == SeerrProblem.not-set-up {
+            return @tr("This Seerr server is not set up yet.");
+        }
+        if problem == SeerrProblem.wrong-password {
+            return @tr("Wrong password.");
+        }
+        if problem == SeerrProblem.access-denied {
+            return @tr("This account has no access to Seerr.");
+        }
+        if problem == SeerrProblem.other-account {
+            return @tr("Seerr uses another Jellyfin server or account.");
+        }
+        if problem == SeerrProblem.storage {
+            return @tr("Oxyfin could not save the connection.");
+        }
+        if problem == SeerrProblem.server {
+            return @tr("The Seerr server ran into an error. Please try again later.");
+        }
+        ""
+    }
+}

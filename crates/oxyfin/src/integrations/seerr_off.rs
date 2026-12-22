@@ -1,0 +1,21 @@
+//! Stands for the Seerr integration in a build without it.
+
+use std::rc::{Rc, Weak};
+
+use oxyfin_api::Session;
+
+use crate::AppWindow;
+use crate::app::App;
+use crate::state::SessionEnd;
+
+/// Does nothing.
+#[derive(Default)]
+pub(crate) struct SeerrController;
+
+impl SeerrController {
+    pub(crate) fn bind(&self, _app: &Weak<App>, _window: &AppWindow) {}
+
+    pub(crate) fn session_started(&self, _app: &Rc<App>, _session: Session, _name: String) {}
+
+    pub(crate) fn session_ended(&self, _app: &App, _end: SessionEnd) {}
+}

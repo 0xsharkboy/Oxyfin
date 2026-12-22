@@ -161,7 +161,7 @@ fn question_mark_opens_the_shortcuts_and_escape_or_a_click_outside_closes_them()
     assert!(!is_open(&window));
 
     // Tall enough for the Devices section, below the fold at 720 px.
-    window.window().set_size(LogicalSize::new(1280., 2000.));
+    window.window().set_size(LogicalSize::new(1280., 2600.));
     window.set_screen(Screen::Settings);
     let code = input(&window, "Quick Connect code");
     click(&window, &code);
