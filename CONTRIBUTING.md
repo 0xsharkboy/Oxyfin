@@ -13,7 +13,7 @@ Everything in the repository is written in English: code, identifiers, comments,
 3. Run the app: `cargo run -p oxyfin`. You need a Jellyfin server to sign in to: your own, or the disposable one of [Testing against a real Jellyfin server](#testing-against-a-real-jellyfin-server).
 4. Run the checks CI runs: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`. The first build takes several minutes.
 
-`cargo build --no-default-features` builds the app without libmpv on any system, with playback disabled: enough to work on the interface or the API client without setting libmpv up.
+`cargo build --no-default-features` builds the app without libmpv nor the integrations on any system, with playback disabled: enough to work on the interface or the API client without setting libmpv up.
 
 ### With Nix (recommended on Linux)
 
@@ -80,6 +80,7 @@ git config core.hooksPath .githooks
 | `crates/oxyfin-player` | Safe libmpv wrapper, OpenGL video rendering and the Windows and macOS media controls. The only crate allowed to use `unsafe`. |
 | `crates/oxyfin-core` | Application logic: session, use cases, progress sync, caching. |
 | `crates/oxyfin` | The app: Slint UI (`ui/`), its Rust glue (`src/`), translations (`po/`) and UI flow tests (`tests/`). |
+| `integrations/` | One crate per service beside Jellyfin, each behind a Cargo feature of the app. `integrations/seerr` is the typed Seerr client. |
 | `data/` | Desktop entry, icon, AppStream metainfo and screenshots. |
 | `flatpak/`, `packaging/` | Flatpak manifest, AUR package, Windows and macOS packaging scripts. |
 | `scripts/` | Test and demo Jellyfin servers, the headless app, release checks. |
@@ -87,7 +88,19 @@ git config core.hooksPath .githooks
 | `spikes/` | Throwaway prototypes, outside the workspace. Reference only. |
 | `vendor/glutin-winit` | Patched copy of glutin-winit that prefers EGL on X11, see its README. |
 
-The UI never talks to HTTP or mpv directly: it goes through `oxyfin-core`. [`ROADMAP.md`](ROADMAP.md) says what is done and planned, and [`AGENTS.md`](AGENTS.md) holds extra rules for AI coding agents.
+The UI never talks to HTTP or mpv directly: it goes through `oxyfin-core`, or through the crate of an integration. [`ROADMAP.md`](ROADMAP.md) says what is done and planned, and [`AGENTS.md`](AGENTS.md) holds extra rules for AI coding agents.
+
+### Adding an integration
+
+An integration is compiled in, and the app builds and works the same without it. `seerr` shows the pattern:
+
+1. `integrations/<name>`: a crate with the client of the service, typed errors and its tests against a simulated server. It knows neither the UI nor the other crates, and `oxyfin-api`, `oxyfin-core` and `oxyfin-player` never depend on it.
+2. A Cargo feature of `crates/oxyfin` that enables the crate.
+3. `src/integrations/<name>/`: a controller with the few hooks the app calls, and `src/integrations/<name>_off.rs`, the same hooks doing nothing. Only `src/integrations/mod.rs` chooses between them.
+4. `ui/integrations/<name>/`: its screens, exported by `lib.slint`, and `ui/integrations/<name>_off/lib.slint` with the same names and nothing in them. `build.rs` maps `@<name>` to one of the two.
+5. The address and the secret are kept by `SessionManager`, bound to the Jellyfin account.
+
+CI builds and tests the app with and without the integrations.
 
 ## Picking an issue
 
@@ -148,13 +161,13 @@ Every pull request and every push to `main` runs [`.github/workflows/ci.yml`](.g
 | cargo-deny | Licenses compatible with GPL-3.0, no crate with a known advisory |
 | Nix flake | `nix flake check` |
 
-Other jobs run too without being required: Rust without libmpv (`--no-default-features`), the per-architecture macOS builds, the Linux Flatpak bundle and the AppImage with their smoke tests. The packages of each run are under Artifacts on its page. A failed job shows its log there; run the same command locally to reproduce it. Since the macOS runners are slow and libmpv for macOS is built from source, the first run after a change to `packaging/macos/build-libmpv.sh` takes much longer than the next ones, which use the cache. The same goes for the AppImage after a change to `packaging/linux/build-libmpv.sh` or `packaging/libmpv/common.sh`.
+Other jobs run too without being required: Rust without libmpv and the integrations (`--no-default-features`), the per-architecture macOS builds, the Linux Flatpak bundle and the AppImage with their smoke tests. The packages of each run are under Artifacts on its page. A failed job shows its log there; run the same command locally to reproduce it. Since the macOS runners are slow and libmpv for macOS is built from source, the first run after a change to `packaging/macos/build-libmpv.sh` takes much longer than the next ones, which use the cache. The same goes for the AppImage after a change to `packaging/linux/build-libmpv.sh` or `packaging/libmpv/common.sh`.
 
 ## Code standards
 
 - `rustfmt` formatting and zero `clippy` warnings.
 - No `unwrap()` or `expect()` outside tests.
-- Libraries (`oxyfin-api`, `oxyfin-player`, `oxyfin-core`) return typed errors built with `thiserror`. Only the `oxyfin` binary uses `anyhow`.
+- Libraries (`oxyfin-api`, `oxyfin-player`, `oxyfin-core` and the integrations) return typed errors built with `thiserror`. Only the `oxyfin` binary uses `anyhow`.
 - Logging goes through the `log` facade. No `println!` outside the binary's entry point.
 - `unsafe` is only allowed in `oxyfin-player`, around libmpv and the Windows and macOS media APIs. Every `unsafe` block has a `// SAFETY:` comment explaining why it is sound.
 - Prototypes under `spikes/` are exempt from the `unsafe`, `println!` and test rules.

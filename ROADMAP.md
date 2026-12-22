@@ -60,6 +60,7 @@ This file is the single source of truth for planned work. An item is checked onl
 - [ ] Gamepad and remote navigation, TV mode
 - [ ] Music, then other media types
 - [ ] Offline downloads
+- [x] Requests through a Seerr server: search, request, follow, cancel, delete media (checked against a simulated server; Quick Connect sign-in needs Seerr 3.4.0 or later)
 - [ ] SyncPlay
 
 ## Known limits

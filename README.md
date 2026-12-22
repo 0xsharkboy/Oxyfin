@@ -91,6 +91,7 @@ At runtime the window also loads the Wayland or X11 and OpenGL libraries. The de
 - Home screen with a featured banner, Continue Watching, Next Up and Recently Added.
 - Movie and show libraries as a poster grid, with sorting and filters (genre, watch state), plus favorites and collections.
 - Search, movie and series pages (seasons, episodes, "More like this"), cast and crew pages.
+- With a [Seerr](https://seerr.dev) server (formerly Jellyseerr, optional): find titles missing from your library, request them, season by season for a show, follow your requests, cancel them, and delete their media when your account may.
 - Details on hover, and a context menu to play, resume, mark as watched or remove from Continue Watching.
 
 **Playback**
@@ -176,6 +177,7 @@ It uses the [mpv option syntax](https://mpv.io/manual/stable/#configuration-file
 - **Logs.** The log file is readable by your user only, capped at about 2 MB, and scrubbed of tokens, API keys and passwords. "Copy logs" also replaces every server address with `<server>`.
 - **No telemetry.** Oxyfin talks to your Jellyfin server and to nothing else by default. In the Windows, macOS, AppImage and Flatpak downloads, it asks at first launch whether to check for updates; if you agree, it asks GitHub once a day for the latest version. Server discovery sends a broadcast on the local network only.
 - **Discord** (opt-in): shows the title and progress of what plays through the local Discord app, with a button to the Oxyfin page that the settings can remove. For the poster, Oxyfin asks TMDB for the public poster of the movie or series, by its TMDB identifier, and Discord shows that TMDB image. It never sends the server address, item ids or user names.
+- **Seerr** (opt-in): once you connect a Seerr server in the settings, Oxyfin talks to it, and to nothing of the kind before. It signs in through Quick Connect, or with your Jellyfin password, sent once to that server and never kept; the Seerr session goes to the keyring like the Jellyfin token. Seerr gets access to your Jellyfin account, as when you sign in on its website. Your searches go to that server too, and the posters come from TMDB (`image.tmdb.org`) unless Seerr is set to relay them. Disconnecting signs out and forgets the address.
 - **Online subtitles** are searched and downloaded by your server, through the providers it has installed (such as OpenSubtitles). Oxyfin does not contact them itself.
 
 ## Getting help
@@ -197,7 +199,7 @@ Oxyfin stands on the work of:
 - [Slint](https://slint.dev), the native UI toolkit;
 - [mpv](https://mpv.io), through libmpv and the [`libmpv2`](https://crates.io/crates/libmpv2) crate;
 - [Inter](https://rsms.me/inter/), the interface typeface, under the SIL Open Font License;
-- [TMDB](https://www.themoviedb.org), for the posters of the Discord activity. This product uses the TMDB API but is not endorsed or certified by TMDB;
+- [TMDB](https://www.themoviedb.org), for the posters of the Discord activity and of the titles found through Seerr. This product uses the TMDB API but is not endorsed or certified by TMDB;
 - [Tokio](https://tokio.rs), [reqwest](https://crates.io/crates/reqwest) and [keyring](https://crates.io/crates/keyring), among many other crates.
 
 ## License

@@ -12,11 +12,12 @@ Oxyfin is a native Jellyfin desktop client written in Rust, with a Slint UI and 
 | `crates/oxyfin-player` | Safe libmpv wrapper, OpenGL video rendering and the Windows and macOS media controls. The only crate allowed to use `unsafe`. |
 | `crates/oxyfin-core` | Application logic: session, use cases, progress sync, caching. |
 | `crates/oxyfin` | Binary: Slint UI wired to `oxyfin-core`. |
+| `integrations/seerr` | Typed Seerr client, behind the `seerr` feature of the binary. |
 | `spikes/` | Throwaway prototypes, outside the workspace. Reference only. Exempt from the `unsafe`, `println!` and test rules. |
 | `vendor/glutin-winit` | Patched copy of glutin-winit (EGL before GLX on X11), wired through `[patch.crates-io]`. Outside the workspace; change nothing but the patch, and drop it once Slint prefers EGL on X11 (see its README). |
 | `ROADMAP.md` | Planned work and progress. |
 
-The UI never talks to HTTP or mpv directly: it goes through `oxyfin-core`.
+The UI never talks to HTTP or mpv directly: it goes through `oxyfin-core`, or through the crate of an integration. `oxyfin-api`, `oxyfin-core` and `oxyfin-player` never depend on an integration, and only `src/integrations/mod.rs` and `build.rs` know whether one is built in (see "Adding an integration" in CONTRIBUTING.md).
 
 ## Commands
 
