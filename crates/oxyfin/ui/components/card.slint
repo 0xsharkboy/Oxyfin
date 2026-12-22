@@ -10,7 +10,7 @@ import { ContextMenu, MenuKeys } from "context_menu.slint";
 export enum CardStatus { default, in-progress, watched }
 
 // Status over the artwork of a card: a dot and a word.
-component CardBadge inherits Rectangle {
+export component StatusBadge inherits Rectangle {
     in property <string> label;
     in property <BadgeTone> tone;
 
@@ -92,7 +92,7 @@ component CardArtwork inherits Rectangle {
         }
     }
 
-    if root.badge != "": CardBadge {
+    if root.badge != "": StatusBadge {
         x: Theme.space-sm;
         y: Theme.space-sm;
         width: min(self.preferred-width, parent.width - 2 * Theme.space-sm);

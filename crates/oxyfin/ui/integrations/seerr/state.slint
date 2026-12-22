@@ -1,13 +1,14 @@
 // What the Seerr screens show and ask, filled and answered by the Rust side of the integration.
 
-import { CardData } from "../../theme.slint";
+import { BadgeTone, CardData } from "../../theme.slint";
+import { PersonCardData } from "../../components/person_card.slint";
 
 // Where the connection to the server stands. Without Quick Connect it needs the password of the
 // Jellyfin account; an expired one keeps its address and asks to sign in again.
 export enum SeerrConnection { off, checking, needs-password, connected, expired }
 
 // Why something did not work.
-export enum SeerrProblem { none, invalid-address, unreachable, not-seerr, not-jellyfin, not-set-up, wrong-password, access-denied, other-account, storage, server }
+export enum SeerrProblem { none, invalid-address, unreachable, not-seerr, not-jellyfin, not-set-up, wrong-password, access-denied, other-account, not-allowed, quota-reached, blocklisted, already-requested, nothing-to-request, not-in-library, storage, server }
 
 // Where a title stands on Seerr.
 export enum SeerrStatus { none, pending, processing, partial, available, declined, failed, blocklisted, deleted, unknown }
@@ -20,6 +21,42 @@ export struct SeerrList {
     loading-more: bool,
     more-failed: bool,
     error: SeerrProblem,
+}
+
+// How the title can be requested: at once, season by season, or not before the quota allows it.
+export enum SeerrOffer { none, whole, seasons, quota-reached }
+
+// The dialog over the page of a title.
+export enum SeerrDialog { none, seasons }
+
+// What the page of a title shows about it.
+export struct SeerrTitleData {
+    title: string,
+    year: string,
+    minutes: int,
+    // 0 for a movie.
+    season-count: int,
+    rating: string,
+    official-rating: string,
+    genres: [string],
+    overview: string,
+    show: bool,
+    // Whether its request is past the approval.
+    approved: bool,
+    status: SeerrStatus,
+    status-text: string,
+    tone: BadgeTone,
+}
+
+// A season of the show. One that is `taken` cannot be picked.
+export struct SeerrSeasonRow {
+    number: int,
+    name: string,
+    episodes: int,
+    taken: bool,
+    status-text: string,
+    tone: BadgeTone,
+    picked: bool,
 }
 
 export global Seerr {
@@ -61,6 +98,30 @@ export global Seerr {
     callback see-all();
     callback near-end();
     callback retry();
+
+    // The page of a title. Its actions wait while `title-busy`.
+    in property <SeerrTitleData> title;
+    in property <bool> title-loaded;
+    in property <bool> title-busy;
+    in property <SeerrProblem> title-error;
+    // Why the last action did not work.
+    in property <SeerrProblem> title-notice;
+    in property <image> poster;
+    in property <image> backdrop;
+    in property <[PersonCardData]> people;
+    in property <SeerrOffer> offer;
+    in property <bool> can-open;
+    in-out property <[SeerrSeasonRow]> seasons;
+    in property <int> picked;
+    // Seasons that can still be requested, -1 without a limit.
+    out property <int> season-limit: self.seasons-left;
+    in-out property <SeerrDialog> dialog;
+    in-out property <length> title-viewport-y;
+    callback request();
+    callback toggle-season(number: int);
+    callback request-seasons();
+    callback open-library();
+    callback title-retry();
 }
 
 export global SeerrTexts {
@@ -135,6 +196,24 @@ export global SeerrTexts {
         }
         if problem == SeerrProblem.other-account {
             return @tr("Seerr uses another Jellyfin server or account.");
+        }
+        if problem == SeerrProblem.not-allowed {
+            return @tr("Seerr does not allow this for your account.");
+        }
+        if problem == SeerrProblem.quota-reached {
+            return @tr("You have no requests left for now.");
+        }
+        if problem == SeerrProblem.blocklisted {
+            return @tr("Not available for request");
+        }
+        if problem == SeerrProblem.already-requested {
+            return @tr("This title was already requested.");
+        }
+        if problem == SeerrProblem.nothing-to-request {
+            return @tr("There is nothing left to request.");
+        }
+        if problem == SeerrProblem.not-in-library {
+            return @tr("This title could not be opened in the library.");
         }
         if problem == SeerrProblem.storage {
             return @tr("Oxyfin could not save the connection.");

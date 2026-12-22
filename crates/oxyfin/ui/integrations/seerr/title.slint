@@ -1,0 +1,215 @@
+import { Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { Button, ButtonStyle } from "../../components/button.slint";
+import { StatusBadge } from "../../components/card.slint";
+import { ContextMenu } from "../../components/context_menu.slint";
+import { DetailHeader } from "../../components/detail_header.slint";
+import { HoverCard } from "../../components/hover_card.slint";
+import { IconButton } from "../../components/icon_button.slint";
+import { MouseBack } from "../../components/mouse_back.slint";
+import { CastRow } from "../../components/person_card.slint";
+import { DetailHeaderBones, Skeleton } from "../../components/skeleton.slint";
+import { BodyText } from "../../components/text.slint";
+import { TopBar, TopBarPage } from "../../components/top_bar.slint";
+import { SeerrDialogs } from "dialogs.slint";
+import { SeerrDisconnected } from "requests.slint";
+import { Seerr, SeerrConnection, SeerrDialog, SeerrOffer, SeerrProblem, SeerrStatus, SeerrTexts } from "state.slint";
+
+// Page of a title that is not in the library: what it is, where it stands, and what the user may do.
+export component SeerrTitleScreen inherits Rectangle {
+    in property <TopBarPage> page: TopBarPage.none;
+    callback back();
+    callback open-tab(page: TopBarPage);
+    callback open-settings();
+
+    property <bool> connected: Seerr.connection == SeerrConnection.connected;
+    property <bool> loaded: root.connected && Seerr.title-loaded;
+    property <bool> dialog-open: Seerr.dialog != SeerrDialog.none;
+    // The quota that applies to this title; empty when there is nothing to request.
+    property <string> quota: Seerr.offer == SeerrOffer.none ? ""
+        : Seerr.offer == SeerrOffer.quota-reached ? SeerrTexts.problem(SeerrProblem.quota-reached)
+        : Seerr.title.show ? SeerrTexts.quota(-1, Seerr.season-limit) : SeerrTexts.quota(Seerr.movies-left, -1);
+
+    accessible-role: groupbox;
+    accessible-label: @tr("Title");
+    background: Theme.bg-base;
+    forward-focus: keys;
+    // The element given the focus back after a menu row is gone: the page takes the keys.
+    property <int> focus-lost: ContextMenu.focus-lost;
+    changed focus-lost => {
+        keys.focus();
+    }
+    // The button that has the focus stops taking keys, or goes with the connection.
+    property <bool> settled: root.connected && !Seerr.title-busy;
+    changed settled => {
+        keys.focus();
+    }
+    // The dialog took the focus with it.
+    changed dialog-open => {
+        if !root.dialog-open {
+            keys.focus();
+        }
+    }
+    init => {
+        keys.focus();
+    }
+
+    // Wraps the content so Escape reaches it from any focused control.
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.back();
+                return accept;
+            }
+            reject
+        }
+
+        flick := Flickable {
+            mouse-drag-pan-enabled: false;
+            height: parent.height;
+            content-width: self.width;
+            content-height: max(content.preferred-height, self.height);
+            content-y <=> Seerr.title-viewport-y;
+            changed viewport-y => {
+                HoverCard.scrolled();
+            }
+
+            TouchArea {
+                width: flick.content-width;
+                height: flick.content-height;
+                pointer-event(event) => {
+                    MouseBack.handle(event);
+                }
+            }
+
+            content := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+
+                if root.loaded: DetailHeader {
+                    height: self.preferred-height;
+                    backdrop: Seerr.backdrop;
+                    poster: Seerr.poster;
+                    title: Seerr.title.title;
+                    year: Seerr.title.year;
+                    minutes: Seerr.title.minutes;
+                    season-count: Seerr.title.season-count;
+                    rating: Seerr.title.rating;
+                    official-rating: Seerr.title.official-rating;
+                    genres: Seerr.title.genres;
+                    overview: Seerr.title.overview;
+                    library-actions: false;
+                    note: Seerr.title-notice != SeerrProblem.none ? SeerrTexts.problem(Seerr.title-notice) : root.quota;
+                    note-warning: Seerr.title-notice != SeerrProblem.none;
+                    top-inset: top-bar.height;
+                    back => {
+                        root.back();
+                    }
+
+                    if Seerr.title.status != SeerrStatus.none: StatusBadge {
+                        label: Seerr.title.status-text;
+                        tone: Seerr.title.tone;
+                    }
+                    if Seerr.can-open: Button {
+                        label: @tr("Open in library");
+                        enabled: !Seerr.title-busy;
+                        clicked => {
+                            Seerr.open-library();
+                        }
+                    }
+                    if Seerr.offer != SeerrOffer.none: Button {
+                        label: Seerr.title.show && Seerr.title.status == SeerrStatus.partial ? @tr("Request more seasons") : @tr("Request");
+                        icon: Seerr.can-open ? Icons.plus : Icons.plus-on-accent;
+                        style: Seerr.can-open ? ButtonStyle.secondary : ButtonStyle.primary;
+                        enabled: !Seerr.title-busy && Seerr.offer != SeerrOffer.quota-reached;
+                        clicked => {
+                            Seerr.request();
+                        }
+                    }
+                }
+
+                if root.loaded && Seerr.people.length > 0: VerticalLayout {
+                    padding-top: Theme.space-sm;
+                    padding-bottom: Theme.space-2xl;
+
+                    CastRow {
+                        people: Seerr.people;
+                    }
+                }
+
+                if !root.loaded: VerticalLayout {
+                    padding-top: top-bar.height + Theme.space-lg;
+                    spacing: Theme.space-xl;
+
+                    HorizontalLayout {
+                        alignment: start;
+                        padding-left: Theme.space-3xl;
+
+                        IconButton {
+                            icon: Icons.arrow-left;
+                            label: @tr("Back");
+                            clicked => {
+                                root.back();
+                            }
+                        }
+                    }
+                    if !root.connected: SeerrDisconnected {
+                        height: 240px;
+                    }
+                    if root.connected && Seerr.title-error == SeerrProblem.none: Skeleton {
+                        DetailHeaderBones { }
+                    }
+                    if root.connected && Seerr.title-error != SeerrProblem.none: VerticalLayout {
+                        padding-left: Theme.space-3xl;
+                        padding-right: Theme.space-3xl;
+                        spacing: Theme.space-lg;
+
+                        BodyText {
+                            text: SeerrTexts.problem(Seerr.title-error);
+                            color: Theme.text-secondary;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+
+                            Button {
+                                label: @tr("Retry");
+                                style: ButtonStyle.secondary;
+                                clicked => {
+                                    Seerr.title-retry();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    top-bar := TopBar {
+        y: 0;
+        height: self.preferred-height;
+        current: root.page;
+        scrolled-by: -flick.content-y;
+        home-clicked => {
+            root.open-tab(TopBarPage.home);
+        }
+        movies-clicked => {
+            root.open-tab(TopBarPage.movies);
+        }
+        shows-clicked => {
+            root.open-tab(TopBarPage.shows);
+        }
+        favorites-clicked => {
+            root.open-tab(TopBarPage.favorites);
+        }
+        search-clicked => {
+            root.open-tab(TopBarPage.search);
+        }
+        settings-clicked => {
+            root.open-settings();
+        }
+    }
+
+    if root.loaded: SeerrDialogs { }
+}

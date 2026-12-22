@@ -22,6 +22,13 @@ pub(super) const POSTER_SIZES: [Size; 5] = [
     (u32::MAX, "original"),
 ];
 
+/// Sizes of backdrops.
+pub(super) const BACKDROP_SIZES: [Size; 3] =
+    [(780, "w780"), (1280, "w1280"), (u32::MAX, "original")];
+
+/// Sizes of the photos of people.
+pub(super) const PERSON_SIZES: [Size; 3] = [(185, "w185"), (421, "h632"), (u32::MAX, "original")];
+
 /// The smallest of `sizes` that is not enlarged to show `width` pixels.
 fn size_for(width: f32, sizes: &[Size]) -> &'static str {
     sizes

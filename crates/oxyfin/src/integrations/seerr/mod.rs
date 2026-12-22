@@ -3,6 +3,7 @@
 mod images;
 mod settings;
 mod tab;
+mod title;
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -37,6 +38,7 @@ pub(crate) struct SeerrController {
     /// The server that waits for the password.
     waiting: RefCell<Option<SeerrClient>>,
     tab: tab::Tab,
+    title: title::TitlePage,
 }
 
 impl SeerrController {
@@ -96,6 +98,36 @@ impl SeerrController {
                 app.seerr.tab.retry(&app);
             }
         });
+        let this = app.clone();
+        seerr.on_request(move || {
+            if let Some(app) = this.upgrade() {
+                app.seerr.title.request(&app);
+            }
+        });
+        let this = app.clone();
+        seerr.on_toggle_season(move |number| {
+            if let Some(app) = this.upgrade() {
+                app.seerr.title.toggle_season(&app, number);
+            }
+        });
+        let this = app.clone();
+        seerr.on_request_seasons(move || {
+            if let Some(app) = this.upgrade() {
+                app.seerr.title.request_seasons(&app);
+            }
+        });
+        let this = app.clone();
+        seerr.on_open_library(move || {
+            if let Some(app) = this.upgrade() {
+                app.seerr.title.open_library(&app);
+            }
+        });
+        let this = app.clone();
+        seerr.on_title_retry(move || {
+            if let Some(app) = this.upgrade() {
+                app.seerr.title.read(&app);
+            }
+        });
     }
 
     /// A Jellyfin session started: the connection its account made comes back.
@@ -117,11 +149,13 @@ impl SeerrController {
     /// `screen` was shown.
     pub(crate) fn shown(&self, app: &Rc<App>, screen: &Screen) {
         self.tab.shown(app, screen);
+        self.title.shown(app, screen);
     }
 
     /// `screen` left the stack.
     pub(crate) fn discard(&self, app: &App, screen: &Screen) {
         self.tab.discard(app, screen);
+        self.title.discard(app, screen);
     }
 
     /// `screen` holds stale data.
@@ -132,6 +166,20 @@ impl SeerrController {
     /// Drops what was read in the previous language.
     pub(crate) fn forget_pages(&self, app: &Rc<App>) {
         self.tab.forget(app);
+        self.title.clear(app);
+        self.title.ready(app);
+    }
+
+    /// The account and the server are known.
+    fn ready(&self, app: &Rc<App>) {
+        self.tab.ready(app);
+        self.title.ready(app);
+    }
+
+    /// The server gave no account, because of `problem`.
+    fn unavailable(&self, app: &App, problem: crate::SeerrProblem) {
+        self.tab.unavailable(app, problem);
+        self.title.unavailable(app, problem);
     }
 
     fn link(&self) -> Option<Link> {

@@ -1,7 +1,7 @@
 import { Messages, Theme } from "../theme.slint";
 import { MouseBack } from "mouse_back.slint";
 import { Icons } from "../icons.slint";
-import { BodyText, DisplayText, LabelText } from "text.slint";
+import { BodyText, CaptionText, DisplayText, LabelText } from "text.slint";
 import { Button, ButtonStyle } from "button.slint";
 import { IconButton } from "icon_button.slint";
 
@@ -100,6 +100,11 @@ export component DetailHeader inherits Rectangle {
     in property <bool> favorite;
     // True while a watched or favorite change is being saved.
     in property <bool> busy;
+    // False for a title outside the library, which has neither a watched nor a favorite state.
+    in property <bool> library-actions: true;
+    // Line under the buttons; empty for none.
+    in property <string> note;
+    in property <bool> note-warning;
     // Height of the top bar drawn over the header.
     in property <length> top-inset;
     callback back();
@@ -263,7 +268,7 @@ export component DetailHeader inherits Rectangle {
 
                     @children
 
-                    Button {
+                    if root.library-actions: Button {
                         label: root.watched ? @tr("Mark as unwatched") : @tr("Mark as watched");
                         icon: Icons.check;
                         style: ButtonStyle.secondary;
@@ -272,7 +277,7 @@ export component DetailHeader inherits Rectangle {
                             root.toggle-watched();
                         }
                     }
-                    IconButton {
+                    if root.library-actions: IconButton {
                         icon: root.favorite ? Icons.heart-filled-accent : Icons.heart;
                         label: root.favorite ? @tr("Remove from favorites") : @tr("Add to favorites");
                         enabled: !root.busy;
@@ -280,6 +285,12 @@ export component DetailHeader inherits Rectangle {
                             root.toggle-favorite();
                         }
                     }
+                }
+
+                if root.note != "": CaptionText {
+                    text: root.note;
+                    color: root.note-warning ? Theme.warning : Theme.text-muted;
+                    wrap: word-wrap;
                 }
             }
         }

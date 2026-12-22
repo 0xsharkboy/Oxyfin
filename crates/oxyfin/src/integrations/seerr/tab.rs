@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::Duration;
 
+use oxyfin_core::Catalog;
 use oxyfin_seerr::{
     Account, Feed, Listing, Quota, SeerrClient, SeerrError, Title, TitleId, TitleStatus, actions,
 };
@@ -180,6 +181,22 @@ impl List {
             self.loads.once(key, load);
         }
     }
+
+    /// Shows `status` on the title `id`.
+    fn patch(&self, app: &App, id: TitleId, status: TitleStatus) {
+        let Some(window) = app.window() else { return };
+        let mut titles = self.titles.borrow_mut();
+        let Some(index) = titles.iter().position(|title| title.id == id) else {
+            return;
+        };
+        titles[index].status = status;
+        if let Some(mut card) = self.cards.row_data(index) {
+            let new = title_card(&titles[index], &window.global::<SeerrTexts>());
+            card.badge = new.badge;
+            card.badge_tone = new.badge_tone;
+            self.cards.set_row_data(index, card);
+        }
+    }
 }
 
 /// The status as the interface names it.
@@ -256,6 +273,18 @@ async fn fetch(
         Key::Shows => client.feed(Feed::Shows, &language).await,
         Key::Results => client.search(&text, page, &language).await,
     }
+}
+
+/// The page of the item `id` of the library, if it has one.
+pub(super) async fn library_screen(
+    catalog: &Catalog,
+    id: &str,
+) -> oxyfin_core::Result<Option<Screen>> {
+    let summary = catalog.item_brief(&id.into()).await?.summary;
+    Ok(target_of(
+        std::slice::from_ref(&summary),
+        summary.id.as_str(),
+    ))
 }
 
 /// State of the tab, kept while it is in the stack.
@@ -394,6 +423,23 @@ impl Tab {
                 self.request(app, Key::All, 1, pages * PAGE_SIZE);
             }
             _ => {}
+        }
+    }
+
+    /// Shows `status` on the title `id` wherever it is listed.
+    pub(super) fn patch(&self, app: &App, id: TitleId, status: TitleStatus) {
+        for list in &self.lists {
+            list.patch(app, id, status);
+        }
+    }
+
+    /// The user requested, cancelled or deleted something: their requests are read again.
+    pub(super) fn changed(&self, app: &Rc<App>) {
+        if self.active.get() {
+            self.refresh(app, &Screen::Requests);
+        }
+        if self.list(Key::All).page.get() > 0 {
+            self.refresh(app, &Screen::RequestList);
         }
     }
 
@@ -613,17 +659,14 @@ impl Tab {
                 {
                     return Ok(None);
                 }
-                catalog.item_brief(&item.as_str().into()).await.map(Some)
+                library_screen(&catalog, &item).await
             },
-            move |app, brief| {
+            move |app, screen| {
                 if app.seerr.tab.opening.get() != opening {
                     return;
                 }
-                let target = match brief {
-                    Ok(brief) => brief.and_then(|brief| {
-                        let id = brief.summary.id.clone();
-                        target_of(std::slice::from_ref(&brief.summary), id.as_str())
-                    }),
+                let target = match screen {
+                    Ok(screen) => screen,
                     Err(oxyfin_core::CoreError::SessionExpired) => {
                         return app.dispatch(Msg::Expired(generation));
                     }
@@ -638,7 +681,7 @@ impl Tab {
     }
 }
 
-fn show_quota(app: &App, quota: Quota) {
+pub(super) fn show_quota(app: &App, quota: Quota) {
     let Some(window) = app.window() else { return };
     let seerr = window.global::<Seerr>();
     let left = |left: Option<oxyfin_seerr::QuotaLeft>| {

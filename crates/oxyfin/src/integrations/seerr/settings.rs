@@ -60,6 +60,11 @@ pub(super) fn problem_of(error: &SeerrError) -> SeerrProblem {
         SeerrError::WrongPassword => SeerrProblem::WrongPassword,
         SeerrError::AccessDenied => SeerrProblem::AccessDenied,
         SeerrError::OtherAccount => SeerrProblem::OtherAccount,
+        SeerrError::NotAllowed => SeerrProblem::NotAllowed,
+        SeerrError::QuotaReached => SeerrProblem::QuotaReached,
+        SeerrError::Blocklisted => SeerrProblem::Blocklisted,
+        SeerrError::AlreadyRequested => SeerrProblem::AlreadyRequested,
+        SeerrError::NothingToRequest => SeerrProblem::NothingToRequest,
         _ => SeerrProblem::Server,
     }
 }
@@ -120,6 +125,7 @@ impl SeerrController {
         self.next_epoch();
         self.waiting.borrow_mut().take();
         self.tab.reset(app);
+        self.title.clear(app);
         if let Some(window) = app.window() {
             window.global::<RequestsTab>().set_shown(false);
             let seerr = window.global::<Seerr>();
@@ -201,12 +207,12 @@ impl SeerrController {
                 match account {
                     Ok(_) => {
                         app.seerr.show(app, SeerrConnection::Connected);
-                        app.seerr.tab.ready(app);
+                        app.seerr.ready(app);
                     }
                     Err(SeerrError::Expired) => app.seerr.expired(app),
                     Err(error) => {
                         log::warn!("cannot read the Seerr account: {error}");
-                        app.seerr.tab.unavailable(app, problem_of(&error));
+                        app.seerr.unavailable(app, problem_of(&error));
                     }
                 }
             },
@@ -218,6 +224,7 @@ impl SeerrController {
         self.next_epoch();
         self.link.borrow_mut().take();
         self.tab.reset(app);
+        self.title.clear(app);
         self.show(app, SeerrConnection::Expired);
     }
 
@@ -310,7 +317,7 @@ impl SeerrController {
                 *self.link.borrow_mut() = Some(link);
                 self.show(app, SeerrConnection::Connected);
                 if known {
-                    self.tab.ready(app);
+                    self.ready(app);
                 } else {
                     self.check(app);
                 }
