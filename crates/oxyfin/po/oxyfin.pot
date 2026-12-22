@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: oxyfin VERSION\n"
-"POT-Creation-Date: 2026-12-22 15:01+0000\n"
+"POT-Creation-Date: 2026-12-22 15:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1262,37 +1262,42 @@ msgctxt "SubtitleSearchDialog"
 msgid "Other languages"
 msgstr ""
 
-#: crates/oxyfin/ui/components/top_bar.slint:24
+#: crates/oxyfin/ui/components/top_bar.slint:30
 msgctxt "TopBar"
 msgid "Navigation"
 msgstr ""
 
-#: crates/oxyfin/ui/components/top_bar.slint:69
+#: crates/oxyfin/ui/components/top_bar.slint:75
 msgctxt "TopBar"
 msgid "Home"
 msgstr ""
 
-#: crates/oxyfin/ui/components/top_bar.slint:76
+#: crates/oxyfin/ui/components/top_bar.slint:82
 msgctxt "TopBar"
 msgid "Movies"
 msgstr ""
 
-#: crates/oxyfin/ui/components/top_bar.slint:83
+#: crates/oxyfin/ui/components/top_bar.slint:89
 msgctxt "TopBar"
 msgid "Shows"
 msgstr ""
 
-#: crates/oxyfin/ui/components/top_bar.slint:90
+#: crates/oxyfin/ui/components/top_bar.slint:96
 msgctxt "TopBar"
 msgid "Favorites"
 msgstr ""
 
-#: crates/oxyfin/ui/components/top_bar.slint:105
+#: crates/oxyfin/ui/components/top_bar.slint:103
+msgctxt "TopBar"
+msgid "Requests"
+msgstr ""
+
+#: crates/oxyfin/ui/components/top_bar.slint:118
 msgctxt "TopBar"
 msgid "Search"
 msgstr ""
 
-#: crates/oxyfin/ui/components/top_bar.slint:116
+#: crates/oxyfin/ui/components/top_bar.slint:129
 msgctxt "TopBar"
 msgid "Settings"
 msgstr ""
@@ -1382,6 +1387,98 @@ msgctxt "TrackMenu"
 msgid "Find subtitles online…"
 msgstr ""
 
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:57
+msgctxt "SeerrDisconnected"
+msgid "Seerr is not connected"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:60
+msgctxt "SeerrDisconnected"
+msgid "Sign in to Seerr again"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:62
+msgctxt "SeerrDisconnected"
+msgid "Connecting"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:62
+msgctxt "SeerrDisconnected"
+msgid "Sign in"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:128
+msgctxt "TitleGrid"
+msgid "Cannot load more titles"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:133
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:133
+msgctxt "TitleGrid"
+msgid "Retry"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:168
+msgctxt "SeerrRequestsScreen"
+msgid "Requests"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:186
+msgctxt "SeerrRequestsScreen"
+msgid "Find something to request"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:187
+msgctxt "SeerrRequestsScreen"
+msgid "Movie or show"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:214
+msgctxt "SeerrRequestsScreen"
+msgid "Retry"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:244
+msgctxt "SeerrRequestsScreen"
+msgid "My requests"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:248
+msgctxt "SeerrRequestsScreen"
+msgid "See all"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:254
+msgctxt "SeerrRequestsScreen"
+msgid "Trending"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:259
+msgctxt "SeerrRequestsScreen"
+msgid "Popular movies"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:264
+msgctxt "SeerrRequestsScreen"
+msgid "Popular shows"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:306
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:306
+msgctxt "SeerrListScreen"
+msgid "My requests"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:340
+msgctxt "SeerrListScreen"
+msgid "Back"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/requests.slint:357
+msgctxt "SeerrListScreen"
+msgid "No requests yet"
+msgstr ""
+
 #: crates/oxyfin/ui/integrations/seerr/settings.slint:14
 msgctxt "SeerrSettings"
 msgid "Integrations: Seerr"
@@ -1453,52 +1550,121 @@ msgctxt "SeerrSettings"
 msgid "Disconnect"
 msgstr ""
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:32
+#: crates/oxyfin/ui/integrations/seerr/state.slint:69
+msgctxt "SeerrTexts"
+msgid "Pending"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:72
+msgctxt "SeerrTexts"
+msgid "Processing"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:75
+msgctxt "SeerrTexts"
+msgid "Partially available"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:78
+msgctxt "SeerrTexts"
+msgid "Available"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:81
+msgctxt "SeerrTexts"
+msgid "Declined"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:84
+msgctxt "SeerrTexts"
+msgid "Failed"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:87
+msgctxt "SeerrTexts"
+msgid "Not available for request"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:90
+msgctxt "SeerrTexts"
+msgid "Deleted"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:93
+msgctxt "SeerrTexts"
+msgid "Unknown"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:100
+msgctxt "SeerrTexts"
+msgid "Unknown title"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:104
+msgctxt "SeerrTexts"
+msgid "No results for “{}”"
+msgstr ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:109
+msgctxt "SeerrTexts"
+msgid "{n} movie request left"
+msgid_plural "{n} movie requests left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:110
+msgctxt "SeerrTexts"
+msgid "{n} season request left"
+msgid_plural "{n} season requests left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/oxyfin/ui/integrations/seerr/state.slint:116
 msgctxt "SeerrTexts"
 msgid "This server address is not valid."
 msgstr ""
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:35
+#: crates/oxyfin/ui/integrations/seerr/state.slint:119
 msgctxt "SeerrTexts"
 msgid "Cannot reach the Seerr server. Check the address and your connection."
 msgstr ""
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:38
+#: crates/oxyfin/ui/integrations/seerr/state.slint:122
 msgctxt "SeerrTexts"
 msgid "There is no Seerr server at this address."
 msgstr ""
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:41
+#: crates/oxyfin/ui/integrations/seerr/state.slint:125
 msgctxt "SeerrTexts"
 msgid "This Seerr server does not work with Jellyfin."
 msgstr ""
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:44
+#: crates/oxyfin/ui/integrations/seerr/state.slint:128
 msgctxt "SeerrTexts"
 msgid "This Seerr server is not set up yet."
 msgstr ""
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:47
+#: crates/oxyfin/ui/integrations/seerr/state.slint:131
 msgctxt "SeerrTexts"
 msgid "Wrong password."
 msgstr ""
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:50
+#: crates/oxyfin/ui/integrations/seerr/state.slint:134
 msgctxt "SeerrTexts"
 msgid "This account has no access to Seerr."
 msgstr ""
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:53
+#: crates/oxyfin/ui/integrations/seerr/state.slint:137
 msgctxt "SeerrTexts"
 msgid "Seerr uses another Jellyfin server or account."
 msgstr ""
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:56
+#: crates/oxyfin/ui/integrations/seerr/state.slint:140
 msgctxt "SeerrTexts"
 msgid "Oxyfin could not save the connection."
 msgstr ""
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:59
+#: crates/oxyfin/ui/integrations/seerr/state.slint:143
 msgctxt "SeerrTexts"
 msgid "The Seerr server ran into an error. Please try again later."
 msgstr ""
@@ -2521,183 +2687,183 @@ msgctxt "StartingScreen"
 msgid "Starting"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:365
+#: crates/oxyfin/ui/theme.slint:376
 msgctxt "Messages"
 msgid "{} h {} min"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:365
+#: crates/oxyfin/ui/theme.slint:376
 msgctxt "Messages"
 msgid "{} min"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:370
+#: crates/oxyfin/ui/theme.slint:381
 msgctxt "Messages"
 msgid "{} left"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:387
+#: crates/oxyfin/ui/theme.slint:398
 msgctxt "Messages"
 msgid "Up to date"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:387
+#: crates/oxyfin/ui/theme.slint:398
 msgctxt "Messages"
 msgid "{} available"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:392
+#: crates/oxyfin/ui/theme.slint:403
 msgctxt "Messages"
 msgid "Series"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:397
+#: crates/oxyfin/ui/theme.slint:408
 msgctxt "Messages"
 msgid "Server found (Jellyfin {})"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:399
+#: crates/oxyfin/ui/theme.slint:410
 msgctxt "Messages"
 msgid "Server found: {} (Jellyfin {})"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:405
+#: crates/oxyfin/ui/theme.slint:416
 msgctxt "Messages"
 msgid "Chapter {}"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:412
+#: crates/oxyfin/ui/theme.slint:423
 msgctxt "Messages"
 msgid "{}{}.{} s"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:419
+#: crates/oxyfin/ui/theme.slint:430
 msgctxt "Messages"
 msgid "Cannot reach the server. Check the address and your connection."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:422
+#: crates/oxyfin/ui/theme.slint:433
 msgctxt "Messages"
 msgid "This server address is not valid."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:425
+#: crates/oxyfin/ui/theme.slint:436
 msgctxt "Messages"
 msgid "This Jellyfin version is not supported (installed / required: {})."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:428
+#: crates/oxyfin/ui/theme.slint:439
 msgctxt "Messages"
 msgid "Incorrect username or password."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:431
+#: crates/oxyfin/ui/theme.slint:442
 msgctxt "Messages"
 msgid "Quick Connect is disabled on this server."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:434
+#: crates/oxyfin/ui/theme.slint:445
 msgctxt "Messages"
 msgid "The Quick Connect code has expired."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:437
+#: crates/oxyfin/ui/theme.slint:448
 msgctxt "Messages"
 msgid "The server ran into an error. Please try again later."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:440
+#: crates/oxyfin/ui/theme.slint:451
 msgctxt "Messages"
 msgid "The server sent a response Oxyfin does not understand."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:443
+#: crates/oxyfin/ui/theme.slint:454
 msgctxt "Messages"
 msgid "Oxyfin could not read or save its settings."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:446
+#: crates/oxyfin/ui/theme.slint:457
 msgctxt "Messages"
 msgid "Your session has expired. Please sign in again."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:449
+#: crates/oxyfin/ui/theme.slint:460
 msgctxt "Messages"
 msgid ""
 "The system keyring is unavailable, so your sign-in token is stored in a file "
 "only you can read."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:452
+#: crates/oxyfin/ui/theme.slint:463
 msgctxt "Messages"
 msgid "The server offers no version of this item that Oxyfin can play."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:455
+#: crates/oxyfin/ui/theme.slint:466
 msgctxt "Messages"
 msgid "There is nothing left to play in this series."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:458
+#: crates/oxyfin/ui/theme.slint:469
 msgctxt "Messages"
 msgid "This item could not be loaded."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:461
+#: crates/oxyfin/ui/theme.slint:472
 msgctxt "Messages"
 msgid "The server could not convert this video."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:464
+#: crates/oxyfin/ui/theme.slint:475
 msgctxt "Messages"
 msgid "The player could not complete that action."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:467
+#: crates/oxyfin/ui/theme.slint:478
 msgctxt "Messages"
 msgid "Playback is not available in this build of Oxyfin."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:470
+#: crates/oxyfin/ui/theme.slint:481
 msgctxt "Messages"
 msgid "The server did not add this subtitle. Try another one."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:473
+#: crates/oxyfin/ui/theme.slint:484
 msgctxt "Messages"
 msgid "The original file cannot be played: the server now converts it."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:476
+#: crates/oxyfin/ui/theme.slint:487
 msgctxt "Messages"
 msgid "Playback keeps stopping to load. A lower quality may play smoothly."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:479
+#: crates/oxyfin/ui/theme.slint:490
 msgctxt "Messages"
 msgid ""
 "This video cannot be decoded on this computer. The server can convert it."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:482
+#: crates/oxyfin/ui/theme.slint:493
 msgctxt "Messages"
 msgid ""
 "This video cannot be decoded on this computer, even converted by the server."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:485
+#: crates/oxyfin/ui/theme.slint:496
 msgctxt "Messages"
 msgid "Removed from Continue Watching"
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:488
+#: crates/oxyfin/ui/theme.slint:499
 msgctxt "Messages"
 msgid ""
 "Check for updates when Oxyfin starts? Oxyfin will ask GitHub once a day for "
 "the latest version."
 msgstr ""
 
-#: crates/oxyfin/ui/theme.slint:491
+#: crates/oxyfin/ui/theme.slint:502
 msgctxt "Messages"
 msgid "Oxyfin {} is available."
 msgstr ""

@@ -1,6 +1,8 @@
 //! The Seerr integration: presents `oxyfin-seerr` to the `Seerr` global of the interface.
 
+mod images;
 mod settings;
+mod tab;
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -11,7 +13,7 @@ use slint::ComponentHandle;
 
 use crate::AppWindow;
 use crate::app::App;
-use crate::state::SessionEnd;
+use crate::state::{Msg, Screen, SessionEnd};
 
 /// Name of the integration in the configuration and the keyring.
 const NAME: &str = "seerr";
@@ -34,6 +36,7 @@ pub(crate) struct SeerrController {
     link: RefCell<Option<Link>>,
     /// The server that waits for the password.
     waiting: RefCell<Option<SeerrClient>>,
+    tab: tab::Tab,
 }
 
 impl SeerrController {
@@ -63,6 +66,36 @@ impl SeerrController {
                 app.seerr.disconnect(&app);
             }
         });
+        let this = app.clone();
+        seerr.on_search_edited(move |text| {
+            if let Some(app) = this.upgrade() {
+                app.seerr.tab.edited(&app, &text);
+            }
+        });
+        let this = app.clone();
+        seerr.on_open_title(move |id| {
+            if let Some(app) = this.upgrade() {
+                app.seerr.tab.open(&app, &id);
+            }
+        });
+        let this = app.clone();
+        seerr.on_see_all(move || {
+            if let Some(app) = this.upgrade() {
+                app.dispatch(Msg::OpenItem(Screen::RequestList));
+            }
+        });
+        let this = app.clone();
+        seerr.on_near_end(move || {
+            if let Some(app) = this.upgrade() {
+                app.seerr.tab.near_end(&app);
+            }
+        });
+        let this = app.clone();
+        seerr.on_retry(move || {
+            if let Some(app) = this.upgrade() {
+                app.seerr.tab.retry(&app);
+            }
+        });
     }
 
     /// A Jellyfin session started: the connection its account made comes back.
@@ -79,6 +112,40 @@ impl SeerrController {
         if let (Some(link), SessionEnd::SignOut) = (link, end) {
             app.spawn(async move { link.client.sign_out().await }, |_, ()| {});
         }
+    }
+
+    /// `screen` was shown.
+    pub(crate) fn shown(&self, app: &Rc<App>, screen: &Screen) {
+        self.tab.shown(app, screen);
+    }
+
+    /// `screen` left the stack.
+    pub(crate) fn discard(&self, app: &App, screen: &Screen) {
+        self.tab.discard(app, screen);
+    }
+
+    /// `screen` holds stale data.
+    pub(crate) fn refresh(&self, app: &Rc<App>, screen: &Screen) {
+        self.tab.refresh(app, screen);
+    }
+
+    /// Drops what was read in the previous language.
+    pub(crate) fn forget_pages(&self, app: &Rc<App>) {
+        self.tab.forget(app);
+    }
+
+    fn link(&self) -> Option<Link> {
+        self.link.borrow().clone()
+    }
+
+    fn client(&self) -> Option<SeerrClient> {
+        self.link().map(|link| link.client)
+    }
+
+    /// The client and the account, once it is known.
+    fn signed_in(&self) -> Option<(SeerrClient, Account)> {
+        let link = self.link()?;
+        Some((link.client, link.account?))
     }
 
     /// Marks the connection as changed and returns its number.

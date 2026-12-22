@@ -32,10 +32,14 @@ fn quick_connect_connects_and_disconnects() {
             std::fs::write(dir.join(LOG_FILE), "cannot reach localhost today\n").unwrap();
         },
         async move |stage| {
+            if stage.shows("Requests") {
+                return Err("the tab shows before connecting".into());
+            }
             stage.open_settings().await?;
             stage.write("Server address", &address).await?;
             stage.press("Connect").await?;
             stage.wait("Disconnect").await?;
+            stage.wait("Requests").await?;
             if stage.shows("Connect") {
                 return Err("a connected server still offers to connect".into());
             }

@@ -5,7 +5,13 @@ import { HeadingText } from "text.slint";
 import { NavItem } from "nav_item.slint";
 import { IconButton } from "icon_button.slint";
 
-export enum TopBarPage { home, movies, shows, favorites, search, none }
+export enum TopBarPage { home, movies, shows, favorites, search, requests, none }
+
+// The tab of an integration, in the bar of every screen while there is something to show.
+export global RequestsTab {
+    in property <bool> shown;
+    callback open();
+}
 
 // Top navigation drawn over the page banner, solid once the page scrolls under it.
 export component TopBar inherits Rectangle {
@@ -91,6 +97,13 @@ export component TopBar inherits Rectangle {
             active: root.current == TopBarPage.favorites;
             clicked => {
                 root.favorites-clicked();
+            }
+        }
+        if RequestsTab.shown: NavItem {
+            label: @tr("Requests");
+            active: root.current == TopBarPage.requests;
+            clicked => {
+                RequestsTab.open();
             }
         }
 

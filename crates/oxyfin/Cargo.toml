@@ -55,7 +55,19 @@ name = "flow_seerr_connect"
 required-features = ["seerr"]
 
 [[test]]
+name = "flow_seerr_expired"
+required-features = ["seerr"]
+
+[[test]]
+name = "flow_seerr_isolated"
+required-features = ["seerr"]
+
+[[test]]
 name = "flow_seerr_password"
+required-features = ["seerr"]
+
+[[test]]
+name = "flow_seerr_tab"
 required-features = ["seerr"]
 
 [build-dependencies]

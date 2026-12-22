@@ -42,7 +42,8 @@ pub fn account(permissions: u64) -> Value {
 
 /// A Seerr server of `version` with both sign-ins; its account may only request.
 pub async fn seerr_server(version: &str) -> MockServer {
-    let mock = MockServer::start().await;
+    // Not from the pool, so that dropping it closes the port.
+    let mock = MockServer::builder().start().await;
     let signed_in = || {
         ResponseTemplate::new(200)
             .set_body_json(account(32))
@@ -50,7 +51,7 @@ pub async fn seerr_server(version: &str) -> MockServer {
     };
     let settings = json!({
         "initialized": true, "mediaServerType": 2, "partialRequestsEnabled": true,
-        "enableSpecialEpisodes": false, "cacheImages": false
+        "enableSpecialEpisodes": false, "cacheImages": true
     });
     let quick_connect = "auth/jellyfin/quickconnect";
     for route in [
@@ -141,6 +142,13 @@ impl Stage {
     pub async fn press(&self, label: &str) -> Result<(), String> {
         let button = wait_role(&self.window, label, AccessibleRole::Button).await?;
         click(&self.window, &button);
+        Ok(())
+    }
+
+    /// Opens the tab `label` of the top bar.
+    pub async fn open_tab(&self, label: &str) -> Result<(), String> {
+        let tab = wait_role(&self.window, label, AccessibleRole::Tab).await?;
+        click(&self.window, &tab);
         Ok(())
     }
 
@@ -235,4 +243,47 @@ pub async fn requests(mock: &MockServer) -> Vec<String> {
 pub fn secret(vault: &TokenVault, jellyfin_url: &str) -> Option<String> {
     let key = format!("seerr:{}", seerr_account(jellyfin_url));
     vault.load(&key).ok()?.map(|(secret, _)| secret)
+}
+
+/// Jellyfin identifier of the movie of the `item_movie` fixture.
+pub const MOVIE: &str = "76282b1c408f374beeee50519e9157a4";
+
+/// One request of the account, for the movie "Waiting", with the `status` of a request; and its
+/// quota: three movies left.
+pub async fn my_request(mock: &MockServer, status: u32) {
+    let request = json!({
+        "id": 12, "type": "movie", "status": status, "is4k": false,
+        "requestedBy": { "id": ACCOUNT },
+        "media": { "id": 5, "tmdbId": 100, "status": if status == 1 { 2 } else { 3 } }
+    });
+    let page = json!({
+        "pageInfo": { "pages": 1, "pageSize": 20, "results": 1, "page": 1 },
+        "results": [request]
+    });
+    let waiting = json!({ "id": 100, "title": "Waiting", "releaseDate": "2026-01-01" });
+    let quota = json!({ "movie": { "limit": 5, "used": 2, "days": 7 }, "tv": { "limit": 0 } });
+    for route in [
+        answer("GET", "request", 200, page),
+        answer("GET", "movie/100", 200, waiting),
+        answer("GET", &format!("user/{ACCOUNT}/quota"), 200, quota),
+    ] {
+        mock.register(route).await;
+    }
+}
+
+/// One title in each list Seerr suggests: "Trend", "Hit" and "Series".
+pub async fn feeds(mock: &MockServer) {
+    for (route, id, kind, name) in [
+        ("trending", 10, "movie", "Trend"),
+        ("movies", 11, "movie", "Hit"),
+        ("tv", 12, "tv", "Series"),
+    ] {
+        let key = if kind == "movie" { "title" } else { "name" };
+        let page = json!({
+            "page": 1, "totalPages": 1, "totalResults": 1,
+            "results": [{ "id": id, "mediaType": kind, key: name }]
+        });
+        mock.register(answer("GET", &format!("discover/{route}"), 200, page))
+            .await;
+    }
 }

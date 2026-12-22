@@ -538,7 +538,11 @@ export component SettingsScreen inherits Rectangle {
                         }
                     }
 
-                    if Seerr.built-in: SeerrSettings { }
+                    if Seerr.built-in: SeerrSettings {
+                        leave-focus => {
+                            keys.focus();
+                        }
+                    }
 
                     SettingSection {
                         title: @tr("Devices");

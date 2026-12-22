@@ -10,11 +10,14 @@ export component SeerrSettings inherits SettingSection {
     property <bool> checking: Seerr.connection == SeerrConnection.checking;
     property <bool> linked: Seerr.connection == SeerrConnection.connected || Seerr.connection == SeerrConnection.expired;
     property <string> password;
+    // Emitted before the control that has the focus goes or stops taking keys.
+    callback leave-focus();
 
     title: @tr("Integrations: Seerr");
 
     function connect() {
         if !root.checking && Seerr.address != "" {
+            root.leave-focus();
             Seerr.connect(Seerr.address);
         }
     }
@@ -22,6 +25,7 @@ export component SeerrSettings inherits SettingSection {
     function sign-in() {
         let password = root.password;
         root.password = "";
+        root.leave-focus();
         Seerr.sign-in(password);
     }
 
@@ -115,6 +119,7 @@ export component SeerrSettings inherits SettingSection {
         if Seerr.connection == SeerrConnection.expired: Button {
             label: @tr("Sign in");
             clicked => {
+                root.leave-focus();
                 Seerr.reconnect();
             }
         }
@@ -122,6 +127,7 @@ export component SeerrSettings inherits SettingSection {
             label: @tr("Disconnect");
             style: ButtonStyle.secondary;
             clicked => {
+                root.leave-focus();
                 Seerr.disconnect();
             }
         }
