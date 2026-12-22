@@ -87,7 +87,7 @@ export component PosterGrid inherits Rectangle {
         }
 
         for card[index] in root.cards: PosterCard {
-            hover-id: card.id;
+            hover-id: card.plain ? "" : card.id;
             no-menu: card.no-menu;
             x: root.margin + mod(index, root.columns) * (Theme.poster-width + root.column-gap);
             y: floor(index / root.columns) * (root.row-height + root.gap);
@@ -97,6 +97,8 @@ export component PosterGrid inherits Rectangle {
             image: card.image;
             status: root.status(card);
             progress: card.progress;
+            badge: card.badge;
+            badge-tone: card.badge-tone;
             clicked => {
                 root.open(card);
             }

@@ -58,9 +58,7 @@ fn card(index: usize) -> PageCard {
         subtitle: "2024".into(),
         progress: if index == 1 { 0.25 } else { 0.0 },
         watched: false,
-        image: Default::default(),
-        has_image: false,
-        no_menu: false,
+        ..Default::default()
     }
 }
 

@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { BadgeTone, Theme } from "../theme.slint";
 import { MouseBack } from "mouse_back.slint";
 import { Icons } from "../icons.slint";
 import { ProgressBar } from "progress_bar.slint";
@@ -9,13 +9,55 @@ import { ContextMenu, MenuKeys } from "context_menu.slint";
 
 export enum CardStatus { default, in-progress, watched }
 
-// Artwork of a card with its resume bar, watched badge and hover outline.
+// Status over the artwork of a card: a dot and a word.
+component CardBadge inherits Rectangle {
+    in property <string> label;
+    in property <BadgeTone> tone;
+
+    property <color> dot-color: root.tone == BadgeTone.waiting ? Theme.warning
+        : root.tone == BadgeTone.active ? Theme.accent
+        : root.tone == BadgeTone.good || root.tone == BadgeTone.partial ? Theme.watched
+        : root.tone == BadgeTone.bad ? Theme.danger : Theme.text-muted;
+
+    border-radius: Theme.radius-full;
+    background: Theme.badge-background;
+
+    HorizontalLayout {
+        padding-left: Theme.space-sm;
+        padding-right: Theme.space-sm;
+        padding-top: Theme.space-2xs;
+        padding-bottom: Theme.space-2xs;
+        spacing: Theme.space-xs;
+
+        VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: Theme.badge-dot-size;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: root.tone == BadgeTone.partial ? transparent : root.dot-color;
+                border-width: root.tone == BadgeTone.partial ? Theme.border-thin : 0;
+                border-color: root.dot-color;
+            }
+        }
+        CaptionText {
+            text: root.label;
+            color: Theme.text-primary;
+            overflow: elide;
+        }
+    }
+}
+
+// Artwork of a card with its resume bar, watched and status badges and hover outline.
 component CardArtwork inherits Rectangle {
     in property <image> image;
     in property <brush> placeholder;
     in property <CardStatus> status;
     in property <float> progress;
     in property <bool> highlighted;
+    in property <string> badge;
+    in property <BadgeTone> badge-tone;
 
     border-radius: Theme.radius-md;
     background: placeholder;
@@ -50,6 +92,15 @@ component CardArtwork inherits Rectangle {
         }
     }
 
+    if root.badge != "": CardBadge {
+        x: Theme.space-sm;
+        y: Theme.space-sm;
+        width: min(self.preferred-width, parent.width - 2 * Theme.space-sm);
+        height: self.preferred-height;
+        label: root.badge;
+        tone: root.badge-tone;
+    }
+
     Rectangle {
         border-radius: Theme.radius-md;
         border-width: root.highlighted ? Theme.border-focus : 0;
@@ -68,6 +119,9 @@ export component MediaCard {
     in property <length> artwork-height;
     in property <brush> placeholder;
     in property <color> subtitle-color: Theme.text-muted;
+    // Status written over the artwork; empty for none.
+    in property <string> badge;
+    in property <BadgeTone> badge-tone;
     // Item the hover card and the context menu tell about; empty for a card without them.
     in property <string> hover-id;
     // True for a card of Continue Watching, whose menu can take it out of that row.
@@ -219,6 +273,8 @@ export component MediaCard {
             status: root.status;
             progress: root.progress;
             highlighted: root.highlighted;
+            badge: root.badge;
+            badge-tone: root.badge-tone;
         }
 
         VerticalLayout {
