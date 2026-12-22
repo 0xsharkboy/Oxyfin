@@ -117,7 +117,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org):
 ```
 
 - **type**: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `revert`.
-- **scope** (required): `api`, `player`, `core`, `ui`, `nix`, `ci`, `docs`, `deps`, `repo`, `spike`. New scopes are added here first.
+- **scope** (required): `api`, `player`, `core`, `seerr`, `ui`, `nix`, `ci`, `docs`, `deps`, `repo`, `spike`. New scopes are added here first.
 - **summary**: imperative mood, lowercase, no trailing period, 72 characters at most.
 - Breaking changes use `!` after the scope and a `BREAKING CHANGE:` footer.
 - Each commit builds and passes the tests on its own.
