@@ -127,6 +127,7 @@ impl SeerrController {
         self.waiting.borrow_mut().take();
         self.tab.reset(app);
         self.title.clear(app);
+        self.title.disconnected();
         if let Some(window) = app.window() {
             window.global::<RequestsTab>().set_shown(false);
             let seerr = window.global::<Seerr>();

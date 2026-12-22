@@ -179,6 +179,7 @@ component SeasonLine inherits Rectangle {
             vertical-alignment: center;
         }
         if root.season.status-text != "": VerticalLayout {
+            horizontal-stretch: 0;
             alignment: center;
 
             StatusBadge {
@@ -256,6 +257,8 @@ component SeasonsDialog inherits Dialog {
 
 // Asks before something that cannot be taken back. The focus starts on the harmless answer.
 component ConfirmDialog inherits Dialog {
+    // What it applies to, when the title does not say it all.
+    in property <string> subject;
     in property <string> text;
     in property <string> warning;
     in property <string> keep;
@@ -276,6 +279,10 @@ component ConfirmDialog inherits Dialog {
         keep-button.focus();
     }
 
+    if root.subject != "": BodyStrongText {
+        text: root.subject;
+        wrap: word-wrap;
+    }
     if root.text != "": BodyText {
         text: root.text;
         color: Theme.text-secondary;
@@ -312,6 +319,7 @@ export component SeerrDialogs inherits Rectangle {
     if Seerr.dialog == SeerrDialog.seasons: SeasonsDialog { }
     if Seerr.dialog == SeerrDialog.cancel: ConfirmDialog {
         title: @tr("Cancel your request for {}?", Seerr.title.title);
+        subject: Seerr.cancel-seasons == "" ? "" : @tr("Season {}" | "Seasons {}" % Seerr.cancel-season-count, Seerr.cancel-seasons);
         text: Seerr.title.approved ? @tr("A download already started is not stopped.") : "";
         keep: @tr("Keep it");
         action: @tr("Cancel request");

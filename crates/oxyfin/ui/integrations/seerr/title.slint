@@ -44,6 +44,11 @@ export component SeerrTitleScreen inherits Rectangle {
     changed settled => {
         keys.focus();
     }
+    // So does the button that tries again.
+    property <bool> failed: Seerr.title-error != SeerrProblem.none;
+    changed failed => {
+        keys.focus();
+    }
     // The dialog took the focus with it.
     changed dialog-open => {
         if !root.dialog-open {

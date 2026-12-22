@@ -115,6 +115,9 @@ export global Seerr {
     in property <bool> can-open;
     in property <bool> can-cancel;
     in property <bool> can-delete;
+    // Seasons of the request that can be cancelled, such as "2, 3"; empty for a movie.
+    in property <string> cancel-seasons;
+    in property <int> cancel-season-count;
     in-out property <[SeerrSeasonRow]> seasons;
     in property <int> picked;
     // Seasons that can still be requested, -1 without a limit.

@@ -35,6 +35,8 @@ fn a_waiting_request_is_cancelled_once_confirmed() {
         let hit = json!({ "id": 11, "title": "Hit", "releaseDate": "2026-01-01" });
         let mut show = with_request(json!({ "id": 12, "name": "Series" }), 2, 1);
         show["mediaInfo"]["requests"][0]["id"] = json!(14);
+        show["mediaInfo"]["requests"][0]["seasons"] =
+            json!([{ "seasonNumber": 2 }, { "seasonNumber": 3 }]);
         for route in [
             turning(
                 "GET",
@@ -98,6 +100,7 @@ fn a_waiting_request_is_cancelled_once_confirmed() {
             stage.press("Back").await?;
             stage.press("Series").await?;
             stage.press("Cancel request").await?;
+            stage.wait("Seasons 2, 3").await?;
             stage.wait("Keep it").await?;
             stage.confirm("Cancel request").await?;
             stage
