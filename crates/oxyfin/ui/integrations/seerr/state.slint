@@ -1,11 +1,26 @@
 // What the Seerr screens show and ask, filled and answered by the Rust side of the integration.
 
+import { CardData } from "../../theme.slint";
+
 // Where the connection to the server stands. Without Quick Connect it needs the password of the
 // Jellyfin account; an expired one keeps its address and asks to sign in again.
 export enum SeerrConnection { off, checking, needs-password, connected, expired }
 
 // Why something did not work.
 export enum SeerrProblem { none, invalid-address, unreachable, not-seerr, not-jellyfin, not-set-up, wrong-password, access-denied, other-account, storage, server }
+
+// Where a title stands on Seerr.
+export enum SeerrStatus { none, pending, processing, partial, available, declined, failed, blocklisted, deleted, unknown }
+
+// A list of titles, as a row or a grid.
+export struct SeerrList {
+    cards: [CardData],
+    // True while the first titles are on their way, and while more of them are.
+    loading: bool,
+    loading-more: bool,
+    more-failed: bool,
+    error: SeerrProblem,
+}
 
 export global Seerr {
     // Whether this build holds the integration.
@@ -24,9 +39,78 @@ export global Seerr {
     callback sign-in(password: string);
     callback reconnect();
     callback disconnect();
+
+    // The tab: its rows, then the results of the search, which replace them while `query` is set.
+    in-out property <string> search-text;
+    in property <string> query;
+    in-out property <SeerrList> my-requests;
+    in-out property <SeerrList> trending;
+    in-out property <SeerrList> movies;
+    in-out property <SeerrList> shows;
+    in-out property <SeerrList> results;
+    in-out property <SeerrList> all-requests;
+    // Movies and seasons that can still be requested, -1 without a limit.
+    in property <int> movies-left: -1;
+    in property <int> seasons-left: -1;
+    // Scroll positions, kept while another screen shows.
+    in-out property <length> tab-viewport-y;
+    in-out property <length> results-viewport-y;
+    in-out property <length> list-viewport-y;
+    callback search-edited(text: string);
+    callback open-title(id: string);
+    callback see-all();
+    callback near-end();
+    callback retry();
 }
 
 export global SeerrTexts {
+    public pure function status(status: SeerrStatus) -> string {
+        if status == SeerrStatus.pending {
+            return @tr("Pending");
+        }
+        if status == SeerrStatus.processing {
+            return @tr("Processing");
+        }
+        if status == SeerrStatus.partial {
+            return @tr("Partially available");
+        }
+        if status == SeerrStatus.available {
+            return @tr("Available");
+        }
+        if status == SeerrStatus.declined {
+            return @tr("Declined");
+        }
+        if status == SeerrStatus.failed {
+            return @tr("Failed");
+        }
+        if status == SeerrStatus.blocklisted {
+            return @tr("Not available for request");
+        }
+        if status == SeerrStatus.deleted {
+            return @tr("Deleted");
+        }
+        if status == SeerrStatus.unknown {
+            return @tr("Unknown");
+        }
+        ""
+    }
+
+    // Name of a title Seerr could not name.
+    public pure function unnamed() -> string {
+        @tr("Unknown title")
+    }
+
+    public pure function no-results(text: string) -> string {
+        @tr("No results for “{}”", text)
+    }
+
+    // What is left of the quotas; empty without a limit.
+    public pure function quota(movies: int, seasons: int) -> string {
+        let movies-left = movies < 0 ? "" : @tr("{n} movie request left" | "{n} movie requests left" % movies);
+        let seasons-left = seasons < 0 ? "" : @tr("{n} season request left" | "{n} season requests left" % seasons);
+        movies-left == "" ? seasons-left : seasons-left == "" ? movies-left : movies-left + " · " + seasons-left
+    }
+
     public pure function problem(problem: SeerrProblem) -> string {
         if problem == SeerrProblem.invalid-address {
             return @tr("This server address is not valid.");

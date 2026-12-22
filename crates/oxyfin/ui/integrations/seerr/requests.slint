@@ -1,0 +1,391 @@
+import { CardData, Theme } from "../../theme.slint";
+import { Icons } from "../../icons.slint";
+import { Button, ButtonStyle } from "../../components/button.slint";
+import { ContextMenu } from "../../components/context_menu.slint";
+import { HoverCard } from "../../components/hover_card.slint";
+import { IconButton } from "../../components/icon_button.slint";
+import { MouseBack } from "../../components/mouse_back.slint";
+import { PosterGrid } from "../../components/poster_grid.slint";
+import { PosterRow } from "../../components/poster_row.slint";
+import { CardRowBones, Skeleton } from "../../components/skeleton.slint";
+import { BodyText, HeadingText } from "../../components/text.slint";
+import { TextField } from "../../components/text_field.slint";
+import { TopBar, TopBarPage } from "../../components/top_bar.slint";
+import { Seerr, SeerrConnection, SeerrList, SeerrProblem, SeerrTexts } from "state.slint";
+
+// A message in place of the content, with what to do about it.
+component Message inherits VerticalLayout {
+    in property <string> text;
+    in property <string> detail;
+    in property <string> action;
+    in property <bool> action-enabled: true;
+    callback act();
+
+    alignment: start;
+    padding-top: Theme.space-xl;
+    padding-left: Theme.space-3xl;
+    padding-right: Theme.space-3xl;
+    spacing: Theme.space-lg;
+
+    HeadingText {
+        text: root.text;
+        color: Theme.text-secondary;
+        wrap: word-wrap;
+    }
+    if root.detail != "": BodyText {
+        text: root.detail;
+        color: Theme.danger;
+        wrap: word-wrap;
+    }
+    if root.action != "": HorizontalLayout {
+        alignment: start;
+
+        Button {
+            label: root.action;
+            style: ButtonStyle.secondary;
+            enabled: root.action-enabled;
+            clicked => {
+                root.act();
+            }
+        }
+    }
+}
+
+// What replaces a Seerr page while there is no usable connection.
+export component SeerrDisconnected inherits Rectangle {
+    if Seerr.connection == SeerrConnection.off: Message {
+        text: @tr("Seerr is not connected");
+    }
+    if Seerr.connection != SeerrConnection.off: Message {
+        text: @tr("Sign in to Seerr again");
+        detail: SeerrTexts.problem(Seerr.error);
+        action: Seerr.connection == SeerrConnection.checking ? @tr("Connecting") : @tr("Sign in");
+        action-enabled: Seerr.connection != SeerrConnection.checking;
+        act => {
+            Seerr.reconnect();
+        }
+    }
+}
+
+// A row of titles, or its bones while they load; nothing once it is known to be empty.
+component TitleRow inherits VerticalLayout {
+    in property <string> title;
+    in property <string> row-key;
+    in property <SeerrList> list;
+    in property <string> detail;
+    in property <string> action;
+    callback act();
+
+    if root.list.cards.length == 0 && root.list.loading: Skeleton {
+        CardRowBones {
+            title-spacing: Theme.space-lg;
+            card-spacing: Theme.space-xl;
+        }
+    }
+    if root.list.cards.length > 0: PosterRow {
+        title: root.title;
+        row-key: root.row-key;
+        items: root.list.cards;
+        detail: root.detail;
+        action: root.action;
+        clicked(id) => {
+            Seerr.open-title(id);
+        }
+        action-clicked => {
+            root.act();
+        }
+    }
+}
+
+// Grid of titles that loads as it scrolls, with its messages.
+component TitleGrid inherits Rectangle {
+    in property <SeerrList> list;
+    in property <string> empty-text;
+    in-out property <length> viewport-y <=> grid.viewport-y;
+
+    grid := PosterGrid {
+        cards: root.list.cards;
+        loading: (root.list.loading && root.list.cards.length == 0) || root.list.loading-more;
+        opacity: root.list.loading && root.list.cards.length > 0 ? Theme.stale-opacity : 1;
+        open(card) => {
+            Seerr.open-title(card.id);
+        }
+        near-end => {
+            Seerr.near-end();
+        }
+    }
+    if root.list.more-failed: Rectangle {
+        y: parent.height - self.height;
+        height: more-row.preferred-height;
+        background: Theme.bg-base;
+
+        more-row := HorizontalLayout {
+            alignment: center;
+            padding: Theme.space-md;
+            spacing: Theme.space-lg;
+
+            BodyText {
+                text: @tr("Cannot load more titles");
+                color: Theme.text-secondary;
+                vertical-alignment: center;
+            }
+            Button {
+                label: @tr("Retry");
+                style: ButtonStyle.secondary;
+                clicked => {
+                    Seerr.retry();
+                }
+            }
+        }
+    }
+    if root.list.cards.length == 0 && root.list.error != SeerrProblem.none: Message {
+        text: SeerrTexts.problem(root.list.error);
+        action: @tr("Retry");
+        act => {
+            Seerr.retry();
+        }
+    }
+    if root.list.cards.length == 0 && !root.list.loading && root.list.error == SeerrProblem.none: Message {
+        text: root.empty-text;
+    }
+}
+
+// The Requests tab: the search field, the requests of the user and what Seerr suggests.
+export component SeerrRequestsScreen inherits Rectangle {
+    in property <TopBarPage> page: TopBarPage.requests;
+    callback open-tab(page: TopBarPage);
+    callback open-settings();
+
+    property <bool> connected: Seerr.connection == SeerrConnection.connected;
+    property <bool> searching: Seerr.query != "";
+    property <bool> loading: Seerr.my-requests.loading || Seerr.trending.loading || Seerr.movies.loading || Seerr.shows.loading;
+    property <bool> empty: Seerr.my-requests.cards.length == 0 && Seerr.trending.cards.length == 0 && Seerr.movies.cards.length == 0 && Seerr.shows.cards.length == 0;
+    property <SeerrProblem> problem: Seerr.my-requests.error != SeerrProblem.none ? Seerr.my-requests.error
+        : Seerr.trending.error != SeerrProblem.none ? Seerr.trending.error
+        : Seerr.movies.error != SeerrProblem.none ? Seerr.movies.error : Seerr.shows.error;
+
+    accessible-role: groupbox;
+    accessible-label: @tr("Requests");
+    background: Theme.bg-base;
+
+    VerticalLayout {
+        Rectangle {
+            height: top-bar.height;
+        }
+
+        if root.connected: HorizontalLayout {
+            vertical-stretch: 0;
+            alignment: start;
+            padding-left: Theme.space-3xl;
+            padding-right: Theme.space-3xl;
+            padding-top: Theme.space-lg;
+            padding-bottom: Theme.space-xl;
+
+            TextField {
+                width: min(Theme.detail-text-width, root.width - 2 * Theme.space-3xl);
+                label: @tr("Find something to request");
+                placeholder: @tr("Movie or show");
+                text <=> Seerr.search-text;
+                edited(text) => {
+                    Seerr.search-edited(text);
+                }
+                accepted => {
+                    Seerr.search-edited(Seerr.search-text);
+                }
+                init => {
+                    self.focus();
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+
+            if !root.connected: SeerrDisconnected { }
+
+            if root.connected && root.searching: TitleGrid {
+                list: Seerr.results;
+                viewport-y <=> Seerr.results-viewport-y;
+                empty-text: SeerrTexts.no-results(Seerr.query);
+            }
+
+            if root.connected && !root.searching && root.empty && !root.loading && root.problem != SeerrProblem.none: Message {
+                text: SeerrTexts.problem(root.problem);
+                action: @tr("Retry");
+                act => {
+                    Seerr.retry();
+                }
+            }
+
+            if root.connected && !root.searching && (!root.empty || root.loading): flick := Flickable {
+                mouse-drag-pan-enabled: false;
+                content-width: self.width;
+                content-height: max(content.preferred-height, self.height);
+                content-y <=> Seerr.tab-viewport-y;
+                changed viewport-y => {
+                    HoverCard.scrolled();
+                }
+
+                TouchArea {
+                    width: flick.content-width;
+                    height: flick.content-height;
+                    pointer-event(event) => {
+                        MouseBack.handle(event);
+                    }
+                }
+
+                content := VerticalLayout {
+                    width: parent.width;
+                    alignment: start;
+                    padding-bottom: Theme.space-3xl;
+                    spacing: Theme.space-2xl;
+
+                    if Seerr.my-requests.cards.length > 0 || Seerr.my-requests.loading: TitleRow {
+                        title: @tr("My requests");
+                        row-key: "seerr-mine";
+                        list: Seerr.my-requests;
+                        detail: SeerrTexts.quota(Seerr.movies-left, Seerr.seasons-left);
+                        action: @tr("See all");
+                        act => {
+                            Seerr.see-all();
+                        }
+                    }
+                    if Seerr.trending.cards.length > 0 || Seerr.trending.loading: TitleRow {
+                        title: @tr("Trending");
+                        row-key: "seerr-trending";
+                        list: Seerr.trending;
+                    }
+                    if Seerr.movies.cards.length > 0 || Seerr.movies.loading: TitleRow {
+                        title: @tr("Popular movies");
+                        row-key: "seerr-movies";
+                        list: Seerr.movies;
+                    }
+                    if Seerr.shows.cards.length > 0 || Seerr.shows.loading: TitleRow {
+                        title: @tr("Popular shows");
+                        row-key: "seerr-shows";
+                        list: Seerr.shows;
+                    }
+                }
+            }
+        }
+    }
+
+    top-bar := TopBar {
+        y: 0;
+        height: self.preferred-height;
+        current: root.page;
+        home-clicked => {
+            root.open-tab(TopBarPage.home);
+        }
+        movies-clicked => {
+            root.open-tab(TopBarPage.movies);
+        }
+        shows-clicked => {
+            root.open-tab(TopBarPage.shows);
+        }
+        favorites-clicked => {
+            root.open-tab(TopBarPage.favorites);
+        }
+        search-clicked => {
+            root.open-tab(TopBarPage.search);
+        }
+        settings-clicked => {
+            root.open-settings();
+        }
+    }
+}
+
+// Every request of the user, in a grid.
+export component SeerrListScreen inherits Rectangle {
+    in property <TopBarPage> page: TopBarPage.requests;
+    callback back();
+    callback open-tab(page: TopBarPage);
+    callback open-settings();
+
+    accessible-role: groupbox;
+    accessible-label: @tr("My requests");
+    background: Theme.bg-base;
+    forward-focus: keys;
+    // The element given the focus back after a menu row is gone: the page takes the keys.
+    property <int> focus-lost: ContextMenu.focus-lost;
+    changed focus-lost => {
+        keys.focus();
+    }
+    // The button that signs in again takes the focus with it.
+    property <SeerrConnection> connection: Seerr.connection;
+    changed connection => {
+        keys.focus();
+    }
+    init => {
+        keys.focus();
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.back();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            Rectangle {
+                height: top-bar.height;
+            }
+            HorizontalLayout {
+                vertical-stretch: 0;
+                alignment: start;
+                padding: Theme.space-lg;
+                padding-left: Theme.space-3xl;
+                spacing: Theme.space-md;
+
+                IconButton {
+                    icon: Icons.arrow-left;
+                    label: @tr("Back");
+                    clicked => {
+                        root.back();
+                    }
+                }
+                HeadingText {
+                    text: @tr("My requests");
+                    vertical-alignment: center;
+                }
+            }
+            Rectangle {
+                vertical-stretch: 1;
+
+                if Seerr.connection != SeerrConnection.connected: SeerrDisconnected { }
+                if Seerr.connection == SeerrConnection.connected: TitleGrid {
+                    list: Seerr.all-requests;
+                    viewport-y <=> Seerr.list-viewport-y;
+                    empty-text: @tr("No requests yet");
+                }
+            }
+        }
+    }
+
+    top-bar := TopBar {
+        y: 0;
+        height: self.preferred-height;
+        current: root.page;
+        home-clicked => {
+            root.open-tab(TopBarPage.home);
+        }
+        movies-clicked => {
+            root.open-tab(TopBarPage.movies);
+        }
+        shows-clicked => {
+            root.open-tab(TopBarPage.shows);
+        }
+        favorites-clicked => {
+            root.open-tab(TopBarPage.favorites);
+        }
+        search-clicked => {
+            root.open-tab(TopBarPage.search);
+        }
+        settings-clicked => {
+            root.open-settings();
+        }
+    }
+}

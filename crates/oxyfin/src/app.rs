@@ -1234,6 +1234,9 @@ impl App {
         self.series.forget(self);
         self.person.forget(self);
         self.collection.forget(self);
+        if let Some(app) = self.this.upgrade() {
+            self.seerr.forget_pages(&app);
+        }
     }
 
     /// Replaces what tells the language the system asks for, for tests.
@@ -1646,6 +1649,9 @@ impl App {
             Screen::Series(_) => self.series.refresh(self),
             Screen::Person(_) => self.person.refresh(self),
             Screen::Collection(_) => self.collection.refresh(self),
+            Screen::Requests | Screen::RequestList | Screen::RequestTitle(_) => {
+                self.seerr.refresh(self, screen);
+            }
             _ => {}
         }
     }
@@ -1755,6 +1761,12 @@ impl App {
             }
         };
         self.seerr.bind(&self.this, window);
+        let this = self.this.clone();
+        window.global::<crate::RequestsTab>().on_open(move || {
+            if let Some(app) = this.upgrade() {
+                app.dispatch(Msg::OpenTab(Tab::Requests));
+            }
+        });
         window.on_content_released(with(|app| app.content_released()));
         window.on_open_quick_connect(with(|app| app.sign_in.open_quick_connect(app)));
         window.on_cancel_quick_connect(with(|app| app.dispatch(Msg::CloseQuickConnect)));
@@ -2227,6 +2239,7 @@ impl App {
                 self.series.shown(self, &screen);
                 self.person.shown(self, &screen);
                 self.collection.shown(self, &screen);
+                self.seerr.shown(self, &screen);
             }
             Effect::Discard(screen) => {
                 self.home.discard(self, &screen);
@@ -2236,6 +2249,7 @@ impl App {
                 self.series.discard(self, &screen);
                 self.person.discard(self, &screen);
                 self.collection.discard(self, &screen);
+                self.seerr.discard(self, &screen);
             }
             Effect::Refresh(screen) => self.refresh(&screen),
             Effect::Revealed(screen) if !self.stop_settling.get() => self.refresh(&screen),
@@ -2326,6 +2340,9 @@ fn slint_screen(screen: &Screen) -> crate::Screen {
         Screen::Series(_) => crate::Screen::Series,
         Screen::Person(_) => crate::Screen::Person,
         Screen::Collection(_) => crate::Screen::Collection,
+        Screen::Requests => crate::Screen::Requests,
+        Screen::RequestList => crate::Screen::RequestList,
+        Screen::RequestTitle(_) => crate::Screen::RequestTitle,
         Screen::Player => crate::Screen::Player,
         Screen::Settings => crate::Screen::Settings,
     }
@@ -2338,6 +2355,7 @@ fn top_bar_page(root: Option<&Screen>) -> TopBarPage {
         Some(Screen::Library(LibraryTab::Shows)) => TopBarPage::Shows,
         Some(Screen::Library(LibraryTab::Favorites)) => TopBarPage::Favorites,
         Some(Screen::Search) => TopBarPage::Search,
+        Some(Screen::Requests) => TopBarPage::Requests,
         _ => TopBarPage::None,
     }
 }
@@ -2349,6 +2367,7 @@ fn tab_of(page: TopBarPage) -> Option<Tab> {
         TopBarPage::Shows => Some(Tab::Library(LibraryTab::Shows)),
         TopBarPage::Favorites => Some(Tab::Library(LibraryTab::Favorites)),
         TopBarPage::Search => Some(Tab::Search),
+        TopBarPage::Requests => Some(Tab::Requests),
         TopBarPage::None => None,
     }
 }

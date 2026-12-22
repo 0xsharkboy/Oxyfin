@@ -1,7 +1,26 @@
 // Stands for `@seerr` in a build without the Seerr integration: the same names, with nothing in them.
 
+import { TopBarPage } from "../../components/top_bar.slint";
+
 export global Seerr {
     out property <bool> built-in: false;
 }
 
-export component SeerrSettings { }
+export global SeerrTexts { }
+
+export component SeerrSettings {
+    callback leave-focus();
+}
+
+export component SeerrRequestsScreen {
+    in property <TopBarPage> page;
+    callback open-tab(page: TopBarPage);
+    callback open-settings();
+}
+
+export component SeerrListScreen {
+    in property <TopBarPage> page;
+    callback back();
+    callback open-tab(page: TopBarPage);
+    callback open-settings();
+}

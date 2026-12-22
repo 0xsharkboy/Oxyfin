@@ -26,6 +26,8 @@ pub enum Tab {
     Library(LibraryTab),
     /// Search.
     Search,
+    /// Requests of an integration.
+    Requests,
 }
 
 impl Tab {
@@ -34,6 +36,7 @@ impl Tab {
             Tab::Home => Screen::Home,
             Tab::Library(tab) => Screen::Library(tab),
             Tab::Search => Screen::Search,
+            Tab::Requests => Screen::Requests,
         }
     }
 }
@@ -61,6 +64,12 @@ pub enum Screen {
     Person(String),
     /// Page of a box set, by item identifier.
     Collection(String),
+    /// Requests of an integration.
+    Requests,
+    /// Every request of the user.
+    RequestList,
+    /// Page of a title of an integration, by its identifier there.
+    RequestTitle(String),
     /// Video player.
     Player,
     /// Settings.
@@ -79,7 +88,15 @@ impl Screen {
     /// Whether playback can start from the screen: the screens that browse the library, where
     /// the play buttons and the context menus are.
     pub fn can_play(&self) -> bool {
-        self.has_controller()
+        self.has_controller() && !self.is_request()
+    }
+
+    /// Whether the screen belongs to an integration rather than to the library.
+    fn is_request(&self) -> bool {
+        matches!(
+            self,
+            Screen::Requests | Screen::RequestList | Screen::RequestTitle(_)
+        )
     }
 
     fn has_controller(&self) -> bool {
@@ -92,13 +109,18 @@ impl Screen {
                 | Screen::Series(_)
                 | Screen::Person(_)
                 | Screen::Collection(_)
-        )
+        ) || self.is_request()
     }
 
     fn is_detail(&self) -> bool {
         matches!(
             self,
-            Screen::Movie(_) | Screen::Series(_) | Screen::Person(_) | Screen::Collection(_)
+            Screen::Movie(_)
+                | Screen::Series(_)
+                | Screen::Person(_)
+                | Screen::Collection(_)
+                | Screen::RequestList
+                | Screen::RequestTitle(_)
         )
     }
 }
@@ -133,8 +155,8 @@ pub enum Msg {
     CloseQuickConnect,
     /// The user picked a tab of the top bar.
     OpenTab(Tab),
-    /// The user opened a detail page: only `Screen::Movie`, `Screen::Series`, `Screen::Person`
-    /// or `Screen::Collection`.
+    /// The user opened a detail page: a movie, a series, a person, a box set, or a page of an
+    /// integration above its tab.
     OpenItem(Screen),
     /// A watched or favorite change succeeded, or playback moved a progress, while `Screen`
     /// showed: the screens below it are stale.
@@ -773,6 +795,59 @@ mod tests {
             s.update(Msg::Back),
             vec![Effect::Discard(person), Effect::Show(movie("m"))]
         );
+    }
+
+    #[test]
+    fn the_requests_tab_is_a_root() {
+        let (mut s, _) = signed_in();
+        assert_eq!(
+            s.update(Msg::OpenTab(Tab::Requests)),
+            vec![
+                Effect::Discard(Screen::Home),
+                Effect::Show(Screen::Requests)
+            ]
+        );
+        assert_eq!(s.stack(), [Screen::Requests]);
+        assert_eq!(
+            s.update(Msg::OpenTab(Tab::Home)),
+            vec![
+                Effect::Discard(Screen::Requests),
+                Effect::Show(Screen::Home)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_request_title_opens_and_goes_back() {
+        let (mut s, _) = signed_in();
+        s.update(Msg::OpenTab(Tab::Requests));
+        s.update(Msg::OpenItem(Screen::RequestList));
+        let title = Screen::RequestTitle("movie:603".into());
+        assert_eq!(
+            s.update(Msg::OpenItem(title.clone())),
+            vec![Effect::Show(title.clone())]
+        );
+        s.update(Msg::ItemChanged(title.clone()));
+        assert_eq!(
+            s.update(Msg::Back),
+            vec![
+                Effect::Discard(title),
+                Effect::Show(Screen::RequestList),
+                Effect::Refresh(Screen::RequestList)
+            ]
+        );
+        assert!(s.update(Msg::OpenItem(Screen::Requests)).is_empty());
+    }
+
+    #[test]
+    fn nothing_plays_from_a_request_page() {
+        for screen in [
+            Screen::Requests,
+            Screen::RequestList,
+            Screen::RequestTitle("movie:603".into()),
+        ] {
+            assert!(screen.is_signed_in() && !screen.can_play(), "{screen:?}");
+        }
     }
 
     #[test]

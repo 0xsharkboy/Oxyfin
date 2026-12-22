@@ -10,7 +10,8 @@ use slint::{ComponentHandle, SharedString};
 
 use super::{Link, NAME, SeerrController};
 use crate::app::App;
-use crate::{Seerr, SeerrConnection, SeerrProblem};
+use crate::state::{Msg, Screen};
+use crate::{RequestsTab, Seerr, SeerrConnection, SeerrProblem};
 
 /// Version of Oxyfin, which the server sees.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -118,7 +119,9 @@ impl SeerrController {
     pub(super) fn clear(&self, app: &App) -> Option<Link> {
         self.next_epoch();
         self.waiting.borrow_mut().take();
+        self.tab.reset(app);
         if let Some(window) = app.window() {
+            window.global::<RequestsTab>().set_shown(false);
             let seerr = window.global::<Seerr>();
             seerr.set_connection(SeerrConnection::Off);
             seerr.set_error(SeerrProblem::None);
@@ -175,9 +178,7 @@ impl SeerrController {
     /// Asks the server for the account and what it allows, which may have changed. Only a session
     /// it refuses changes the connection.
     pub(super) fn check(&self, app: &Rc<App>) {
-        let Some(client) = self.link.borrow().as_ref().map(|link| link.client.clone()) else {
-            return;
-        };
+        let Some(client) = self.client() else { return };
         let epoch = self.epoch.get();
         app.spawn(
             async move {
@@ -198,9 +199,15 @@ impl SeerrController {
                     }
                 }
                 match account {
-                    Ok(_) => app.seerr.show(app, SeerrConnection::Connected),
+                    Ok(_) => {
+                        app.seerr.show(app, SeerrConnection::Connected);
+                        app.seerr.tab.ready(app);
+                    }
                     Err(SeerrError::Expired) => app.seerr.expired(app),
-                    Err(error) => log::warn!("cannot read the Seerr account: {error}"),
+                    Err(error) => {
+                        log::warn!("cannot read the Seerr account: {error}");
+                        app.seerr.tab.unavailable(app, problem_of(&error));
+                    }
                 }
             },
         );
@@ -210,10 +217,11 @@ impl SeerrController {
     pub(super) fn expired(&self, app: &App) {
         self.next_epoch();
         self.link.borrow_mut().take();
+        self.tab.reset(app);
         self.show(app, SeerrConnection::Expired);
     }
 
-    /// Shows where the connection stands, with the address and the account it holds.
+    /// Shows where the connection stands, one made or one to renew, with the address and the account it holds.
     fn show(&self, app: &App, connection: SeerrConnection) {
         let Some(window) = app.window() else { return };
         let seerr = window.global::<Seerr>();
@@ -223,6 +231,7 @@ impl SeerrController {
             seerr.set_user_name(name.unwrap_or_default().into());
         }
         seerr.set_connection(connection);
+        window.global::<RequestsTab>().set_shown(true);
     }
 
     pub(super) fn connect(&self, app: &Rc<App>, address: &str) {
@@ -300,7 +309,9 @@ impl SeerrController {
                 let known = link.server.is_some();
                 *self.link.borrow_mut() = Some(link);
                 self.show(app, SeerrConnection::Connected);
-                if !known {
+                if known {
+                    self.tab.ready(app);
+                } else {
                     self.check(app);
                 }
             }
@@ -311,6 +322,10 @@ impl SeerrController {
                 seerr.set_address(address.into());
                 *self.waiting.borrow_mut() = Some(client);
                 seerr.set_connection(SeerrConnection::NeedsPassword);
+                // The password field is in the settings.
+                if app.screen() != Screen::Settings {
+                    app.dispatch(Msg::OpenSettings);
+                }
             }
             Err(failure) => {
                 seerr.set_error(failure.problem());
