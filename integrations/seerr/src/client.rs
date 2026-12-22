@@ -184,6 +184,13 @@ impl SeerrClient {
         self
     }
 
+    /// Gives up on a deletion after `timeout`, for tests.
+    #[doc(hidden)]
+    pub fn with_delete_timeout(mut self, timeout: Duration) -> Self {
+        self.delete_timeout = timeout;
+        self
+    }
+
     /// Session to store for [`SeerrClient::with_session`]. Never log it.
     pub fn session_cookie(&self) -> Option<String> {
         self.jar().cookies.get(SESSION_COOKIE).cloned()

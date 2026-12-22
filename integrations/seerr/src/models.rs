@@ -200,3 +200,19 @@ pub(crate) struct PageInfo {
     #[serde(default)]
     pub results: u32,
 }
+
+#[derive(Deserialize)]
+pub(crate) struct Quotas {
+    pub movie: KindQuota,
+    pub tv: KindQuota,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct KindQuota {
+    #[serde(default, deserialize_with = "nullable")]
+    pub days: u32,
+    #[serde(default, deserialize_with = "nullable")]
+    pub limit: u32,
+    #[serde(default, deserialize_with = "nullable")]
+    pub used: u32,
+}
