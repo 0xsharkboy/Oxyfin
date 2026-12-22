@@ -312,7 +312,7 @@ impl SeerrClient {
     }
 
     /// A server with CSRF protection refuses the first change without a token from an answer.
-    async fn prime(&self) -> Result<()> {
+    pub(crate) async fn prime(&self) -> Result<()> {
         if !self.jar().primed {
             self.get_answer("status", &[]).await?;
         }

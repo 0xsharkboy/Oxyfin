@@ -7,6 +7,8 @@
 mod client;
 mod error;
 mod models;
+mod sign_in;
 
 pub use client::{SeerrClient, SeerrServer};
 pub use error::{Result, SeerrError};
+pub use sign_in::{Account, MediaKind};
