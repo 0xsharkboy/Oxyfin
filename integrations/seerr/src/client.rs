@@ -341,8 +341,10 @@ impl SeerrClient {
         let mut url = join(&self.base(), &format!("api/v1/{route}"));
         if !query.is_empty() {
             url.query_pairs_mut().extend_pairs(query);
-            // Seerr refuses a space written as a plus sign.
-            let encoded = url.query().map(|query| query.replace('+', "%20"));
+            // Seerr refuses a plus sign, even for a space, and an asterisk.
+            let encoded = url
+                .query()
+                .map(|query| query.replace('+', "%20").replace('*', "%2A"));
             url.set_query(encoded.as_deref());
         }
         let mut request = self

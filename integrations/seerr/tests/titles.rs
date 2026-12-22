@@ -126,17 +126,17 @@ async fn people_and_odd_entries_are_left_out_of_search() {
         ]
     });
     answer(&mock, "GET", "search", 200, page).await;
-    let list = client(&mock).search("a & b", 1, "fr").await.unwrap();
+    let list = client(&mock).search("a & b*", 1, "fr").await.unwrap();
     let names: Vec<&str> = list.titles.iter().map(|t| t.name.as_str()).collect();
     assert_eq!(names, ["The Matrix", "Thrones"]);
     assert_eq!(list.titles[0].status, TitleStatus::Available);
     assert_eq!(list.titles[0].jellyfin_id.as_deref(), Some("abc"));
     assert_eq!((list.pages, list.total), (2, 30));
     let requests = mock.received_requests().await.unwrap();
-    // Seerr answers 400 to a space written as a plus sign.
+    // Seerr answers 400 to a plus sign, even for a space, and to an asterisk.
     assert_eq!(
         requests[0].url.query(),
-        Some("query=a%20%26%20b&page=1&language=fr")
+        Some("query=a%20%26%20b%2A&page=1&language=fr")
     );
 }
 
