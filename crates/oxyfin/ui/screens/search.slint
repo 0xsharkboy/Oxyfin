@@ -4,6 +4,7 @@ import { PosterGrid } from "../components/poster_grid.slint";
 import { TextField } from "../components/text_field.slint";
 import { Button, ButtonStyle } from "../components/button.slint";
 import { BodyText, HeadingText } from "../components/text.slint";
+import { SeerrSearchRow } from "@seerr";
 
 // Texts of the search page that Rust cannot translate itself.
 export global SearchTitles {
@@ -34,6 +35,9 @@ export component SearchScreen inherits Rectangle {
     callback retry-more();
     callback open-tab(page: TopBarPage);
     callback open-settings();
+
+    // Whether every match of the library is there, so that nothing pushes what follows them.
+    property <bool> complete: root.query != "" && !root.loading && !root.loading-more && !root.more-failed && root.error == "" && root.cards.length >= root.total;
 
     accessible-role: groupbox;
     accessible-label: @tr("Search");
@@ -98,6 +102,15 @@ export component SearchScreen inherits Rectangle {
                 near-end => {
                     root.near-end();
                 }
+                footer-height: missing.preferred-height == 0 ? 0px : missing.y + missing.preferred-height;
+
+                // Below "No results" when the library has none.
+                missing := SeerrSearchRow {
+                    y: root.cards.length > 0 ? 0px : no-results.preferred-height;
+                    width: parent.width;
+                    height: self.preferred-height;
+                    shown: root.complete;
+                }
             }
 
             if root.more-failed: Rectangle {
@@ -136,9 +149,11 @@ export component SearchScreen inherits Rectangle {
                 }
             }
 
-            if root.query != "" && !root.loading && root.error == "" && root.cards.length == 0: VerticalLayout {
+            no-results := VerticalLayout {
+                visible: root.query != "" && !root.loading && root.error == "" && root.cards.length == 0;
                 alignment: start;
                 padding-top: Theme.space-xl;
+                padding-bottom: Theme.space-xl;
                 padding-left: Theme.space-3xl;
 
                 HeadingText {

@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: oxyfin VERSION\n"
-"POT-Creation-Date: 2026-12-22 15:57+0000\n"
+"POT-Creation-Date: 2026-12-22 16:06+0000\n"
 "PO-Revision-Date: 2026-11-15 12:00+0000\n"
 "Last-Translator: Oxyfin contributors\n"
 "Language-Team: French\n"
@@ -426,7 +426,7 @@ msgctxt "PlayerControls"
 msgid "Fullscreen"
 msgstr "Plein écran"
 
-#: crates/oxyfin/ui/components/poster_grid.slint:68
+#: crates/oxyfin/ui/components/poster_grid.slint:71
 msgctxt "PosterGrid"
 msgid "Titles"
 msgstr "Titres"
@@ -1451,7 +1451,9 @@ msgctxt "SeerrDialogs"
 msgid ""
 "The whole series is removed from the server, for everyone, including seasons "
 "you did not request."
-msgstr "Toute la série est retirée du serveur, pour tout le monde, y compris les saisons que vous n'avez pas demandées."
+msgstr ""
+"Toute la série est retirée du serveur, pour tout le monde, y compris les "
+"saisons que vous n'avez pas demandées."
 
 #: crates/oxyfin/ui/integrations/seerr/dialogs.slint:324
 msgctxt "SeerrDialogs"
@@ -1558,6 +1560,11 @@ msgctxt "SeerrListScreen"
 msgid "No requests yet"
 msgstr "Aucune demande pour l'instant"
 
+#: crates/oxyfin/ui/integrations/seerr/search_row.slint:15
+msgctxt "SeerrSearchRow"
+msgid "Not in your library"
+msgstr "Pas dans votre médiathèque"
+
 #: crates/oxyfin/ui/integrations/seerr/settings.slint:16
 msgctxt "SeerrSettings"
 msgid "Integrations: Seerr"
@@ -1636,153 +1643,153 @@ msgctxt "SeerrSettings"
 msgid "Disconnect"
 msgstr "Déconnecter"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:134
+#: crates/oxyfin/ui/integrations/seerr/state.slint:136
 msgctxt "SeerrTexts"
 msgid "Pending"
 msgstr "En attente"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:137
+#: crates/oxyfin/ui/integrations/seerr/state.slint:139
 msgctxt "SeerrTexts"
 msgid "Processing"
 msgstr "En cours"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:140
+#: crates/oxyfin/ui/integrations/seerr/state.slint:142
 msgctxt "SeerrTexts"
 msgid "Partially available"
 msgstr "Partiellement disponible"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:143
+#: crates/oxyfin/ui/integrations/seerr/state.slint:145
 msgctxt "SeerrTexts"
 msgid "Available"
 msgstr "Disponible"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:146
+#: crates/oxyfin/ui/integrations/seerr/state.slint:148
 msgctxt "SeerrTexts"
 msgid "Declined"
 msgstr "Refusée"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:149
+#: crates/oxyfin/ui/integrations/seerr/state.slint:151
 msgctxt "SeerrTexts"
 msgid "Failed"
 msgstr "Échec"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:152
+#: crates/oxyfin/ui/integrations/seerr/state.slint:154
 msgctxt "SeerrTexts"
 msgid "Not available for request"
 msgstr "Ne peut pas être demandé"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:155
+#: crates/oxyfin/ui/integrations/seerr/state.slint:157
 msgctxt "SeerrTexts"
 msgid "Deleted"
 msgstr "Supprimé"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:158
+#: crates/oxyfin/ui/integrations/seerr/state.slint:160
 msgctxt "SeerrTexts"
 msgid "Unknown"
 msgstr "Inconnu"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:165
+#: crates/oxyfin/ui/integrations/seerr/state.slint:167
 msgctxt "SeerrTexts"
 msgid "Unknown title"
 msgstr "Titre inconnu"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:169
+#: crates/oxyfin/ui/integrations/seerr/state.slint:171
 msgctxt "SeerrTexts"
 msgid "No results for “{}”"
 msgstr "Aucun résultat pour « {} »"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:174
+#: crates/oxyfin/ui/integrations/seerr/state.slint:176
 msgctxt "SeerrTexts"
 msgid "{n} movie request left"
 msgid_plural "{n} movie requests left"
 msgstr[0] "{n} demande de film restante"
 msgstr[1] "{n} demandes de films restantes"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:175
+#: crates/oxyfin/ui/integrations/seerr/state.slint:177
 msgctxt "SeerrTexts"
 msgid "{n} season request left"
 msgid_plural "{n} season requests left"
 msgstr[0] "{n} demande de saison restante"
 msgstr[1] "{n} demandes de saisons restantes"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:181
+#: crates/oxyfin/ui/integrations/seerr/state.slint:183
 msgctxt "SeerrTexts"
 msgid "This server address is not valid."
 msgstr "Cette adresse de serveur n'est pas valide."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:184
+#: crates/oxyfin/ui/integrations/seerr/state.slint:186
 msgctxt "SeerrTexts"
 msgid "Cannot reach the Seerr server. Check the address and your connection."
 msgstr ""
 "Impossible de joindre le serveur Seerr. Vérifiez l'adresse et votre "
 "connexion."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:187
+#: crates/oxyfin/ui/integrations/seerr/state.slint:189
 msgctxt "SeerrTexts"
 msgid "There is no Seerr server at this address."
 msgstr "Il n'y a pas de serveur Seerr à cette adresse."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:190
+#: crates/oxyfin/ui/integrations/seerr/state.slint:192
 msgctxt "SeerrTexts"
 msgid "This Seerr server does not work with Jellyfin."
 msgstr "Ce serveur Seerr ne fonctionne pas avec Jellyfin."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:193
+#: crates/oxyfin/ui/integrations/seerr/state.slint:195
 msgctxt "SeerrTexts"
 msgid "This Seerr server is not set up yet."
 msgstr "Ce serveur Seerr n'est pas encore configuré."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:196
+#: crates/oxyfin/ui/integrations/seerr/state.slint:198
 msgctxt "SeerrTexts"
 msgid "Wrong password."
 msgstr "Mot de passe incorrect."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:199
+#: crates/oxyfin/ui/integrations/seerr/state.slint:201
 msgctxt "SeerrTexts"
 msgid "This account has no access to Seerr."
 msgstr "Ce compte n'a pas accès à Seerr."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:202
+#: crates/oxyfin/ui/integrations/seerr/state.slint:204
 msgctxt "SeerrTexts"
 msgid "Seerr uses another Jellyfin server or account."
 msgstr "Seerr utilise un autre serveur ou compte Jellyfin."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:205
+#: crates/oxyfin/ui/integrations/seerr/state.slint:207
 msgctxt "SeerrTexts"
 msgid "Seerr does not allow this for your account."
 msgstr "Seerr ne le permet pas à votre compte."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:208
+#: crates/oxyfin/ui/integrations/seerr/state.slint:210
 msgctxt "SeerrTexts"
 msgid "You have no requests left for now."
 msgstr "Vous n'avez plus de demandes pour le moment."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:211
+#: crates/oxyfin/ui/integrations/seerr/state.slint:213
 msgctxt "SeerrTexts"
 msgid "Seerr did not answer: the deletion could not be confirmed."
 msgstr "Seerr n'a pas répondu : la suppression n'a pas pu être confirmée."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:217
+#: crates/oxyfin/ui/integrations/seerr/state.slint:219
 msgctxt "SeerrTexts"
 msgid "This title was already requested."
 msgstr "Ce titre a déjà été demandé."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:220
+#: crates/oxyfin/ui/integrations/seerr/state.slint:222
 msgctxt "SeerrTexts"
 msgid "There is nothing left to request."
 msgstr "Il ne reste rien à demander."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:223
+#: crates/oxyfin/ui/integrations/seerr/state.slint:225
 msgctxt "SeerrTexts"
 msgid "This title could not be opened in the library."
 msgstr "Ce titre n'a pas pu être ouvert dans la médiathèque."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:226
+#: crates/oxyfin/ui/integrations/seerr/state.slint:228
 msgctxt "SeerrTexts"
 msgid "Oxyfin could not save the connection."
 msgstr "Oxyfin n'a pas pu enregistrer la connexion."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:229
+#: crates/oxyfin/ui/integrations/seerr/state.slint:231
 msgctxt "SeerrTexts"
 msgid "The Seerr server ran into an error. Please try again later."
 msgstr "Le serveur Seerr a rencontré une erreur. Réessayez plus tard."
@@ -2284,44 +2291,44 @@ msgctxt "QuickConnectScreen"
 msgid "Back"
 msgstr "Retour"
 
-#: crates/oxyfin/ui/screens/search.slint:11
+#: crates/oxyfin/ui/screens/search.slint:12
 msgctxt "SearchTitles"
 msgid "No results for “{}”"
 msgstr "Aucun résultat pour « {} »"
 
-#: crates/oxyfin/ui/screens/search.slint:39
+#: crates/oxyfin/ui/screens/search.slint:43
 msgctxt "SearchScreen"
 msgid "Search"
 msgstr "Recherche"
 
-#: crates/oxyfin/ui/screens/search.slint:71
+#: crates/oxyfin/ui/screens/search.slint:75
 msgctxt "SearchScreen"
 msgid "Search titles"
 msgstr "Rechercher des titres"
 
-#: crates/oxyfin/ui/screens/search.slint:73
+#: crates/oxyfin/ui/screens/search.slint:77
 msgctxt "SearchScreen"
 msgid "Type a title"
 msgstr "Saisissez un titre"
 
-#: crates/oxyfin/ui/screens/search.slint:83
+#: crates/oxyfin/ui/screens/search.slint:87
 msgctxt "SearchScreen"
 msgid "{n} title"
 msgid_plural "{n} titles"
 msgstr[0] "{n} titre"
 msgstr[1] "{n} titres"
 
-#: crates/oxyfin/ui/screens/search.slint:114
+#: crates/oxyfin/ui/screens/search.slint:127
 msgctxt "SearchScreen"
 msgid "Cannot load more titles"
 msgstr "Impossible de charger d'autres titres"
 
-#: crates/oxyfin/ui/screens/search.slint:119
+#: crates/oxyfin/ui/screens/search.slint:132
 msgctxt "SearchScreen"
 msgid "Retry"
 msgstr "Réessayer"
 
-#: crates/oxyfin/ui/screens/search.slint:134
+#: crates/oxyfin/ui/screens/search.slint:147
 msgctxt "SearchScreen"
 msgid "Search movies and shows"
 msgstr "Rechercher des films et des séries"

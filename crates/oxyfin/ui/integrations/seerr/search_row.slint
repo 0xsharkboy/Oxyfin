@@ -1,0 +1,23 @@
+import { Theme } from "../../theme.slint";
+import { PosterRow } from "../../components/poster_row.slint";
+import { Seerr } from "state.slint";
+
+// Matches of the search that the library lacks. Takes no room without any.
+export component SeerrSearchRow inherits Rectangle {
+    in property <bool> shown;
+
+    VerticalLayout {
+        if root.shown && Seerr.missing.cards.length > 0: VerticalLayout {
+            padding-bottom: Theme.space-3xl;
+
+            PosterRow {
+                row-key: "seerr-missing";
+                title: @tr("Not in your library");
+                items: Seerr.missing.cards;
+                clicked(id) => {
+                    Seerr.open-title(id);
+                }
+            }
+        }
+    }
+}

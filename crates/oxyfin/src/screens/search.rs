@@ -214,6 +214,7 @@ impl SearchController {
         self.loads.abort();
         self.items.borrow_mut().clear();
         self.cards.set_vec(Vec::new());
+        app.seerr.search_cleared(app);
         if let Some(window) = app.window() {
             window.set_search_viewport_y(0.0);
             window.set_search_query(SharedString::default());
@@ -238,6 +239,7 @@ impl SearchController {
         self.more_failed.set(false);
         if start == 0 && clear {
             *self.query.borrow_mut() = text.clone();
+            app.seerr.searched(app, &text);
             self.ready.set(false);
             self.total.set(0);
             self.loads.abort();

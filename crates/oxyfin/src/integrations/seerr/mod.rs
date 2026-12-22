@@ -195,6 +195,16 @@ impl SeerrController {
         self.title.unavailable(app, problem);
     }
 
+    /// The library is searched for `text`.
+    pub(crate) fn searched(&self, app: &Rc<App>, text: &str) {
+        self.tab.searched(app, text);
+    }
+
+    /// The search of the library was emptied.
+    pub(crate) fn search_cleared(&self, app: &App) {
+        self.tab.search_cleared(app);
+    }
+
     fn link(&self) -> Option<Link> {
         self.link.borrow().clone()
     }

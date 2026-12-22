@@ -26,4 +26,8 @@ impl SeerrController {
     pub(crate) fn refresh(&self, _app: &Rc<App>, _screen: &Screen) {}
 
     pub(crate) fn forget_pages(&self, _app: &Rc<App>) {}
+
+    pub(crate) fn searched(&self, _app: &Rc<App>, _text: &str) {}
+
+    pub(crate) fn search_cleared(&self, _app: &App) {}
 }
