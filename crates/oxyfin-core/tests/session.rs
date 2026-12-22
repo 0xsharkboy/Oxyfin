@@ -783,3 +783,106 @@ async fn a_launch_without_a_session_removes_the_saved_pages() {
     assert!(manager.restore().await.unwrap().is_none());
     assert!(!pages.exists());
 }
+
+const ADDRESS: &str = "https://requests.example.com/";
+
+/// A manager with the connection of an integration saved for [`ACCOUNT_A`].
+async fn with_integration(
+    mock: &MockServer,
+    dir: &TempDir,
+    secrets: &Arc<MemoryStore>,
+) -> (SessionManager, SignedIn) {
+    let vault = TokenVault::new(secrets.clone(), Arc::new(MemoryStore::default()));
+    let manager = manager(mock, dir, vault);
+    let signed = sign_in_as(mock, &manager, ACCOUNT_A, "token-a").await;
+    manager
+        .save_integration("requests", &signed.session, ADDRESS, "cookie")
+        .await
+        .unwrap_or_else(|err| panic!("cannot save the integration: {err}"));
+    (manager, signed)
+}
+
+fn integration_key(signed: &SignedIn) -> String {
+    let account = account_key(&signed.server_url, signed.session.user_id().as_str());
+    format!("requests:{account}")
+}
+
+#[tokio::test]
+async fn an_integration_belongs_to_one_account() {
+    let mock = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let secrets = Arc::new(MemoryStore::default());
+    let (first, signed) = with_integration(&mock, &dir, &secrets).await;
+    drop(first);
+    let vault = TokenVault::new(secrets, Arc::new(MemoryStore::default()));
+    let manager = manager(&mock, &dir, vault);
+    let saved = manager.integration("requests", &signed.session).unwrap();
+    assert_eq!(saved.address, ADDRESS);
+    let secret = manager.integration_secret("requests", &signed.session);
+    assert_eq!(secret.await.unwrap().as_deref(), Some("cookie"));
+    let config = std::fs::read_to_string(Paths::under(dir.path()).config_dir.join("config.json"));
+    assert!(!config.unwrap().contains("cookie"));
+
+    let other = common::session(&mock).server().restore_session(
+        "token-b",
+        oxyfin_api::UserId::from(ACCOUNT_B),
+        None,
+    );
+    assert_eq!(manager.integration("requests", &other), None);
+    assert_eq!(manager.integration("other", &signed.session), None);
+}
+
+#[tokio::test]
+async fn forgetting_an_integration_removes_its_secret() {
+    let mock = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let secrets = Arc::new(MemoryStore::default());
+    let (manager, signed) = with_integration(&mock, &dir, &secrets).await;
+    manager.forget_integration("requests").await.unwrap();
+    assert_eq!(manager.integration("requests", &signed.session), None);
+    assert_eq!(secrets.get(&integration_key(&signed)), Ok(None));
+}
+
+#[tokio::test]
+async fn signing_out_forgets_the_integrations() {
+    let mock = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let secrets = Arc::new(MemoryStore::default());
+    let (manager, signed) = with_integration(&mock, &dir, &secrets).await;
+    manager.sign_out(&signed.session).await.unwrap();
+    assert_eq!(manager.integration("requests", &signed.session), None);
+    assert_eq!(secrets.get(&integration_key(&signed)), Ok(None));
+
+    let late = manager.save_integration("requests", &signed.session, ADDRESS, "cookie");
+    assert_eq!(late.await, Err(CoreError::SessionExpired));
+    assert_eq!(secrets.get(&integration_key(&signed)), Ok(None));
+}
+
+#[tokio::test]
+async fn an_expired_session_keeps_the_integrations() {
+    let mock = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let secrets = Arc::new(MemoryStore::default());
+    let (manager, signed) = with_integration(&mock, &dir, &secrets).await;
+    manager.expire(&signed.session).await.unwrap();
+    let again = sign_in_as(&mock, &manager, ACCOUNT_A, "token-b").await;
+    assert!(manager.integration("requests", &again.session).is_some());
+    let secret = manager.integration_secret("requests", &again.session);
+    assert_eq!(secret.await.unwrap().as_deref(), Some("cookie"));
+}
+
+#[tokio::test]
+async fn signing_in_as_someone_else_forgets_the_integrations() {
+    for expired in [false, true] {
+        let mock = MockServer::start().await;
+        let dir = TempDir::new().unwrap();
+        let secrets = Arc::new(MemoryStore::default());
+        let (manager, signed) = with_integration(&mock, &dir, &secrets).await;
+        if expired {
+            manager.expire(&signed.session).await.unwrap();
+        }
+        sign_in_as(&mock, &manager, ACCOUNT_B, "token-b").await;
+        assert_eq!(manager.integration("requests", &signed.session), None);
+        assert_eq!(secrets.get(&integration_key(&signed)), Ok(None));
+    }
+}

@@ -73,7 +73,7 @@ mod trickplay;
 mod updates;
 
 pub use catalog::{BrowseQuery, BrowseSource, Catalog, ContentKind, SortField, WatchFilter};
-pub use config::{Config, SavedSession};
+pub use config::{Config, SavedIntegration, SavedSession};
 pub use error::{CoreError, Result};
 pub use fetch_queue::ImagePriority;
 pub use images::{

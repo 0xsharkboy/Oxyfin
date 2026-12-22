@@ -1,6 +1,7 @@
 //! Persisted configuration: device id, saved session and preferences. Never
 //! holds a token.
 
+use std::collections::BTreeMap;
 use std::fs;
 
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,15 @@ pub struct SavedSession {
     /// Display name of the server, when it published one.
     #[serde(default)]
     pub server_name: Option<String>,
+}
+
+/// The connection of an integration, remembered between launches. Its secret lives in the keyring.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedIntegration {
+    /// Address of the server of the integration.
+    pub address: String,
+    /// [`account_key`](crate::account_key) of the Jellyfin account that connected it.
+    pub account: String,
 }
 
 /// Application configuration stored in `config_dir/config.json`.
@@ -84,6 +94,9 @@ pub struct Config {
     /// Version whose announcement the user closed. Unreadable content counts as none.
     #[serde(default, deserialize_with = "lenient")]
     pub dismissed_update: Option<String>,
+    /// Connected integrations, by name. Unreadable content counts as none.
+    #[serde(default, deserialize_with = "lenient")]
+    pub integrations: BTreeMap<String, SavedIntegration>,
 }
 
 fn on() -> bool {
@@ -113,6 +126,7 @@ impl Config {
             update_check: UpdateCheck::default(),
             last_update_check: None,
             dismissed_update: None,
+            integrations: BTreeMap::new(),
         }
     }
 
@@ -454,6 +468,21 @@ mod tests {
         let value = serde_json::to_value(&config).unwrap();
         for object in [&value, &value["session"]] {
             assert!(object.as_object().unwrap().keys().all(|key| key != "token"));
+        }
+    }
+
+    #[test]
+    fn integrations_are_optional_and_lenient() {
+        let (_dir, paths) = temp();
+        fs::create_dir_all(&paths.config_dir).unwrap();
+        for text in [
+            r#"{"device_id":"abc"}"#,
+            r#"{"device_id":"abc","integrations":[1]}"#,
+        ] {
+            fs::write(paths.config_dir.join("config.json"), text).unwrap();
+            let config = Config::load_or_create(&paths).unwrap();
+            assert_eq!(config.device_id, "abc");
+            assert!(config.integrations.is_empty());
         }
     }
 }

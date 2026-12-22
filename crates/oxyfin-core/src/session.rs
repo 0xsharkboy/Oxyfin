@@ -8,7 +8,8 @@ use oxyfin_api::{ClientInfo, DiscoveredServer, Server, Session, UserId};
 
 use crate::{
     Config, CoreError, Paths, PlaybackPrefs, QUICK_CONNECT_POLL_INTERVAL, Quality, Result,
-    SavedSession, SubtitleStyle, TokenStorage, TokenVault, UpdateCheck, account_key,
+    SavedIntegration, SavedSession, SubtitleStyle, TokenStorage, TokenVault, UpdateCheck,
+    account_key,
 };
 
 /// How long a discovery waits for servers to answer.
@@ -54,6 +55,17 @@ pub struct SessionManager {
     device_name: String,
     pub(crate) quick_connect_interval: Duration,
     discovery_targets: Mutex<Option<Vec<SocketAddr>>>,
+}
+
+fn key_of(session: &Session) -> String {
+    account_key(
+        session.server().base_url().as_ref(),
+        session.user_id().as_str(),
+    )
+}
+
+fn secret_key(name: &str, account: &str) -> String {
+    format!("{name}:{account}")
 }
 
 fn blocking<E: std::fmt::Display>(error: E) -> CoreError {
@@ -268,6 +280,86 @@ impl SessionManager {
         self.update(|config| config.playback = prefs)
     }
 
+    /// Returns the connection of the integration `name`, when the account of `session` made it.
+    pub fn integration(&self, name: &str, session: &Session) -> Option<SavedIntegration> {
+        let account = key_of(session);
+        let saved = self.config().integrations.get(name).cloned();
+        saved.filter(|saved| saved.account == account)
+    }
+
+    /// Returns the secret of the integration `name` of the account of `session`.
+    pub async fn integration_secret(
+        &self,
+        name: &str,
+        session: &Session,
+    ) -> Result<Option<String>> {
+        let key = secret_key(name, &key_of(session));
+        let secret = self.vault_call(move |vault| vault.load(&key)).await?;
+        Ok(secret.map(|(secret, _)| secret))
+    }
+
+    /// Saves the connection of the integration `name` for the account of `session`, its
+    /// `secret` in the keyring. Fails once that account is no longer the one signed in.
+    pub async fn save_integration(
+        &self,
+        name: &str,
+        session: &Session,
+        address: &str,
+        secret: &str,
+    ) -> Result<()> {
+        let account = key_of(session);
+        let key = secret_key(name, &account);
+        let (stored, secret) = (key.clone(), secret.to_owned());
+        self.vault_call(move |vault| vault.save(&stored, &secret))
+            .await?;
+        let saved = SavedIntegration {
+            address: address.to_owned(),
+            account: account.clone(),
+        };
+        let mut current = false;
+        let result = self.update(|config| {
+            current = config.session.as_ref().is_some_and(|session| {
+                account_key(&session.server_url, &session.user_id) == account
+            });
+            if current {
+                config.integrations.insert(name.to_owned(), saved);
+            }
+        });
+        if result.is_ok() && current {
+            return Ok(());
+        }
+        let _ = self.vault_call(move |vault| vault.clear(&key)).await;
+        result.and(Err(CoreError::SessionExpired))
+    }
+
+    /// Forgets the connection of the integration `name` and its secret.
+    pub async fn forget_integration(&self, name: &str) -> Result<()> {
+        self.forget_integrations(|known, _| known == name).await
+    }
+
+    async fn forget_integrations(
+        &self,
+        forgotten: impl Fn(&str, &SavedIntegration) -> bool,
+    ) -> Result<()> {
+        let keys: Vec<String> = self
+            .config()
+            .integrations
+            .iter()
+            .filter(|(name, saved)| forgotten(name, saved))
+            .map(|(name, saved)| secret_key(name, &saved.account))
+            .collect();
+        if keys.is_empty() {
+            return Ok(());
+        }
+        self.update(|config| {
+            config
+                .integrations
+                .retain(|name, saved| !forgotten(name, saved));
+        })?;
+        self.vault_call(move |vault| keys.iter().try_for_each(|key| vault.clear(key)))
+            .await
+    }
+
     /// Reaches the server at `url` and checks that its version is supported.
     pub async fn connect(&self, url: &str) -> Result<ServerHandle> {
         let server = Server::new(url, self.client_info())?;
@@ -341,6 +433,12 @@ impl SessionManager {
                     .await;
             }
         }
+        if let Err(error) = self
+            .forget_integrations(|_, saved| saved.account != account)
+            .await
+        {
+            log::warn!("cannot forget the integrations of another account: {error}");
+        }
         let show_file_token_warning =
             token_storage == TokenStorage::File && !self.config().file_token_warning_shown;
         Ok(SignedIn {
@@ -394,22 +492,31 @@ impl SessionManager {
 
     /// Forgets `session` after the server rejected its token, keeping the last server address.
     ///
-    /// Like `sign_out`, it leaves alone a later sign-in on the same account.
+    /// Like `sign_out`, it leaves alone a later sign-in on the same account. The integrations
+    /// stay for when the same account signs in again.
     pub async fn expire(&self, session: &Session) -> Result<()> {
-        self.forget(session).await
+        self.forget(session).await.map(|_| ())
     }
 
-    /// Forgets `session` locally, then ends it on the server, ignoring any server error.
+    /// Forgets `session` and its integrations locally, then ends it on the server, ignoring any server error.
     ///
     /// Only the account of `session` is forgotten, and only while it still holds
     /// the token of `session`, so a later sign-in survives a late sign-out.
     pub async fn sign_out(&self, session: &Session) -> Result<()> {
-        let forgotten = self.forget(session).await;
+        let forgotten = match self.forget(session).await {
+            Ok(true) => {
+                let account = key_of(session);
+                self.forget_integrations(|_, saved| saved.account == account)
+                    .await
+            }
+            other => other.map(|_| ()),
+        };
         let _ = session.logout().await;
         forgotten
     }
 
-    async fn forget(&self, session: &Session) -> Result<()> {
+    /// Whether `session` was forgotten: a later sign-in on the same account is not.
+    async fn forget(&self, session: &Session) -> Result<bool> {
         let server_url = session.server().base_url().to_string();
         let user_id = session.user_id().to_string();
         let account = account_key(&server_url, &user_id);
@@ -421,7 +528,7 @@ impl SessionManager {
             })
             .await?;
         if !cleared {
-            return Ok(());
+            return Ok(false);
         }
         self.update(|config| {
             if config
@@ -432,6 +539,7 @@ impl SessionManager {
                 config.session = None;
             }
         })
+        .map(|()| true)
     }
 
     /// Records that the user has seen the plain-file token warning.
