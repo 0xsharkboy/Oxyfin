@@ -117,6 +117,15 @@ async fn deleting_asks_for_the_standard_version() {
 }
 
 #[tokio::test]
+async fn a_deletion_answered_not_found_is_a_failure() {
+    // Seerr 3.3.0 answers 404 whatever went wrong, also when nothing was deleted.
+    let mock = seerr("3.3.0").await;
+    answer(&mock, "DELETE", "media/5/file", 404, json!({})).await;
+    let result = client(&mock).delete_media(5).await;
+    assert_eq!(result, Err(SeerrError::Server(404)));
+}
+
+#[tokio::test]
 async fn a_deletion_without_an_answer_is_unconfirmed() {
     let mock = seerr("3.3.0").await;
     Mock::given(method("DELETE"))
