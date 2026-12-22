@@ -131,6 +131,9 @@ export global Theme {
     out property <length> found-server-icon-size: 20px;
     out property <length> found-server-chevron-size: 18px;
     out property <int> found-servers-visible: 3;
+    // Dot of the badge of a card, and its badge.
+    out property <length> badge-dot-size: 6px;
+    out property <color> badge-background: #0b0d12e6;
     // Card of a person and its round photo.
     out property <length> person-card-width: 128px;
     out property <length> person-photo-size: 112px;
@@ -225,6 +228,9 @@ export global Theme {
     }
 }
 
+// Color of the dot of a badge; `partial` is a ring.
+export enum BadgeTone { neutral, waiting, active, partial, good, bad }
+
 export struct CardData {
     id: string,
     title: string,
@@ -235,6 +241,11 @@ export struct CardData {
     has-image: bool,
     // True for an item without a context menu, such as a collection.
     no-menu: bool,
+    // Status written over the artwork; empty for none.
+    badge: string,
+    badge-tone: BadgeTone,
+    // True for a title that is not an item of the library: no hover card asks the server about it.
+    plain: bool,
 }
 
 export struct TrackRow {

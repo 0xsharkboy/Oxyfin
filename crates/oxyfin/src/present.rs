@@ -252,9 +252,8 @@ pub fn card(item: &ItemSummary) -> CardData {
         subtitle: subtitle.into(),
         progress: item.user.progress.unwrap_or(0.0),
         watched: item.user.played,
-        image: Default::default(),
-        has_image: false,
         no_menu: item.kind == ItemKind::BoxSet,
+        ..CardData::default()
     }
 }
 
