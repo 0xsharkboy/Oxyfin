@@ -2,6 +2,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use oxyfin_seerr::{
@@ -38,12 +39,16 @@ const PERSON_WIDTH: f32 = 112.0;
 enum Act {
     Movie,
     Show(Seasons),
+    Cancel(u64),
+    Delete(u64),
 }
 
 async fn act(client: SeerrClient, id: TitleId, act: Act) -> Result<(), SeerrError> {
     match act {
         Act::Movie => client.request_movie(id.tmdb).await,
         Act::Show(seasons) => client.request_show(id.tmdb, seasons).await,
+        Act::Cancel(request) => client.cancel_request(request).await,
+        Act::Delete(media) => client.delete_media(media).await,
     }
 }
 
@@ -58,6 +63,8 @@ pub(super) struct TitlePage {
     details: RefCell<Option<TitleDetails>>,
     actions: Cell<Actions>,
     picked: RefCell<BTreeSet<u32>>,
+    /// Titles whose deletion Seerr confirmed, until it says so itself.
+    deleted: RefCell<HashSet<TitleId>>,
     loads: PageLoads,
 }
 
@@ -104,6 +111,11 @@ impl TitlePage {
         seerr.set_title_viewport_y(0.0);
         seerr.set_dialog(SeerrDialog::None);
         self.show_actions(app);
+    }
+
+    /// The Jellyfin session ended.
+    pub(super) fn end_session(&self) {
+        self.deleted.borrow_mut().clear();
     }
 
     /// The account is known: a title that waited for it is read.
@@ -199,7 +211,20 @@ impl TitlePage {
         };
         let seerr = window.global::<Seerr>();
         let id = details.title.id;
+        let mut details = details;
+        let gone = {
+            use TitleStatus::{Available, Partial, Processing};
+            let mut deleted = self.deleted.borrow_mut();
+            if !matches!(details.title.status, Available | Partial | Processing) {
+                deleted.remove(&id);
+            }
+            deleted.contains(&id)
+        };
+        if gone {
+            details.title.status = TitleStatus::Deleted;
+        }
         let allowed = actions(&details, account, server, &quota);
+        let allowed = if gone { Actions::default() } else { allowed };
         self.actions.set(allowed);
         show_quota(app, quota);
         let texts = window.global::<SeerrTexts>();
@@ -256,6 +281,8 @@ impl TitlePage {
             RequestOffer::QuotaReached => SeerrOffer::QuotaReached,
         });
         seerr.set_can_open(actions.open_library);
+        seerr.set_can_cancel(actions.cancel.is_some());
+        seerr.set_can_delete(actions.delete.is_some());
     }
 
     /// Shows the people, then loads every image of the page.
@@ -373,6 +400,20 @@ impl TitlePage {
         }
     }
 
+    /// Cancels the request of the user, who confirmed.
+    pub(super) fn cancel(&self, app: &Rc<App>) {
+        if let Some(request) = self.actions.get().cancel {
+            self.run(app, Act::Cancel(request));
+        }
+    }
+
+    /// Deletes the media, which the user confirmed.
+    pub(super) fn delete(&self, app: &Rc<App>) {
+        if let Some(media) = self.actions.get().delete {
+            self.run(app, Act::Delete(media));
+        }
+    }
+
     /// Does `asked` unless something else is on its way, then reads the title again.
     fn run(&self, app: &Rc<App>, asked: Act) {
         let (Some(id), Some((client, _)), Some(window)) =
@@ -396,6 +437,9 @@ impl TitlePage {
                 return;
             }
             let page = &app.seerr.title;
+            if result.is_ok() && matches!(asked, Act::Delete(_)) {
+                page.deleted.borrow_mut().insert(id);
+            }
             // The tab may show the title, whatever page is on screen by now.
             app.seerr.tab.changed(app);
             if page.load.get() != load {
@@ -409,6 +453,9 @@ impl TitlePage {
                     if let Some(window) = app.window() {
                         let problem = problem_of(&error);
                         window.global::<Seerr>().set_title_notice(problem);
+                    }
+                    if error == SeerrError::Unconfirmed {
+                        return page.set_busy(app, false);
                     }
                 }
             }

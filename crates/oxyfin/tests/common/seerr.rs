@@ -155,6 +155,15 @@ impl Stage {
         Ok(())
     }
 
+    /// Clicks the last button `label`, the one of the dialog over the page.
+    pub async fn confirm(&self, label: &str) -> Result<(), String> {
+        let button = ElementHandle::find_by_accessible_label(&self.window, label)
+            .last()
+            .ok_or_else(|| format!("no button {label}"))?;
+        click(&self.window, &button);
+        Ok(())
+    }
+
     /// Clicks the field `label` and types `text` in it.
     pub async fn write(&self, label: &str, text: &str) -> Result<(), String> {
         let field = wait_role(&self.window, label, AccessibleRole::TextInput).await?;

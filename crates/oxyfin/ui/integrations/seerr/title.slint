@@ -126,6 +126,22 @@ export component SeerrTitleScreen inherits Rectangle {
                             Seerr.request();
                         }
                     }
+                    if Seerr.can-cancel: Button {
+                        label: @tr("Cancel request");
+                        style: ButtonStyle.secondary;
+                        enabled: !Seerr.title-busy;
+                        clicked => {
+                            Seerr.dialog = SeerrDialog.cancel;
+                        }
+                    }
+                    if Seerr.can-delete: Button {
+                        label: @tr("Delete media");
+                        style: ButtonStyle.secondary;
+                        enabled: !Seerr.title-busy;
+                        clicked => {
+                            Seerr.dialog = SeerrDialog.delete;
+                        }
+                    }
                 }
 
                 if root.loaded && Seerr.people.length > 0: VerticalLayout {

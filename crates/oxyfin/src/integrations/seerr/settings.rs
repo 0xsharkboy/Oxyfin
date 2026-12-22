@@ -62,6 +62,7 @@ pub(super) fn problem_of(error: &SeerrError) -> SeerrProblem {
         SeerrError::OtherAccount => SeerrProblem::OtherAccount,
         SeerrError::NotAllowed => SeerrProblem::NotAllowed,
         SeerrError::QuotaReached => SeerrProblem::QuotaReached,
+        SeerrError::Unconfirmed => SeerrProblem::Unconfirmed,
         SeerrError::Blocklisted => SeerrProblem::Blocklisted,
         SeerrError::AlreadyRequested => SeerrProblem::AlreadyRequested,
         SeerrError::NothingToRequest => SeerrProblem::NothingToRequest,

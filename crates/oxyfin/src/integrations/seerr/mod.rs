@@ -117,6 +117,18 @@ impl SeerrController {
             }
         });
         let this = app.clone();
+        seerr.on_cancel_request(move || {
+            if let Some(app) = this.upgrade() {
+                app.seerr.title.cancel(&app);
+            }
+        });
+        let this = app.clone();
+        seerr.on_delete_media(move || {
+            if let Some(app) = this.upgrade() {
+                app.seerr.title.delete(&app);
+            }
+        });
+        let this = app.clone();
         seerr.on_open_library(move || {
             if let Some(app) = this.upgrade() {
                 app.seerr.title.open_library(&app);
@@ -140,6 +152,7 @@ impl SeerrController {
     /// also signs out of Seerr.
     pub(crate) fn session_ended(&self, app: &App, end: SessionEnd) {
         self.jellyfin.borrow_mut().take();
+        self.title.end_session();
         let link = self.clear(app);
         if let (Some(link), SessionEnd::SignOut) = (link, end) {
             app.spawn(async move { link.client.sign_out().await }, |_, ()| {});
