@@ -254,7 +254,80 @@ component SeasonsDialog inherits Dialog {
     }
 }
 
+// Asks before something that cannot be taken back. The focus starts on the harmless answer.
+component ConfirmDialog inherits Dialog {
+    in property <string> text;
+    in property <string> warning;
+    in property <string> keep;
+    in property <string> action;
+    in property <bool> danger;
+    callback confirmed();
+
+    dismissed => {
+        Seerr.dialog = SeerrDialog.none;
+    }
+    focus-first => {
+        keep-button.focus();
+    }
+    focus-last => {
+        confirm-button.focus();
+    }
+    init => {
+        keep-button.focus();
+    }
+
+    if root.text != "": BodyText {
+        text: root.text;
+        color: Theme.text-secondary;
+        wrap: word-wrap;
+    }
+    if root.warning != "": BodyStrongText {
+        text: root.warning;
+        color: Theme.danger;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: Theme.space-md;
+
+        keep-button := Button {
+            label: root.keep;
+            style: ButtonStyle.secondary;
+            clicked => {
+                root.dismissed();
+            }
+        }
+        confirm-button := Button {
+            label: root.action;
+            style: root.danger ? ButtonStyle.danger : ButtonStyle.primary;
+            clicked => {
+                root.confirmed();
+            }
+        }
+    }
+}
+
 // The dialogs of the page of a title.
 export component SeerrDialogs inherits Rectangle {
     if Seerr.dialog == SeerrDialog.seasons: SeasonsDialog { }
+    if Seerr.dialog == SeerrDialog.cancel: ConfirmDialog {
+        title: @tr("Cancel your request for {}?", Seerr.title.title);
+        text: Seerr.title.approved ? @tr("A download already started is not stopped.") : "";
+        keep: @tr("Keep it");
+        action: @tr("Cancel request");
+        confirmed => {
+            Seerr.cancel-request();
+        }
+    }
+    if Seerr.dialog == SeerrDialog.delete: ConfirmDialog {
+        title: Seerr.title.show ? @tr("Delete all of {} and its files?", Seerr.title.title) : @tr("Delete {} and its files?", Seerr.title.title);
+        text: Seerr.title.show ? @tr("The whole series is removed from the server, for everyone, including seasons you did not request.") : @tr("The movie is removed from the server, for everyone.");
+        warning: @tr("This cannot be undone.");
+        keep: @tr("Keep it");
+        action: @tr("Delete media");
+        danger: true;
+        confirmed => {
+            Seerr.delete-media();
+        }
+    }
 }

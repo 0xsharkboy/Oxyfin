@@ -4,7 +4,7 @@ import { ContextMenu } from "context_menu.slint";
 import { Pointed } from "pointed.slint";
 import { BodyStrongText } from "text.slint";
 
-export enum ButtonStyle { primary, secondary, ghost }
+export enum ButtonStyle { primary, secondary, ghost, danger }
 
 // Action button of the reference design: primary for the main action, secondary and ghost for the others.
 export component Button inherits Rectangle {
@@ -18,7 +18,7 @@ export component Button inherits Rectangle {
     out property <bool> ring: focus.has-focus && root.enabled;
     callback clicked();
 
-    property <color> foreground: style == ButtonStyle.primary ? Theme.text-on-accent : Theme.text-primary;
+    property <color> foreground: style == ButtonStyle.primary || style == ButtonStyle.danger ? Theme.text-on-accent : Theme.text-primary;
 
     accessible-role: button;
     accessible-label: label;
@@ -39,9 +39,9 @@ export component Button inherits Rectangle {
     }
 
     border-radius: Theme.radius-md;
-    background: style == ButtonStyle.primary ? Theme.accent : style == ButtonStyle.secondary ? Theme.bg-hover : (touch.has-hover && enabled ? Theme.bg-hover : transparent);
+    background: style == ButtonStyle.primary ? Theme.accent : style == ButtonStyle.danger ? Theme.danger : style == ButtonStyle.secondary ? Theme.bg-hover : (touch.has-hover && enabled ? Theme.bg-hover : transparent);
     border-width: root.ring ? Theme.border-focus : style == ButtonStyle.ghost ? Theme.border-thin : 0;
-    border-color: root.ring ? (style == ButtonStyle.primary ? Theme.text-primary : Theme.accent) : Theme.border-default;
+    border-color: root.ring ? (style == ButtonStyle.primary || style == ButtonStyle.danger ? Theme.text-primary : Theme.accent) : Theme.border-default;
     opacity: enabled ? 1 : Theme.disabled-opacity;
 
     function activate() {
