@@ -832,3 +832,10 @@ jobs:
               --prerelease="$prerelease" --notes-file "$RUNNER_TEMP/notes.md"
           fi
           gh release view "$TAG" --json url,isPrerelease,assets --jq '{url, isPrerelease, assets: [.assets[].name]}'
+      - name: Trigger website rebuild
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [[ -n "$VERCEL_DEPLOY_HOOK_URL" ]]; then
+            curl -fsSL -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          fi
