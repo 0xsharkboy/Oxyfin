@@ -25,6 +25,7 @@
       <li>Playback through libmpv with hardware decoding, resume and progress sync</li>
       <li>Skip intros and credits, chapters, trickplay thumbnails, subtitle search and streaming quality choice</li>
       <li>Media keys and system media controls, and an optional Discord presence</li>
+      <li>Requests for titles missing from your library, with an optional Seerr server</li>
       <li>English and French interface</li>
     </ul>
   </description>
@@ -91,6 +92,23 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.3.0" date="2026-12-23">
+      <description>
+        <p>
+          Oxyfin 1.3.0 connects to your Seerr server (formerly Jellyseerr): find the movies and
+          shows missing from your library, request them and follow them without leaving the app.
+        </p>
+        <ul>
+          <li>A Seerr server is connected in the settings with your Jellyfin account, through Quick Connect (Seerr 3.4.0 or later) or your password, which is never kept</li>
+          <li>A Requests tab searches Seerr and shows trending and popular titles, your requests with their status, and how many you have left</li>
+          <li>A movie, or the seasons you choose of a show, is requested from its page</li>
+          <li>Your requests can be cancelled, and their media deleted when your account may</li>
+          <li>The search of the library also shows the titles it is missing</li>
+          <li>Without a Seerr server, nothing changes and nothing is contacted</li>
+        </ul>
+      </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v1.3.0</url>
+    </release>
     <release version="1.2.0" date="2026-12-22">
       <description>
         <p>

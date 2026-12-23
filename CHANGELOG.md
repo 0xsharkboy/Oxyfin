@@ -2,6 +2,29 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
+## 1.3.0 (2026-12-23)
+
+### Features
+
+- **seerr**: add the Seerr client crate
+- **seerr**: sign in with Quick Connect or a password
+- **seerr**: read titles and what the account may do with them
+- **seerr**: request, cancel and delete titles
+- **core**: keep the connection of an integration
+- **core**: cache images from other sources
+- **ui**: connect a Seerr server in the settings
+- **ui**: let a card carry a badge
+- **ui**: add the Requests tab
+- **ui**: request movies and seasons
+- **ui**: cancel requests and delete their media
+- **ui**: show titles missing from the library in search
+
+### Bug fixes
+
+- **seerr**: report a deletion answered "not found"
+- **seerr**: escape the asterisks of a search
+- **ui**: follow what the user asked Seerr for
+- **ci**: give the macOS disk image an explicit size
 ## 1.2.0 (2026-12-22)
 
 ### Features
