@@ -118,9 +118,11 @@ cp -R "$app" "$stage/"
 ln -s /Applications "$stage/Applications"
 dmg=$out_dir/oxyfin-$version-macos-universal.dmg
 rm -f "$dmg"
+# Left to itself, hdiutil can make the volume too small for its content.
+size=$(($(du -sm "$stage" | cut -f1) * 5 / 4 + 16))
 # hdiutil sometimes fails with "Resource busy" on hosted runners; a retry clears it.
 for attempt in 1 2 3; do
-    if hdiutil create -volname Oxyfin -srcfolder "$stage" -ov -format UDZO "$dmg"; then
+    if hdiutil create -volname Oxyfin -srcfolder "$stage" -size "${size}m" -ov -format UDZO "$dmg"; then
         break
     fi
     if [ "$attempt" = 3 ]; then
