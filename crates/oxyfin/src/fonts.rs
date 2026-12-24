@@ -124,6 +124,37 @@ fn has_drawn_table(mut file: impl Read + Seek, index: u32) -> io::Result<bool> {
     Ok(false)
 }
 
+/// Family of [`write_subtitle_font`].
+#[cfg(feature = "mpv")]
+pub const SUBTITLE_FAMILY: &str = "Inter";
+
+/// Writes the font of plain text subtitles in `dir`, for mpv, which reads fonts from files only.
+/// Files already there are kept when they are intact.
+#[cfg(feature = "mpv")]
+pub fn write_subtitle_font(dir: &std::path::Path) -> std::io::Result<()> {
+    const FILES: [(&str, &[u8]); 2] = [
+        (
+            "Inter-Regular.ttf",
+            include_bytes!("../ui/fonts/Inter-Regular.ttf"),
+        ),
+        (
+            "Inter-Bold.ttf",
+            include_bytes!("../ui/fonts/Inter-Bold.ttf"),
+        ),
+    ];
+    std::fs::create_dir_all(dir)?;
+    for (name, bytes) in FILES {
+        let file = dir.join(name);
+        if std::fs::read(&file).is_ok_and(|found| found == bytes) {
+            continue;
+        }
+        let partial = dir.join(format!("{name}.{}", std::process::id()));
+        std::fs::write(&partial, bytes)?;
+        std::fs::rename(&partial, &file)?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -241,5 +272,23 @@ mod tests {
         });
         drop(query);
         assert_eq!(first, Some(outlines));
+    }
+
+    #[cfg(feature = "mpv")]
+    #[test]
+    fn the_subtitle_font_is_written_and_repaired() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("cache/fonts");
+        write_subtitle_font(&dir).unwrap();
+        let regular = dir.join("Inter-Regular.ttf");
+        assert_eq!(std::fs::read(&regular).unwrap(), inter(&[]));
+        std::fs::write(&regular, b"cut").unwrap();
+        write_subtitle_font(&dir).unwrap();
+        assert_eq!(std::fs::read(&regular).unwrap(), inter(&[]));
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "no leftovers");
+
+        let taken = root.path().join("file");
+        std::fs::write(&taken, b"").unwrap();
+        assert!(write_subtitle_font(&taken).is_err());
     }
 }
