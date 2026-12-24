@@ -1,4 +1,7 @@
-//! A file of the certificate authorities macOS trusts for TLS, for mpv to verify HTTPS streams.
+//! A file of the certificate authorities the system trusts for TLS, for mpv to verify HTTPS
+//! streams, where its libmpv cannot ask the system: macOS and Android.
+//!
+//! On Android, the app lists the authorities itself and [`write`] puts them in the file.
 //!
 //! The libmpv of the macOS package verifies with OpenSSL, which reads files and not the
 //! Keychain. The bundle holds the roots the trust settings of the Keychain trust for TLS,
@@ -18,8 +21,11 @@ const SYSTEM_BUNDLE: &str = "/etc/ssl/cert.pem";
 const BEGIN: &str = "-----BEGIN CERTIFICATE-----";
 const END: &str = "-----END CERTIFICATE-----";
 
+#[cfg(any(target_os = "macos", test))]
 const RESULT_TRUST_ROOT: i64 = 1;
+#[cfg(any(target_os = "macos", test))]
 const RESULT_TRUST_AS_ROOT: i64 = 2;
+#[cfg(any(target_os = "macos", test))]
 const RESULT_DENY: i64 = 3;
 
 /// Exports the bundle to `path` the first time it is called in this process, and returns
@@ -62,6 +68,7 @@ pub fn export(path: &Path) -> io::Result<()> {
 }
 
 /// What trust settings decide for a certificate.
+#[cfg(any(target_os = "macos", test))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Trust {
     Root,
@@ -69,6 +76,7 @@ enum Trust {
 }
 
 /// The `kSecTrustSettingsResult` of an entry.
+#[cfg(any(target_os = "macos", test))]
 #[derive(Debug, Clone, Copy)]
 enum Outcome {
     /// No result, which means trusting as a root.
@@ -79,6 +87,7 @@ enum Outcome {
 }
 
 /// One entry of the trust settings of a certificate in one domain.
+#[cfg(any(target_os = "macos", test))]
 #[derive(Debug, Clone, Copy)]
 struct Entry {
     /// Whether the entry is for the SSL policy or for no policy at all.
@@ -88,6 +97,7 @@ struct Entry {
     result: Outcome,
 }
 
+#[cfg(any(target_os = "macos", test))]
 fn malformed(what: &str) -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,
@@ -98,6 +108,7 @@ fn malformed(what: &str) -> io::Error {
 /// The decision of the trust settings of a certificate in one domain, if they make one for TLS.
 /// `entries` is `None` when the settings came without their array, which fails like any
 /// malformed entry.
+#[cfg(any(target_os = "macos", test))]
 fn decide(entries: Option<&[Entry]>) -> io::Result<Option<Trust>> {
     let entries = entries.ok_or_else(|| malformed("no settings array"))?;
     if entries
@@ -129,10 +140,16 @@ fn decide(entries: Option<&[Entry]>) -> io::Result<Option<Trust>> {
 /// The decision for a certificate from its settings in the user, admin and system domains,
 /// each `None` where the certificate has no settings. The first domain that decides wins; a
 /// certificate of the system domain that nothing decides on is a system root, so trusted.
+#[cfg(any(target_os = "macos", test))]
 fn resolve([user, admin, system]: [Option<Option<Trust>>; 3]) -> Option<Trust> {
     user.flatten()
         .or(admin.flatten())
         .or_else(|| system.map(|decision| decision.unwrap_or(Trust::Root)))
+}
+
+/// Writes the certificates `ders` to `path`, one after the other. Without any, nothing is written.
+pub fn write(path: &Path, ders: &[Vec<u8>]) -> io::Result<()> {
+    write_atomically(path, &merge(ders, &[], ""))
 }
 
 fn write_atomically(path: &Path, contents: &str) -> io::Result<()> {
@@ -631,6 +648,18 @@ mod tests {
     fn an_unterminated_certificate_is_dropped() {
         let system = format!("{}{BEGIN}\nYmFy\n", pem("Zm9v"));
         assert_eq!(merge(&[], &[], &system), pem("Zm9v"));
+    }
+
+    #[test]
+    fn written_certificates_read_back_the_same() {
+        let dir = std::env::temp_dir().join(format!("oxyfin-ca-write-{}", std::process::id()));
+        let path = dir.join("tls-ca.pem");
+        assert!(write(&path, &[]).is_err());
+        assert!(!path.exists());
+        write(&path, &[b"foo".to_vec(), b"bar".to_vec()]).unwrap();
+        let written = fs::read_to_string(&path).unwrap();
+        assert_eq!(pem_bodies(&written).collect::<Vec<_>>(), ["Zm9v", "YmFy"]);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

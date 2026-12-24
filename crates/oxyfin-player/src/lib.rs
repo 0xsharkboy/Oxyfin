@@ -1,6 +1,6 @@
 //! Safe libmpv wrapper and OpenGL video rendering for Oxyfin.
 
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", target_os = "android", test))]
 pub mod ca_bundle;
 mod error;
 #[cfg(feature = "mpv")]
