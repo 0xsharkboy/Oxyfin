@@ -1,6 +1,8 @@
 //! What Oxyfin asks of Android itself. Call [`init`] before anything else.
 
 mod authorities;
+#[cfg(feature = "mpv")]
+mod gl_state;
 
 #[cfg(feature = "mpv")]
 use std::ffi::{c_int, c_void};
@@ -14,6 +16,8 @@ use jni::refs::Global;
 use jni::{Env, JavaVM, jni_sig, jni_str};
 
 pub use authorities::trusted_authorities;
+#[cfg(feature = "mpv")]
+pub(crate) use gl_state::GlGuard;
 
 static APP: OnceLock<AndroidApp> = OnceLock::new();
 

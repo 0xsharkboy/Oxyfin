@@ -107,7 +107,7 @@ impl Player {
             for (name, value) in embedding_options(options.video_output) {
                 init.set_option(name, value)?;
             }
-            init.set_option("hwdec", "auto-safe")?;
+            init.set_option("hwdec", default_hwdec(cfg!(target_os = "android")))?;
             // mpv keeps up to 150 MiB ahead and 50 MiB behind for network streams by default.
             init.set_option(
                 "demuxer-max-bytes",
@@ -700,6 +700,16 @@ fn trim_number(value: f64, decimals: usize) -> String {
     }
 }
 
+/// How mpv decodes unless the user chose otherwise. "auto-safe" leaves out the direct MediaCodec
+/// decoding, which needs no copy through RAM.
+fn default_hwdec(android: bool) -> &'static str {
+    if android {
+        "mediacodec,mediacodec-copy"
+    } else {
+        "auto-safe"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -718,6 +728,12 @@ mod tests {
 
     fn number(player: &Player, name: &str) -> f64 {
         read(player, name).unwrap().parse().unwrap()
+    }
+
+    #[test]
+    fn android_decodes_with_mediacodec() {
+        assert_eq!(default_hwdec(true), "mediacodec,mediacodec-copy");
+        assert_eq!(default_hwdec(false), "auto-safe");
     }
 
     #[test]

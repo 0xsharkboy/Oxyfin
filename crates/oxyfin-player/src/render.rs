@@ -2,6 +2,7 @@
 
 use std::ffi::{CStr, CString, c_void};
 use std::marker::PhantomData;
+use std::mem::ManuallyDrop;
 use std::sync::Arc;
 
 use glow::HasContext;
@@ -9,6 +10,8 @@ use libmpv2::Mpv;
 use libmpv2::render::{OpenGLInitParams, RenderContext, RenderParam, RenderParamApiType};
 use raw_window_handle::{DisplayHandle, RawDisplayHandle};
 
+#[cfg(target_os = "android")]
+use crate::android::GlGuard;
 use crate::error::describe;
 use crate::{Player, PlayerError, VideoOutput};
 
@@ -53,9 +56,8 @@ fn load_gl_symbol(loader: &GlLoader, name: &str) -> *mut c_void {
 /// [`render`]: VideoRenderer::render
 /// [`report_swap`]: VideoRenderer::report_swap
 pub struct VideoRenderer {
-    // Fields drop in declaration order: the render context must go before the
-    // `Arc` that keeps the core it borrows alive.
-    ctx: RenderContext<'static>,
+    // Dropped by hand, before the `Arc` that keeps the core it borrows alive.
+    ctx: ManuallyDrop<RenderContext<'static>>,
     gl: glow::Context,
     platform: Option<GlPlatform>,
     _mpv: Arc<Mpv>,
@@ -124,15 +126,18 @@ impl VideoRenderer {
 
         // SAFETY: the `Mpv` lives in the heap allocation of the `Arc`, which
         // never moves and is kept alive by the `_mpv` field of the returned
-        // renderer. `ctx` is declared before `_mpv`, so the context is freed
-        // before that `Arc` is released, and the borrow never outlives the core.
+        // renderer. Dropping the renderer frees the context first, so the borrow
+        // never outlives the core.
         let core: &'static Mpv = unsafe { &*Arc::as_ptr(&mpv) };
-        let ctx = core
-            .create_render_context(params)
-            .map_err(|e| PlayerError::Render(describe(&e)))?;
+        let ctx = {
+            #[cfg(target_os = "android")]
+            let _state = GlGuard::new(&gl);
+            core.create_render_context(params)
+                .map_err(|e| PlayerError::Render(describe(&e)))?
+        };
 
         let renderer = Self {
-            ctx,
+            ctx: ManuallyDrop::new(ctx),
             gl,
             platform,
             _mpv: mpv,
@@ -150,6 +155,8 @@ impl VideoRenderer {
     pub fn render(&self, width: u32, height: u32) -> Result<(), PlayerError> {
         let width = i32::try_from(width).map_err(|e| PlayerError::Render(e.to_string()))?;
         let height = i32::try_from(height).map_err(|e| PlayerError::Render(e.to_string()))?;
+        #[cfg(target_os = "android")]
+        let _state = GlGuard::new(&self.gl);
         self.ctx
             .update()
             .map_err(|e| PlayerError::Render(describe(&e)))?;
@@ -207,6 +214,10 @@ impl Drop for VideoRenderer {
         // libmpv2 frees the update callback before the render context, so mpv
         // could still call it; a capture-free callback has nothing to free.
         self.ctx.set_update_callback(|| {});
+        #[cfg(target_os = "android")]
+        let _state = GlGuard::new(&self.gl);
+        // SAFETY: nothing uses the context after this, the only place that drops it.
+        unsafe { ManuallyDrop::drop(&mut self.ctx) };
     }
 }
 
