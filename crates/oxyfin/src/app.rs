@@ -697,7 +697,7 @@ impl App {
     fn create_player(&self, id: GenerationId, item: ItemId, mode: PlayMode) {
         let from = self.state.borrow().screen();
         use oxyfin_core::player_events;
-        use oxyfin_player::{MPV_CONFIG_FILE, Player, PlayerOptions};
+        use oxyfin_player::{MPV_CONFIG_FILE, Player, PlayerOptions, SubtitleFont};
 
         self.creating_player.set(Some(id));
         let runtime = self.runtime.clone();
@@ -706,6 +706,7 @@ impl App {
             log::info!("mpv options from {}", user_config.display());
         }
         let buffer = self.manager.playback_prefs().buffer;
+        let fonts_dir = self.paths.cache_dir.join("fonts");
         let options = PlayerOptions {
             volume: Some(self.manager.volume()),
             cache_ahead: Some(buffer.ahead_bytes()),
@@ -723,6 +724,20 @@ impl App {
                             ca_file: options
                                 .ca_file
                                 .filter(|file| oxyfin_player::ca_bundle::prepare(file)),
+                            ..options
+                        };
+                        let subtitle_font = match crate::fonts::write_subtitle_font(&fonts_dir) {
+                            Ok(()) => Some(SubtitleFont {
+                                family: crate::fonts::SUBTITLE_FAMILY.to_owned(),
+                                dir: fonts_dir,
+                            }),
+                            Err(error) => {
+                                log::warn!("subtitle font not written: {error}");
+                                None
+                            }
+                        };
+                        let options = PlayerOptions {
+                            subtitle_font,
                             ..options
                         };
                         let (sink, events) = player_events();

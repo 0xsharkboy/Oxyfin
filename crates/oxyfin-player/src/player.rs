@@ -50,6 +50,18 @@ pub struct PlayerOptions {
     /// Bytes of media the demuxer keeps behind the position, so short seeks back need no new
     /// request; 16 MiB when `None`. A [`MPV_CONFIG_FILE`] can override it.
     pub cache_behind: Option<u64>,
+    /// Font of the subtitles that name none; the system's `sans-serif` when `None`. A
+    /// [`MPV_CONFIG_FILE`] can override it, and a `fonts` directory beside the file replaces it.
+    pub subtitle_font: Option<SubtitleFont>,
+}
+
+/// A font family read from files rather than from the system.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubtitleFont {
+    /// Name of the family.
+    pub family: String,
+    /// Directory of its files, which libmpv loads into memory.
+    pub dir: PathBuf,
 }
 
 /// A libmpv player instance.
@@ -103,6 +115,13 @@ impl Player {
             .as_deref()
             .filter(|file| file.is_file())
             .and_then(Path::to_str);
+        // mpv reads the `fonts` directory beside the file only while `sub-fonts-dir` is unset.
+        let own_fonts = user_config.is_some_and(|dir| Path::new(dir).join("fonts").is_dir());
+        let subtitle_font = options
+            .subtitle_font
+            .as_ref()
+            .filter(|_| !own_fonts)
+            .and_then(|font| Some((font.family.as_str(), font.dir.to_str()?)));
         let mpv = Mpv::with_initializer(|init| {
             for (name, value) in embedding_options(options.video_output) {
                 init.set_option(name, value)?;
@@ -125,6 +144,16 @@ impl Player {
             init.set_option("correct-downscaling", "no")?;
             if let Some(file) = ca_file {
                 init.set_option("tls-ca-file", file)?;
+            }
+            if let Some((family, dir)) = subtitle_font {
+                match init.set_option("sub-fonts-dir", dir) {
+                    // An older libmpv cannot read the files, so the family would not be found.
+                    Err(libmpv2::Error::Raw(code)) if is_not_found(code) => {}
+                    other => {
+                        other?;
+                        init.set_option("sub-font", family)?;
+                    }
+                }
             }
             if let Some(volume) = options.volume {
                 init.set_option("volume", volume.clamp(0.0, 100.0))?;
@@ -823,6 +852,62 @@ mod tests {
         assert_eq!(number(&player, "demuxer-max-bytes"), 64.0 * 1024.0 * 1024.0);
         assert_eq!(read(&player, "vo").unwrap(), "null");
         assert_eq!(read(&player, "keep-open").unwrap(), "yes");
+    }
+
+    /// A player given the family `Bundled`, with `conf` as its `mpv.conf` when given, beside a
+    /// `fonts` directory when `own_fonts`. Returns its `sub-font` and `sub-fonts-dir`.
+    fn subtitle_font(test: &str, conf: Option<&str>, own_fonts: bool) -> (String, String) {
+        let dir = std::env::temp_dir().join(format!("oxyfin-{test}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        if let Some(conf) = conf {
+            std::fs::write(dir.join(MPV_CONFIG_FILE), conf).unwrap();
+        }
+        if own_fonts {
+            std::fs::create_dir(dir.join("fonts")).unwrap();
+        }
+        let options = PlayerOptions {
+            video_output: VideoOutput::None,
+            config_dir: Some(dir.clone()),
+            subtitle_font: Some(SubtitleFont {
+                family: "Bundled".to_owned(),
+                dir: PathBuf::from("/bundled"),
+            }),
+            ..PlayerOptions::default()
+        };
+        let player = Player::new(options, |_| {}).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        (
+            read(&player, "sub-font").unwrap(),
+            read(&player, "sub-fonts-dir").unwrap(),
+        )
+    }
+
+    #[test]
+    fn plain_subtitles_use_the_font_given() {
+        let (family, dir) = subtitle_font("sub-font", None, false);
+        assert_eq!((family.as_str(), dir.as_str()), ("Bundled", "/bundled"));
+        assert_eq!(read(&headless(), "sub-font").unwrap(), "sans-serif");
+    }
+
+    #[test]
+    fn a_user_mpv_conf_chooses_the_subtitle_font() {
+        let (family, _) = subtitle_font("sub-font-conf", Some("sub-font=Mine\n"), false);
+        assert_eq!(family, "Mine");
+        let (family, _) = subtitle_font("sub-font-other", Some("hwdec=no\n"), false);
+        assert_eq!(family, "Bundled");
+    }
+
+    #[test]
+    fn the_fonts_directory_of_the_user_stays_in_use() {
+        let (family, dir) = subtitle_font("sub-font-own", Some("sub-font=Mine\n"), true);
+        assert_eq!(family, "Mine");
+        assert_ne!(dir, "/bundled");
+        let (family, _) = subtitle_font("sub-font-unused", None, true);
+        assert_eq!(
+            family, "Bundled",
+            "mpv ignores the directory without the file"
+        );
     }
 
     #[test]
