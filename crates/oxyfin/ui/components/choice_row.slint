@@ -1,0 +1,48 @@
+import { Theme } from "../theme.slint";
+import { Chip } from "chip.slint";
+import { CaptionText, LabelText } from "text.slint";
+
+// A setting picked among a few chips, with an optional caption under its label.
+export component ChoiceRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> caption;
+    in property <[string]> options;
+    in property <int> selected;
+    in property <bool> enabled: true;
+    callback chosen(index: int);
+
+    spacing: Theme.space-lg;
+
+    VerticalLayout {
+        width: 160px;
+        alignment: center;
+        spacing: Theme.space-2xs;
+
+        LabelText {
+            text: root.label;
+            wrap: word-wrap;
+        }
+        if !root.caption.is-empty: CaptionText {
+            text: root.caption;
+            wrap: word-wrap;
+        }
+    }
+    HorizontalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        spacing: Theme.space-sm;
+
+        for option[index] in root.options: VerticalLayout {
+            alignment: center;
+
+            Chip {
+                label: option;
+                selected: index == root.selected;
+                enabled: root.enabled;
+                clicked => {
+                    root.chosen(index);
+                }
+            }
+        }
+    }
+}
