@@ -12,6 +12,7 @@ use oxyfin_core::{
     TokenVault,
 };
 use oxyfin_core::{PlayMode, PlaybackCommand, Quality, UserState};
+use slint::platform::{Key, WindowEvent};
 use slint::{
     CloseRequestResponse, ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel,
 };
@@ -82,6 +83,9 @@ type PlaybackObserver = dyn Fn(&PlaybackCommand);
 /// Told whether the screen must stay on.
 type AwakeHandler = dyn Fn(bool);
 
+/// Leaves the app without closing it.
+type LeaveHandler = dyn Fn();
+
 /// Changes of a list that wait until nothing points at it.
 type Waiting = Vec<Box<dyn FnOnce(&Rc<App>)>>;
 
@@ -132,6 +136,7 @@ pub struct App {
     playing: RefCell<Playing>,
     awake: Cell<bool>,
     awake_handler: RefCell<Option<Rc<AwakeHandler>>>,
+    leave_handler: RefCell<Option<Rc<LeaveHandler>>>,
     sheets: RefCell<crate::images::SheetCache>,
     back_cache: RefCell<BackCache<Parked>>,
     waiting: RefCell<Waiting>,
@@ -219,6 +224,7 @@ impl App {
             playing: RefCell::default(),
             awake: Cell::new(false),
             awake_handler: RefCell::new(None),
+            leave_handler: RefCell::new(None),
             sheets: RefCell::default(),
             back_cache: RefCell::default(),
             waiting: RefCell::default(),
@@ -1174,6 +1180,42 @@ impl App {
         self.suspended.set(false);
     }
 
+    /// Calls `handler` when the system Back key has nothing left to go back to.
+    pub fn set_leave_handler(&self, handler: impl Fn() + 'static) {
+        *self.leave_handler.borrow_mut() = Some(Rc::new(handler));
+    }
+
+    /// Answers the system Back key. Everything that can close does so on Escape, so that is tried
+    /// first.
+    fn go_back(self: &Rc<Self>) {
+        let Some(window) = self.window() else { return };
+        window.set_escape_unused(false);
+        let text = SharedString::from(Key::Escape);
+        for event in [
+            WindowEvent::KeyPressed { text: text.clone() },
+            WindowEvent::KeyReleased { text },
+        ] {
+            window.window().dispatch_event(event);
+        }
+        if !window.get_escape_unused() {
+            return;
+        }
+        let (screen, pages) = {
+            let state = self.state.borrow();
+            (state.screen(), state.stack().len())
+        };
+        if screen == Screen::QuickConnect {
+            self.dispatch(Msg::CloseQuickConnect);
+        } else if pages > 1 {
+            self.dispatch(Msg::Back);
+        } else {
+            let handler = self.leave_handler.borrow().clone();
+            if let Some(handler) = handler {
+                handler();
+            }
+        }
+    }
+
     /// Calls `handler` with `true` when the screen must stay on, and with `false` when it may
     /// sleep again.
     pub fn set_awake_handler(&self, handler: impl Fn(bool) + 'static) {
@@ -1838,6 +1880,15 @@ impl App {
         window.on_content_released(with(|app| app.content_released()));
         window.on_open_quick_connect(with(|app| app.sign_in.open_quick_connect(app)));
         window.on_cancel_quick_connect(with(|app| app.dispatch(Msg::CloseQuickConnect)));
+        window.on_system_back(with(|app| {
+            // Replayed once the Back key event is over: handling keys is not reentrant.
+            let this = app.this.clone();
+            Timer::single_shot(Duration::ZERO, move || {
+                if let Some(app) = this.upgrade() {
+                    app.go_back();
+                }
+            });
+        }));
         window.on_retry_quick_connect(with(|app| app.sign_in.start_quick_connect(app)));
         window.on_open_settings(with(|app| app.dispatch(Msg::OpenSettings)));
         window.on_close_settings(with(|app| app.dispatch(Msg::CloseSettings)));

@@ -254,6 +254,10 @@ export component AppWindow inherits Window {
     in-out property <bool> player-fullscreen-own;
     // Toggles fullscreen, from F11 on any screen and from the player controls.
     callback toggle-fullscreen();
+    // The Back key of a system that has one, on any screen.
+    callback system-back();
+    // Whether nothing used the last Escape: Slint reports every Escape as handled.
+    in-out property <bool> escape-unused;
     callback player-cursor-hidden(x: length, y: length);
     callback player-command-stop();
     callback player-command-retry();
@@ -362,6 +366,10 @@ export component AppWindow inherits Window {
     keys := FocusScope {
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
+            if event.text == Key.Back {
+                root.system-back();
+                return accept;
+            }
             if event.text == Key.F11 && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
                 root.toggle-fullscreen();
                 return accept;
@@ -385,6 +393,9 @@ export component AppWindow inherits Window {
             if event.text == "?" && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
                 Shortcuts.show();
                 return accept;
+            }
+            if event.text == Key.Escape {
+                root.escape-unused = true;
             }
             reject
         }
