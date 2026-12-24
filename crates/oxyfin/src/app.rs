@@ -135,9 +135,6 @@ pub struct App {
     media: RefCell<Option<Box<dyn crate::media::MediaSession>>>,
     #[cfg(all(target_os = "linux", feature = "mpv"))]
     inhibitor: RefCell<Option<crate::inhibit::Inhibitor>>,
-    discord: RefCell<Option<crate::discord::Discord>>,
-    #[cfg(feature = "mpv")]
-    posters: Option<Arc<oxyfin_core::Posters>>,
     folder_opener: RefCell<Rc<FolderOpener>>,
     clipboard: RefCell<Rc<Clipboard>>,
     /// Gives the language the system asks for.
@@ -158,6 +155,7 @@ pub struct App {
     pub(crate) hover: crate::hover::HoverController,
     pub(crate) menu: crate::menu::MenuController,
     pub(crate) prefetch: crate::prefetch::Prefetcher,
+    pub(crate) discord: crate::integrations::DiscordController,
     pub(crate) seerr: crate::integrations::SeerrController,
     #[cfg(feature = "update-check")]
     pub(crate) updates: crate::updates::Updates,
@@ -211,9 +209,6 @@ impl App {
             media: RefCell::new(None),
             #[cfg(all(target_os = "linux", feature = "mpv"))]
             inhibitor: RefCell::new(None),
-            discord: RefCell::new(None),
-            #[cfg(feature = "mpv")]
-            posters: crate::discord::posters(),
             folder_opener: RefCell::new(Rc::new(crate::logs::open_folder)),
             clipboard: RefCell::new(Rc::new(|window: &AppWindow, text: &str| {
                 window.invoke_copy_to_clipboard(text.into())
@@ -233,6 +228,7 @@ impl App {
             hover: Default::default(),
             menu: Default::default(),
             prefetch: Default::default(),
+            discord: Default::default(),
             seerr: Default::default(),
             #[cfg(feature = "update-check")]
             updates: Default::default(),
@@ -537,62 +533,15 @@ impl App {
         self.inhibitor.borrow_mut().take()
     }
 
-    /// Shows what plays on Discord while the setting is on, until
-    /// [`App::take_discord`].
-    pub fn start_discord(&self) {
-        match crate::discord::Discord::start(self.manager.discord()) {
-            Ok(discord) => {
-                discord.update(crate::discord::Update::Link(self.manager.discord_link()));
-                discord.update(crate::discord::Update::Active(
-                    self.state.borrow().screen() == Screen::Player,
-                ));
-                *self.discord.borrow_mut() = Some(discord);
-            }
-            Err(error) => log::warn!("cannot start the Discord activity: {error}"),
-        }
+    /// Starts the integrations that run beside the interface, until
+    /// [`App::stop_integrations`].
+    pub fn start_integrations(&self) {
+        self.discord.start(self);
     }
 
-    /// Takes the Discord activity, for `main` to clear it before exiting.
-    pub fn take_discord(&self) -> Option<crate::discord::Discord> {
-        self.discord.borrow_mut().take()
-    }
-
-    /// Looks for the public poster of `item` while Discord shows what plays,
-    /// and hands it to the activity.
-    #[cfg(feature = "mpv")]
-    fn find_poster(&self, item: &ItemId) {
-        if !self.manager.discord() {
-            return;
-        }
-        let Some(posters) = self.posters.clone() else {
-            return;
-        };
-        let Some(session) = self
-            .generation
-            .borrow()
-            .as_ref()
-            .map(|generation| generation.session.clone())
-        else {
-            return;
-        };
-        let item = item.clone();
-        self.spawn(
-            async move {
-                let url = posters.poster_of(&session, &item).await;
-                (item, url)
-            },
-            |app, (item, url)| {
-                if let Some(url) = url {
-                    app.discord_update(crate::discord::Update::Poster { item, url });
-                }
-            },
-        );
-    }
-
-    fn discord_update(&self, update: crate::discord::Update) {
-        if let Some(discord) = &*self.discord.borrow() {
-            discord.update(update);
-        }
+    /// Stops what [`App::start_integrations`] started, before exiting. Blocks for a second at most.
+    pub fn stop_integrations(&self) {
+        self.discord.shutdown();
     }
 
     #[cfg(all(target_os = "linux", feature = "mpv"))]
@@ -899,12 +848,7 @@ impl App {
         if crate::inhibit::concerns(&event) {
             self.inhibit_update(crate::inhibit::Update::Event(event.clone()));
         }
-        if let PlaybackEvent::Loading { item, .. } = &event {
-            self.find_poster(item);
-        }
-        if crate::discord::concerns(&event) {
-            self.discord_update(crate::discord::Update::Event(event.clone()));
-        }
+        self.discord.playback(self, &event);
         let chapters = match &event {
             PlaybackEvent::Chapters(chapters) => Some(chapters.clone()),
             _ => None,
@@ -1295,34 +1239,6 @@ impl App {
         }
         if let Some(window) = self.window() {
             self.show_languages(&window);
-        }
-    }
-
-    /// Saves whether Discord shows what plays and applies it at once; the
-    /// settings then show what is saved.
-    fn set_discord(&self, on: bool) {
-        if let Err(error) = self.manager.set_discord(on) {
-            log::error!("cannot save the Discord setting: {error}");
-            self.notify(Message::StorageError);
-        }
-        let on = self.manager.discord();
-        self.discord_update(crate::discord::Update::Enabled(on));
-        if let Some(window) = self.window() {
-            window.set_settings_discord(on);
-        }
-    }
-
-    /// Saves whether the Discord activity offers a button to the Oxyfin page
-    /// and applies it at once; the settings then show what is saved.
-    fn set_discord_link(&self, on: bool) {
-        if let Err(error) = self.manager.set_discord_link(on) {
-            log::error!("cannot save the Discord button setting: {error}");
-            self.notify(Message::StorageError);
-        }
-        let on = self.manager.discord_link();
-        self.discord_update(crate::discord::Update::Link(on));
-        if let Some(window) = self.window() {
-            window.set_settings_discord_link(on);
         }
     }
 
@@ -1775,6 +1691,7 @@ impl App {
                 }
             }
         };
+        self.discord.bind(&self.this, window);
         self.seerr.bind(&self.this, window);
         let this = self.this.clone();
         window.global::<crate::RequestsTab>().on_open(move || {
@@ -1808,18 +1725,6 @@ impl App {
                 && let Err(error) = app.manager.set_time_remaining(on)
             {
                 log::warn!("cannot save the time display: {error}");
-            }
-        });
-        let this = self.this.clone();
-        window.on_settings_discord_changed(move |on| {
-            if let Some(app) = this.upgrade() {
-                app.set_discord(on);
-            }
-        });
-        let this = self.this.clone();
-        window.on_settings_discord_link_changed(move |on| {
-            if let Some(app) = this.upgrade() {
-                app.set_discord_link(on);
             }
         });
         window.set_settings_updates_supported(cfg!(feature = "update-check"));
@@ -2145,6 +2050,7 @@ impl App {
                 let generation = Generation::new(id, session.clone(), &self.paths);
                 *self.generation.borrow_mut() = Some(generation);
                 let user = self.state.borrow().session().map(|s| s.user_name.clone());
+                self.discord.session_started(session.clone());
                 self.seerr
                     .session_started(self, session, user.unwrap_or_default());
             }
@@ -2168,6 +2074,7 @@ impl App {
                 self.waiting.borrow_mut().clear();
                 self.prefetch.stop();
                 self.library.end_generation();
+                self.discord.session_ended();
                 self.seerr.session_ended(self, end);
                 let generation = {
                     let mut current = self.generation.borrow_mut();
@@ -2222,7 +2129,6 @@ impl App {
                     self.media_update(crate::media::Update::Active(screen == Screen::Player));
                     #[cfg(all(target_os = "linux", feature = "mpv"))]
                     self.inhibit_update(crate::inhibit::Update::Active(screen == Screen::Player));
-                    self.discord_update(crate::discord::Update::Active(screen == Screen::Player));
                     let root = self.state.borrow().stack().first().cloned();
                     window.set_top_bar_page(top_bar_page(root.as_ref()));
                     if screen == Screen::Settings {
@@ -2232,8 +2138,6 @@ impl App {
                             self.manager.subtitle_style(),
                         ));
                         window.set_settings_start_fullscreen(self.manager.start_fullscreen());
-                        window.set_settings_discord(self.manager.discord());
-                        window.set_settings_discord_link(self.manager.discord_link());
                         window.set_settings_update_check(
                             self.manager.update_check() == oxyfin_core::UpdateCheck::On,
                         );
@@ -2254,6 +2158,7 @@ impl App {
                 self.series.shown(self, &screen);
                 self.person.shown(self, &screen);
                 self.collection.shown(self, &screen);
+                self.discord.shown(self, &screen);
                 self.seerr.shown(self, &screen);
             }
             Effect::Discard(screen) => {

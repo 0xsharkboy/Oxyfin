@@ -12,8 +12,6 @@ use slint::{BackendSelector, ComponentHandle, LogicalSize, PhysicalSize};
 
 /// How long the exit waits for the sessions still shutting down.
 const EXIT_GRACE: Duration = Duration::from_secs(3);
-/// How long the exit waits for the Discord activity to clear.
-const DISCORD_GRACE: Duration = Duration::from_secs(1);
 /// How long the window waits for the fallback fonts to be looked at.
 const FONTS_GRACE: Duration = Duration::from_millis(300);
 
@@ -129,7 +127,7 @@ fn run(paths: Paths) -> Result<(), Box<dyn std::error::Error>> {
     }
     #[cfg(all(target_os = "linux", feature = "mpv"))]
     app.start_inhibitor();
-    app.start_discord();
+    app.start_integrations();
     #[cfg(feature = "update-check")]
     match release_feed() {
         Ok(feed) => app.start_update_check(feed),
@@ -163,9 +161,7 @@ fn run(paths: Paths) -> Result<(), Box<dyn std::error::Error>> {
         log::warn!("cannot hide the window: {error}");
     }
 
-    if let Some(discord) = app.take_discord() {
-        discord.shutdown(DISCORD_GRACE);
-    }
+    app.stop_integrations();
     let pending = app.take_pending_ends();
     runtime.block_on(async {
         let deadline = tokio::time::Instant::now() + EXIT_GRACE;

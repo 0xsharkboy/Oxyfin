@@ -3713,6 +3713,7 @@ dependencies = [
  "log",
  "oxyfin-api",
  "oxyfin-core",
+ "oxyfin-discord",
  "oxyfin-player",
  "oxyfin-seerr",
  "raw-window-handle",
@@ -3759,6 +3760,22 @@ dependencies = [
  "tokio",
  "url",
  "uuid",
+ "wiremock",
+]
+
+[[package]]
+name = "oxyfin-discord"
+version = "1.3.0"
+dependencies = [
+ "log",
+ "oxyfin-api",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "url",
  "wiremock",
 ]
 

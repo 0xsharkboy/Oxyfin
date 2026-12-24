@@ -1,11 +1,9 @@
 //! What the Discord activity shows for the item playing.
 
-mod common;
-
 use std::time::Duration;
 
-use oxyfin_api::{ItemId, Tmdb};
-use oxyfin_core::{PlaybackTitle, Posters, Presence, presence_for};
+use oxyfin_api::{ClientInfo, ItemId, Server, UserId};
+use oxyfin_discord::{Posters, Presence, Title, Tmdb, presence_for};
 use serde_json::json;
 use url::Url;
 use wiremock::matchers::{method, path};
@@ -13,23 +11,21 @@ use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const NOW: i64 = 1_800_000_000;
 
-fn episode() -> PlaybackTitle {
-    PlaybackTitle {
+fn episode() -> Title {
+    Title {
         title: "The Pact".into(),
         series_name: Some("Les Veilleurs".into()),
         episode_label: Some("S02E05".into()),
         year: Some(2024),
-        artwork: None,
     }
 }
 
-fn movie(year: Option<i32>) -> PlaybackTitle {
-    PlaybackTitle {
+fn movie(year: Option<i32>) -> Title {
+    Title {
         title: "Night Train".into(),
         series_name: None,
         episode_label: None,
         year,
-        artwork: None,
     }
 }
 
@@ -171,7 +167,16 @@ async fn posters_show_the_series_of_an_episode_once_asked() {
         .await;
     let base = Url::parse(&format!("{}/", mock.uri())).unwrap();
     let posters = Posters::new(Tmdb::new(base, "token", "9.9.9").unwrap());
-    let session = common::session(&mock);
+    let session = Server::new(
+        &mock.uri(),
+        ClientInfo::new("Test Device", "test-device-id"),
+    )
+    .unwrap()
+    .restore_session(
+        "test-token",
+        UserId::from("0123456789abcdef0123456789abcdef"),
+        None,
+    );
     let poster = Some("https://image.tmdb.org/t/p/w500/s.jpg".to_owned());
     assert_eq!(
         posters.poster_of(&session, &ItemId::from("e1")).await,
