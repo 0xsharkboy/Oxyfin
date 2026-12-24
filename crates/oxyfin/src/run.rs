@@ -16,6 +16,9 @@ const DISCORD_GRACE: Duration = Duration::from_secs(1);
 /// How long the window waits for the fallback fonts to be looked at.
 const FONTS_GRACE: Duration = Duration::from_millis(300);
 
+/// The file of the cache directory with the authorities mpv trusts, on macOS and Android.
+pub const CA_FILE: &str = "tls-ca.pem";
+
 /// What a platform adds to the shared start-up. Every method does nothing by default.
 pub trait Host {
     /// The window exists and is not shown yet; the app does not exist yet.

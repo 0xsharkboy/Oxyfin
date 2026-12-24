@@ -740,7 +740,8 @@ impl App {
             cache_ahead: Some(buffer.ahead_bytes()),
             cache_behind: Some(buffer.behind_bytes()),
             config_dir: Some(self.paths.config_dir.clone()),
-            ca_file: cfg!(target_os = "macos").then(|| self.paths.cache_dir.join("tls-ca.pem")),
+            ca_file: cfg!(any(target_os = "macos", target_os = "android"))
+                .then(|| self.paths.cache_dir.join(crate::run::CA_FILE)),
             ..PlayerOptions::default()
         };
         self.spawn(

@@ -5,10 +5,10 @@ use std::cell::RefCell;
 use std::error::Error;
 use std::rc::{Rc, Weak};
 
-use oxyfin::run::Host;
+use oxyfin::run::{CA_FILE, Host};
 use oxyfin::{App, AppWindow, Platform, launch, logs};
 use oxyfin_core::{Paths, TokenVault};
-use oxyfin_player::android;
+use oxyfin_player::{android, ca_bundle};
 use slint::ComponentHandle;
 use slint::android::AndroidApp;
 use slint::android::android_activity::{MainEvent, PollEvent};
@@ -68,8 +68,30 @@ fn run(activity: AndroidApp, paths: Paths) -> Result<(), Box<dyn Error>> {
     if let Some(model) = android::device_model() {
         App::set_device_name(model);
     }
+    trust_authorities(&paths);
     let vault = TokenVault::file(&paths);
     oxyfin::run::run(paths, vault, &Phone)
+}
+
+/// Makes the API client and mpv trust what the user of the phone trusts, and nothing when that
+/// cannot be read.
+fn trust_authorities(paths: &Paths) {
+    let ders = android::trusted_authorities().unwrap_or_else(|error| {
+        log::error!("cannot read the trusted authorities, HTTPS will be refused: {error}");
+        Vec::new()
+    });
+    let trusted = oxyfin_api::set_trusted_authorities(ders);
+    log::info!(
+        "{} authorities trusted, {} skipped",
+        trusted.kept.len(),
+        trusted.skipped
+    );
+    let file = paths.cache_dir.join(CA_FILE);
+    // An old list could hold an authority the user no longer trusts.
+    let _ = std::fs::remove_file(&file);
+    if let Err(error) = ca_bundle::write(&file, &trusted.kept) {
+        log::error!("cannot write the authorities for mpv, HTTPS videos will be refused: {error}");
+    }
 }
 
 /// What a phone or a tablet adds to the shared start-up.

@@ -1,5 +1,7 @@
 //! What Oxyfin asks of Android itself. Call [`init`] before anything else.
 
+mod authorities;
+
 #[cfg(feature = "mpv")]
 use std::ffi::{c_int, c_void};
 use std::path::PathBuf;
@@ -10,6 +12,8 @@ use jni::errors::Result as JniResult;
 use jni::objects::{JObject, JString};
 use jni::refs::Global;
 use jni::{Env, JavaVM, jni_sig, jni_str};
+
+pub use authorities::trusted_authorities;
 
 static APP: OnceLock<AndroidApp> = OnceLock::new();
 

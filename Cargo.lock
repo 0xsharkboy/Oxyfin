@@ -3854,6 +3854,7 @@ dependencies = [
  "android_logger",
  "log",
  "oxyfin",
+ "oxyfin-api",
  "oxyfin-core",
  "oxyfin-player",
  "slint",

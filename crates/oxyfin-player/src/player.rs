@@ -123,6 +123,9 @@ impl Player {
             // for the full downscaling kernel: 4K content then drops frames on a 1080p display.
             #[cfg(target_os = "windows")]
             init.set_option("correct-downscaling", "no")?;
+            // mpv's default depends on the options it was built with.
+            #[cfg(target_os = "android")]
+            init.set_option("tls-verify", "yes")?;
             if let Some(file) = ca_file {
                 init.set_option("tls-ca-file", file)?;
             }

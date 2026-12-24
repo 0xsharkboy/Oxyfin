@@ -23,6 +23,7 @@ undocumented_unsafe_blocks = "warn"
 # All of it for Android only, so that nothing here changes the features of a desktop build.
 [target.'cfg(target_os = "android")'.dependencies]
 oxyfin = { path = "../oxyfin" }
+oxyfin-api = { path = "../oxyfin-api" }
 oxyfin-core = { path = "../oxyfin-core" }
 oxyfin-player = { path = "../oxyfin-player" }
 slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "backend-android-activity-06"] }
