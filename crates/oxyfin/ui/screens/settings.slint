@@ -1,4 +1,5 @@
 import { Theme, Messages } from "../theme.slint";
+import { Platform } from "../platform.slint";
 import { MouseBack } from "../components/mouse_back.slint";
 import { Button, ButtonStyle } from "../components/button.slint";
 import { TopBar, TopBarPage } from "../components/top_bar.slint";
@@ -349,7 +350,7 @@ export component SettingsScreen inherits Rectangle {
                     SettingSection {
                         title: @tr("Playback");
 
-                        ChoiceRow {
+                        if Platform.desktop: ChoiceRow {
                             label: @tr("Start in fullscreen");
                             caption: @tr("Also with --fullscreen");
                             options: [@tr("Off"), @tr("On")];
@@ -514,7 +515,7 @@ export component SettingsScreen inherits Rectangle {
                         }
                     }
 
-                    SettingSection {
+                    if Platform.desktop: SettingSection {
                         title: @tr("Integrations");
 
                         ChoiceRow {
@@ -621,7 +622,7 @@ export component SettingsScreen inherits Rectangle {
                                     root.copy-logs();
                                 }
                             }
-                            Button {
+                            if Platform.desktop: Button {
                                 label: @tr("Open folder");
                                 style: root.logs-copy-failed ? ButtonStyle.primary : ButtonStyle.secondary;
                                 clicked => {

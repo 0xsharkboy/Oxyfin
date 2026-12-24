@@ -43,6 +43,9 @@ use crate::{
 
 /// Logical size of the next episode thumbnail, as laid out by the toast.
 #[cfg(feature = "mpv")]
+/// The name given to [`App::set_device_name`].
+static DEVICE_NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
 const NEXT_UP_THUMB_WIDTH: f32 = 160.0;
 #[cfg(feature = "mpv")]
 const NEXT_UP_THUMB_HEIGHT: f32 = 90.0;
@@ -164,6 +167,12 @@ pub struct App {
 }
 
 impl App {
+    /// Names this device for the server, where the host name says nothing, as on a phone. The
+    /// first name given to the process is kept; it must come before [`App::new`].
+    pub fn set_device_name(name: String) {
+        let _ = DEVICE_NAME.set(name);
+    }
+
     /// Creates the application for `window`, then restores the saved session in the background.
     pub fn new(
         window: &AppWindow,
@@ -173,7 +182,8 @@ impl App {
     ) -> Result<Rc<App>, CoreError> {
         let config = Config::load_or_create(&paths)?;
         let hostname = gethostname::gethostname();
-        let name = device_name(hostname.to_str(), &config.device_id);
+        let name = DEVICE_NAME.get().map(String::as_str).or(hostname.to_str());
+        let name = device_name(name, &config.device_id);
         let manager = Arc::new(SessionManager::new(paths.clone(), vault, name)?);
         let app = Rc::new_cyclic(|this| App {
             this: this.clone(),

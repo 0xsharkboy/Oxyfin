@@ -1,0 +1,5 @@
+// What the platform the app runs on has, set before the window shows.
+export global Platform {
+    // False on a phone or a tablet, which have no window, file manager or Discord to deal with.
+    in property <bool> desktop: true;
+}
