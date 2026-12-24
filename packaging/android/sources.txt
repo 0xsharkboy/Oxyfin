@@ -1,0 +1,24 @@
+# What libmpv for Android is built from. build-libmpv.sh refuses anything else.
+#
+# git NAME COMMIT URL: a repository, with the submodules its commit names.
+# archive NAME SHA256 URL: a release archive. The checksum of curl was computed from the archive,
+# the others are the ones their projects publish. Not for the archives GitLab makes on demand,
+# whose compression changes from one download to the next.
+#
+# mpv-android holds the build scripts; the versions of its include/depinfo.sh are not used.
+
+git mpv-android 2353421a51399e751780e90ef594dd72f781ef26 https://github.com/mpv-android/mpv-android
+git mpv af4a2cd74959d5f734f3d772dae7362c661cf740 https://github.com/mpv-player/mpv
+git ffmpeg 74e4393595cf2b5857f0da925c4e0dd74ea306e5 https://github.com/FFmpeg/FFmpeg
+git libass cd8fce77b7d7886cee431d8a8b168779df518596 https://github.com/libass/libass
+git libplacebo aaafef9d3f42daadb89511a04a83f6355443abae https://github.com/haasn/libplacebo
+git dav1d ef5e10c2818d35027507dade73e3c7e3433d6b85 https://github.com/videolan/dav1d
+git freetype2 37515cf56ba3349656049edbed89ffc6f6466f2d https://gitlab.freedesktop.org/freetype/freetype.git
+git fontconfig fbe1d59967aabb7b05e785c7a86704a1ece8fa6f https://gitlab.freedesktop.org/fontconfig/fontconfig.git
+git libxml2 96498992efa48d52b0e8b83058bd88dbdaf153c1 https://gitlab.gnome.org/GNOME/libxml2.git
+archive mbedtls bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2
+archive fribidi 1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz
+archive harfbuzz e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz
+archive unibreak ac0dcc96c395bc86ff7f86f6b91d8b45bc8c39db775f3f1e73f947a11520737b https://github.com/adah1972/libunibreak/releases/download/libunibreak_8_0_1/libunibreak-8.0.1.tar.gz
+archive lua b9e2e4aad6789b3b63a056d442f7b39f0ecfca3ae0f1fc0ae4e9614401b69f4b https://www.lua.org/ftp/lua-5.2.4.tar.gz
+archive curl e3de77cfa6367083c776a26647fc9f633b538c06c3baa73d931a252ac8f72b49 https://curl.se/download/curl-8.23.0.tar.gz

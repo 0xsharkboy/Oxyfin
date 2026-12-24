@@ -120,6 +120,33 @@
             }
           );
 
+          # Builds the Android app (see "Android" in CONTRIBUTING.md). The SDK and the NDK are not
+          # packaged here: ANDROID_HOME and ANDROID_NDK_HOME say where they are.
+          devShells.android = pkgs.mkShellNoCC {
+            packages = with pkgs; [
+              rustup
+              jdk21_headless
+              gcc
+              meson
+              ninja
+              cmake
+              gnumake
+              autoconf
+              automake
+              libtool
+              pkg-config
+              gettext
+              gperf
+              nasm
+              python3
+              curl
+            ];
+            shellHook = ''
+              # The aapt2 that Gradle downloads does not start on NixOS.
+              export GRADLE_OPTS="-Dorg.gradle.project.android.aapt2FromMavenOverride=$ANDROID_HOME/build-tools/36.0.0/aapt2"
+            '';
+          };
+
           packages = {
             default = oxyfin;
             inherit oxyfin;
