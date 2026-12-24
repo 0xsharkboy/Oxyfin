@@ -18,6 +18,7 @@ use slint::{
 use tokio::runtime::Handle;
 use tokio::task::{AbortHandle, JoinHandle};
 
+use crate::awake::{self, Playing, Update, Want};
 use crate::back_cache::{BackCache, Parked};
 use crate::generation::Generation;
 #[cfg(feature = "mpv")]
@@ -78,6 +79,9 @@ type Clipboard = dyn Fn(&AppWindow, &str) -> bool;
 /// Sees a playback command sent.
 type PlaybackObserver = dyn Fn(&PlaybackCommand);
 
+/// Told whether the screen must stay on.
+type AwakeHandler = dyn Fn(bool);
+
 /// Changes of a list that wait until nothing points at it.
 type Waiting = Vec<Box<dyn FnOnce(&Rc<App>)>>;
 
@@ -123,6 +127,11 @@ pub struct App {
     convert_offer: Cell<bool>,
     /// Sees each playback command sent, for tests.
     playback_observer: RefCell<Option<Rc<PlaybackObserver>>>,
+    /// Set while the app is left: nothing may start to play.
+    suspended: Cell<bool>,
+    playing: RefCell<Playing>,
+    awake: Cell<bool>,
+    awake_handler: RefCell<Option<Rc<AwakeHandler>>>,
     sheets: RefCell<crate::images::SheetCache>,
     back_cache: RefCell<BackCache<Parked>>,
     waiting: RefCell<Waiting>,
@@ -206,6 +215,10 @@ impl App {
             advised: Cell::new(None),
             convert_offer: Cell::new(false),
             playback_observer: RefCell::new(None),
+            suspended: Cell::new(false),
+            playing: RefCell::default(),
+            awake: Cell::new(false),
+            awake_handler: RefCell::new(None),
             sheets: RefCell::default(),
             back_cache: RefCell::default(),
             waiting: RefCell::default(),
@@ -532,7 +545,7 @@ impl App {
     /// [`App::take_inhibitor`].
     #[cfg(all(target_os = "linux", feature = "mpv"))]
     pub fn start_inhibitor(&self) {
-        use crate::inhibit::{Inhibitor, Update};
+        use crate::inhibit::Inhibitor;
 
         let inhibitor = Inhibitor::start(&self.runtime, crate::mpris::Bus::Session);
         inhibitor.update(Update::Active(
@@ -606,7 +619,7 @@ impl App {
     }
 
     #[cfg(all(target_os = "linux", feature = "mpv"))]
-    fn inhibit_update(&self, update: crate::inhibit::Update) {
+    fn inhibit_update(&self, update: Update) {
         if let Some(inhibitor) = &*self.inhibitor.borrow() {
             inhibitor.update(update);
         }
@@ -890,9 +903,15 @@ impl App {
         }
         #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
         self.show_media(&event);
-        #[cfg(target_os = "linux")]
-        if crate::inhibit::concerns(&event) {
-            self.inhibit_update(crate::inhibit::Update::Event(event.clone()));
+        if awake::concerns(&event) {
+            let update = Update::Event(event.clone());
+            self.awake_update(&update);
+            #[cfg(target_os = "linux")]
+            self.inhibit_update(update);
+        }
+        // The controller unpauses the player for each item it loads.
+        if self.suspended.get() && matches!(event, PlaybackEvent::Ready { .. }) {
+            self.send_playback(PlaybackCommand::SetPaused(true));
         }
         if let PlaybackEvent::Loading { item, .. } = &event {
             self.find_poster(item);
@@ -1139,6 +1158,45 @@ impl App {
                 player::show_sheet(&window, &loaded, image);
             }
         });
+    }
+
+    /// Pauses what plays, and keeps anything from starting until [`App::resume`]: the app is left.
+    pub fn suspend(&self) {
+        self.suspended.set(true);
+        if self.state.borrow().screen() == Screen::Player {
+            self.send_playback(PlaybackCommand::CancelNextUp);
+            self.send_playback(PlaybackCommand::SetPaused(true));
+        }
+    }
+
+    /// Lets items start again. What was paused stays paused.
+    pub fn resume(&self) {
+        self.suspended.set(false);
+    }
+
+    /// Calls `handler` with `true` when the screen must stay on, and with `false` when it may
+    /// sleep again.
+    pub fn set_awake_handler(&self, handler: impl Fn(bool) + 'static) {
+        *self.awake_handler.borrow_mut() = Some(Rc::new(handler));
+    }
+
+    fn awake_update(&self, update: &Update) {
+        let wanted = {
+            let mut playing = self.playing.borrow_mut();
+            playing.apply(update);
+            playing.wanted()
+        };
+        let on = match wanted {
+            Want::Hold => true,
+            Want::Release => false,
+            Want::Keep => return,
+        };
+        if self.awake.replace(on) != on {
+            let handler = self.awake_handler.borrow().clone();
+            if let Some(handler) = handler {
+                handler(on);
+            }
+        }
     }
 
     /// Sends `command` to the current playback. The `Stopped` that answers a
@@ -2215,8 +2273,9 @@ impl App {
                         any(target_os = "linux", target_os = "windows", target_os = "macos")
                     ))]
                     self.media_update(crate::media::Update::Active(screen == Screen::Player));
+                    self.awake_update(&Update::Active(screen == Screen::Player));
                     #[cfg(all(target_os = "linux", feature = "mpv"))]
-                    self.inhibit_update(crate::inhibit::Update::Active(screen == Screen::Player));
+                    self.inhibit_update(Update::Active(screen == Screen::Player));
                     self.discord_update(crate::discord::Update::Active(screen == Screen::Player));
                     let root = self.state.borrow().stack().first().cloned();
                     window.set_top_bar_page(top_bar_page(root.as_ref()));
