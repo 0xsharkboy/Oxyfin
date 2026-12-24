@@ -6,6 +6,7 @@ mod generated {
 }
 
 pub mod app;
+pub mod awake;
 mod back_cache;
 pub mod discord;
 pub mod fonts;
