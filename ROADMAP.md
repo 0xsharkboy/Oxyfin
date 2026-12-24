@@ -57,6 +57,10 @@ This file is the single source of truth for planned work. An item is checked onl
 
 ## Milestone 4: New uses
 
+- [ ] Android, the base: sign-in, HTTPS with the authorities of the phone, playback with hardware decoding, pause when the app is left
+- [ ] Android, the touch interface and picture in picture
+- [ ] Android, signed APKs attached to each release
+- [ ] Android on F-Droid
 - [ ] Gamepad and remote navigation, TV mode
 - [ ] Music, then other media types
 - [ ] Offline downloads

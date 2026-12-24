@@ -12,7 +12,9 @@ Oxyfin is a native Jellyfin desktop client written in Rust, with a Slint UI and 
 | `crates/oxyfin-player` | Safe libmpv wrapper, OpenGL video rendering and the Windows and macOS media controls. The only crate allowed to use `unsafe`. |
 | `crates/oxyfin-core` | Application logic: session, use cases, progress sync, caching. |
 | `crates/oxyfin` | Binary: Slint UI wired to `oxyfin-core`. |
+| `crates/oxyfin-android` | Android entry point: starts the same interface from an activity. |
 | `integrations/seerr` | Typed Seerr client, behind the `seerr` feature of the binary. |
+| `packaging/android` | Pinned libmpv build and Gradle project of the APK. |
 | `spikes/` | Throwaway prototypes, outside the workspace. Reference only. Exempt from the `unsafe`, `println!` and test rules. |
 | `vendor/glutin-winit` | Patched copy of glutin-winit (EGL before GLX on X11), wired through `[patch.crates-io]`. Outside the workspace; change nothing but the patch, and drop it once Slint prefers EGL on X11 (see its README). |
 | `ROADMAP.md` | Planned work and progress. |
@@ -41,7 +43,7 @@ To look at the interface yourself, run `scripts/headless-app.sh` in the backgrou
 4. **Never commit `docs/superpowers/` or `.superpowers/`.** They hold working documents and stay local.
 5. **Never push, open, merge or close a pull request** unless the user explicitly asks for it in the current conversation.
 6. **Commits follow CONTRIBUTING.md**: Conventional Commits with a scope, one self-contained change per commit, each commit building and passing tests. Do not add `Co-authored-by` or any other attribution trailer unless the user asks for it.
-7. **No `unwrap()` or `expect()` outside tests**, no `unsafe` outside `oxyfin-player`, no `println!` outside the binary's entry point.
+7. **No `unwrap()` or `expect()` outside tests**, no `unsafe` outside `oxyfin-player`, no `println!` outside the binary's entry point. The one exception is the `#[unsafe(no_mangle)]` attribute of `android_main` in `oxyfin-android`.
 8. **Do not add dependencies casually.** Prefer what is already in `Cargo.toml`. If a new crate is needed, say why in the commit body.
 9. **Follow the reference design** (https://www.figma.com/design/KjhDn8ypMS0CP6UQNP5Lbv). Use the `Theme` global for colors, spacing and radii, and `@tr(...)` for every user-facing string.
 10. **Keep `ROADMAP.md` honest.** Check an item only when it is implemented and tested.

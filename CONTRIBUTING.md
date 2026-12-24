@@ -161,7 +161,7 @@ Every pull request and every push to `main` runs [`.github/workflows/ci.yml`](.g
 | cargo-deny | Licenses compatible with GPL-3.0, no crate with a known advisory |
 | Nix flake | `nix flake check` |
 
-Other jobs run too without being required: Rust without libmpv and the integrations (`--no-default-features`), the per-architecture macOS builds, the Linux Flatpak bundle and the AppImage with their smoke tests. The packages of each run are under Artifacts on its page. A failed job shows its log there; run the same command locally to reproduce it. Since the macOS runners are slow and libmpv for macOS is built from source, the first run after a change to `packaging/macos/build-libmpv.sh` takes much longer than the next ones, which use the cache. The same goes for the AppImage after a change to `packaging/linux/build-libmpv.sh` or `packaging/libmpv/common.sh`.
+Other jobs run too without being required: Rust without libmpv and the integrations (`--no-default-features`), the Android crate (compiled only), the per-architecture macOS builds, the Linux Flatpak bundle and the AppImage with their smoke tests. The packages of each run are under Artifacts on its page. A failed job shows its log there; run the same command locally to reproduce it. Since the macOS runners are slow and libmpv for macOS is built from source, the first run after a change to `packaging/macos/build-libmpv.sh` takes much longer than the next ones, which use the cache. The same goes for the AppImage after a change to `packaging/linux/build-libmpv.sh` or `packaging/libmpv/common.sh`.
 
 ## Code standards
 
@@ -330,6 +330,35 @@ docker run --rm -v "$PWD:/src:ro" archlinux:latest bash -c '
 ```
 
 Publishing to the AUR is done by the maintainer.
+
+## Android
+
+The Android app is `crates/oxyfin-android` (the entry point) and `packaging/android/` (libmpv, the Gradle project). There is no released APK yet, and the interface is still the desktop one.
+
+You need the Android SDK with the platform 37.0 and the build tools 36.0.0, and the NDK r30 (30.0.16248370). The `android` dev shell brings everything else:
+
+```sh
+export ANDROID_HOME=~/Android/Sdk
+export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370
+nix develop .#android
+rustup toolchain install stable --component clippy --target aarch64-linux-android,x86_64-linux-android
+```
+
+Then, in that shell, for `arm64` (phones) or `x86_64` (the emulator):
+
+```sh
+packaging/android/build-libmpv.sh arm64     # once, from the sources pinned in sources.txt
+packaging/android/build-native.sh arm64     # after each change to the Rust or Slint code
+cd packaging/android && ./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb logcat -s oxyfin                        # the log of the app
+```
+
+The debug app has its own ID, `io.github.x0xsharkboy.oxyfin.debug`. From the emulator, `http://10.0.2.2:18096` is the [local test server](#testing-against-a-real-jellyfin-server).
+
+- The app trusts the certificate authorities of the phone, including those the user installed. They are read at each start.
+- Slint does not tell Skia that mpv changed the OpenGL state, which crashes the next frame, so `VideoRenderer` puts that state back on Android.
+- CI only compiles this crate; it does not build the APK.
 
 ## Dependencies
 
