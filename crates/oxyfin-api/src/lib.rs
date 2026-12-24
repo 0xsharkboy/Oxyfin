@@ -18,6 +18,7 @@
 //! }
 //! ```
 
+mod authorities;
 mod client_info;
 mod discovery;
 mod error;
@@ -40,6 +41,7 @@ mod trickplay;
 mod user_data;
 mod version;
 
+pub use authorities::{Trusted, set_trusted_authorities};
 pub use client_info::ClientInfo;
 pub use discovery::{
     DISCOVERY_MESSAGE, DISCOVERY_PORT, DiscoveredServer, MAX_DISCOVERED_SERVERS, default_targets,

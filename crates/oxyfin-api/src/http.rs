@@ -200,12 +200,18 @@ impl Http {
 }
 
 /// A `reqwest` client builder, with the TLS crypto provider installed for the whole process.
+/// It trusts the authorities given to
+/// [`set_trusted_authorities`](crate::set_trusted_authorities), if any,
+/// else those of the system.
 pub fn client_builder() -> reqwest::ClientBuilder {
     // Fails only when a provider is already installed, which serves as well. The deprecation
     // only notes that the ring provider has no post-quantum groups.
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
-    Client::builder()
+    match crate::authorities::trusted() {
+        Some(authorities) => Client::builder().tls_certs_only(authorities),
+        None => Client::builder(),
+    }
 }
 
 fn decode<T: DeserializeOwned>(route: &str, bytes: &[u8]) -> Result<T> {
