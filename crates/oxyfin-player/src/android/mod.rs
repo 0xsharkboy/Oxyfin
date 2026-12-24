@@ -124,36 +124,56 @@ pub fn cache_dir() -> Option<PathBuf> {
 }
 
 /// Keeps the screen on while the app shows, or lets it sleep again.
+///
+/// `AndroidApp::set_window_flags` waits for a lock that the event loop holds while it runs the
+/// app, so it would never return.
 pub fn keep_screen_on(on: bool) {
-    let Some(app) = logged("keep the screen on", activity()) else {
-        return;
-    };
-    let flag = WindowManagerFlags::KEEP_SCREEN_ON;
-    let none = WindowManagerFlags::empty();
-    if on {
-        app.set_window_flags(flag, none);
-    } else {
-        app.set_window_flags(none, flag);
-    }
+    on_java_thread("keep the screen on", move |env, activity| {
+        let window = env
+            .call_method(
+                activity,
+                jni_str!("getWindow"),
+                jni_sig!("()Landroid/view/Window;"),
+                &[],
+            )?
+            .l()?;
+        let method = if on {
+            jni_str!("addFlags")
+        } else {
+            jni_str!("clearFlags")
+        };
+        let flag = WindowManagerFlags::KEEP_SCREEN_ON.bits() as i32;
+        env.call_method(&window, method, jni_sig!("(I)V"), &[flag.into()])?;
+        Ok(())
+    });
 }
 
 /// Puts the app in the background, as the Home button does.
 pub fn leave() {
-    let Some(app) = logged("leave the app", activity()) else {
-        return;
-    };
-    app.run_on_java_main_thread(Box::new(move || {
-        let moved = with_activity(app, |env, activity| {
-            env.call_method(
+    on_java_thread("leave the app", |env, activity| {
+        let moved = env
+            .call_method(
                 activity,
                 jni_str!("moveTaskToBack"),
                 jni_sig!("(Z)Z"),
                 &[true.into()],
             )?
-            .z()
-        });
-        if logged("leave the app", moved) == Some(false) {
+            .z()?;
+        if !moved {
             log::warn!("Android kept the app in front");
         }
-    }));
+        Ok(())
+    });
+}
+
+/// Runs `call` later on the thread that owns the views, with a warning when it fails.
+fn on_java_thread(
+    what: &'static str,
+    call: impl FnOnce(&mut Env<'_>, &JObject<'_>) -> JniResult<()> + Send + 'static,
+) {
+    if let Some(app) = logged(what, activity()) {
+        app.run_on_java_main_thread(Box::new(move || {
+            logged(what, with_activity(app, call));
+        }));
+    }
 }
