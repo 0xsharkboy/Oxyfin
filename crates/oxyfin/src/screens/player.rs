@@ -385,6 +385,7 @@ pub fn apply(window: &AppWindow, event: PlaybackEvent) -> Option<Message> {
 
 /// The refresh rate of the monitor showing `window`, in hertz; `None` when
 /// the system does not tell or the window is not a winit one.
+#[cfg(not(target_os = "android"))]
 pub fn display_refresh(window: &slint::Window) -> Option<f64> {
     use slint::winit_030::WinitWindowAccessor;
 
@@ -392,6 +393,12 @@ pub fn display_refresh(window: &slint::Window) -> Option<f64> {
         .with_winit_window(|window| window.current_monitor()?.refresh_rate_millihertz())
         .flatten()
         .map(|millihertz| f64::from(millihertz) / 1000.0)
+}
+
+/// Android does not tell it through Slint.
+#[cfg(target_os = "android")]
+pub fn display_refresh(_: &slint::Window) -> Option<f64> {
+    None
 }
 
 /// The statistics words translated by the window.

@@ -27,6 +27,7 @@ pub mod mpris;
 pub mod prefetch;
 pub mod present;
 mod rows;
+pub mod run;
 pub mod screens;
 pub mod state;
 #[cfg(all(feature = "mpv", any(target_os = "windows", target_os = "macos")))]
