@@ -272,6 +272,11 @@ impl TokenVault {
             .map(|token| (token, TokenStorage::File)))
     }
 
+    /// Whether `storage` is the fallback, used because the primary store failed.
+    pub fn fell_back(&self, storage: TokenStorage) -> bool {
+        storage != self.storage
+    }
+
     /// Removes the token from every store.
     ///
     /// A primary failure is ignored once the fallback is clean, since the keyring may be absent.

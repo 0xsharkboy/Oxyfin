@@ -338,6 +338,26 @@ async fn file_fallback_warns_once() {
     assert!(!restored.show_file_token_warning);
 }
 
+#[tokio::test]
+async fn file_only_vault_never_warns() {
+    let mock = MockServer::start().await;
+    mount_public_info(&mock).await;
+    mount_sign_in(&mock).await;
+    let dir = TempDir::new().unwrap();
+    let paths = || Paths::under(dir.path());
+
+    let first = manager(&mock, &dir, TokenVault::file(&paths()));
+    let handle = first.connect(&mock.uri()).await.unwrap();
+    let signed = first.sign_in(&handle, "oxyfin", "pw").await.unwrap();
+    assert_eq!(signed.token_storage, TokenStorage::File);
+    assert!(!signed.show_file_token_warning);
+
+    let second = SessionManager::new(paths(), TokenVault::file(&paths()), "Test Device").unwrap();
+    let restored = second.restore().await.unwrap().unwrap();
+    assert_eq!(restored.token_storage, TokenStorage::File);
+    assert!(!restored.show_file_token_warning);
+}
+
 mod quick_connect {
     use std::time::Duration;
 

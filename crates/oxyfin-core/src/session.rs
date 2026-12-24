@@ -440,7 +440,7 @@ impl SessionManager {
             log::warn!("cannot forget the integrations of another account: {error}");
         }
         let show_file_token_warning =
-            token_storage == TokenStorage::File && !self.config().file_token_warning_shown;
+            self.vault.fell_back(token_storage) && !self.config().file_token_warning_shown;
         Ok(SignedIn {
             session,
             user_name,
@@ -467,7 +467,7 @@ impl SessionManager {
         };
         let session = server.restore_session(token, UserId::from(saved.user_id), saved.server_id);
         let show_file_token_warning =
-            token_storage == TokenStorage::File && !self.config().file_token_warning_shown;
+            self.vault.fell_back(token_storage) && !self.config().file_token_warning_shown;
         Ok(Some(SignedIn {
             session,
             user_name: saved.user_name,
