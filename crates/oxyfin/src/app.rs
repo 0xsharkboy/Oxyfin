@@ -336,8 +336,10 @@ impl App {
         !self.waiting.borrow().is_empty()
     }
 
-    /// Takes the generation shutdowns still running, for `main` to wait on before exiting.
-    pub fn take_pending_ends(&self) -> Vec<JoinHandle<()>> {
+    /// Takes the generation shutdowns still running, for the exit to wait on. A session still
+    /// open is closed first: Android ends the event loop without asking the window to close.
+    pub fn take_pending_ends(self: &Rc<Self>) -> Vec<JoinHandle<()>> {
+        self.dispatch(Msg::CloseRequested);
         std::mem::take(&mut *self.ending.borrow_mut())
     }
 
