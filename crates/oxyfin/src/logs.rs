@@ -527,8 +527,21 @@ pub fn opener(dir: &Path) -> std::process::Command {
 
 /// Logs to standard error as before and to the log file in `dir`, when it can be opened.
 pub fn init(dir: Option<&Path>) {
-    let env = || env_logger::Env::default().default_filter_or("info");
     let console = env_logger::Builder::from_env(env()).build();
+    let level = console.filter();
+    start(dir, Box::new(console), level);
+}
+
+/// Logs to `console`, up to the info level, and to the log file in `dir`, when it can be opened.
+pub fn init_with_console(dir: Option<&Path>, console: Box<dyn Log>) {
+    start(dir, console, log::LevelFilter::Info);
+}
+
+fn env() -> env_logger::Env<'static> {
+    env_logger::Env::default().default_filter_or("info")
+}
+
+fn start(dir: Option<&Path>, console: Box<dyn Log>, level: log::LevelFilter) {
     let mut failure = None;
     let file = dir.and_then(|dir| match LogFile::open(dir, LOG_FILE_LIMIT) {
         Ok(file) => Some(
@@ -542,7 +555,7 @@ pub fn init(dir: Option<&Path>) {
             None
         }
     });
-    let max = console.filter().max(
+    let max = level.max(
         file.as_ref()
             .map_or(log::LevelFilter::Off, |file| file.filter()),
     );
@@ -565,7 +578,7 @@ fn kept_in_file(metadata: &log::Metadata<'_>) -> bool {
 }
 
 struct Tee {
-    console: env_logger::Logger,
+    console: Box<dyn Log>,
     file: Option<env_logger::Logger>,
 }
 

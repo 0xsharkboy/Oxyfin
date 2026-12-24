@@ -1,0 +1,30 @@
+[package]
+name = "oxyfin-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[lints.rust]
+# `deny` rather than `forbid`: exporting the entry point is an unsafe attribute.
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+print_stdout = "warn"
+undocumented_unsafe_blocks = "warn"
+
+# All of it for Android only, so that nothing here changes the features of a desktop build.
+[target.'cfg(target_os = "android")'.dependencies]
+oxyfin = { path = "../oxyfin" }
+oxyfin-core = { path = "../oxyfin-core" }
+oxyfin-player = { path = "../oxyfin-player" }
+slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "backend-android-activity-06"] }
+log = "0.4"
+android_logger = { version = "0.15", default-features = false }
