@@ -1,8 +1,8 @@
-//! Public posters from The Movie Database (TMDB), for places that must not
-//! point at the Jellyfin server, such as the Discord activity.
+//! Public posters from The Movie Database (TMDB), for an activity that must not
+//! point at the Jellyfin server.
 
-use crate::http::client_builder;
-use crate::{Error, Result};
+use crate::error::{Result, TmdbError};
+use oxyfin_api::client_builder;
 use reqwest::Client;
 use reqwest::header::{ACCEPT, AUTHORIZATION};
 use serde::Deserialize;
@@ -61,7 +61,7 @@ impl Tmdb {
             .timeout(TIMEOUT)
             .user_agent(format!("Oxyfin/{app_version}"))
             .build()
-            .map_err(|source| Error::Transport {
+            .map_err(|source| TmdbError::Transport {
                 route: "tmdb".to_owned(),
                 source,
             })?;
@@ -74,7 +74,7 @@ impl Tmdb {
 
     /// Builds a client reading from the public TMDB API.
     pub fn public(token: &str, app_version: &str) -> Result<Self> {
-        let base = Url::parse(TMDB_API).map_err(|e| Error::InvalidUrl(e.to_string()))?;
+        let base = Url::parse(TMDB_API).map_err(|e| TmdbError::InvalidAddress(e.to_string()))?;
         Self::new(base, token, app_version)
     }
 
@@ -85,7 +85,7 @@ impl Tmdb {
             return Ok(None);
         }
         let route = format!("3/{}/{id}", kind.segment());
-        let transport = |source: reqwest::Error| Error::Transport {
+        let transport = |source: reqwest::Error| TmdbError::Transport {
             route: route.clone(),
             source: source.without_url(),
         };
@@ -106,13 +106,17 @@ impl Tmdb {
             return Ok(None);
         }
         if !status.is_success() {
-            return Err(Error::status(&route, status.as_u16(), ""));
+            return Err(TmdbError::Status {
+                route,
+                status: status.as_u16(),
+            });
         }
         let bytes = response.bytes().await.map_err(transport)?;
-        let details: Details = serde_json::from_slice(&bytes).map_err(|source| Error::Decode {
-            route: route.clone(),
-            source,
-        })?;
+        let details: Details =
+            serde_json::from_slice(&bytes).map_err(|source| TmdbError::Decode {
+                route: route.clone(),
+                source,
+            })?;
         Ok(details
             .poster_path
             .filter(|path| {
@@ -224,7 +228,7 @@ mod tests {
             .poster(TmdbKind::Movie, "603")
             .await
             .unwrap_err();
-        assert!(matches!(error, Error::Status { status: 401, .. }));
+        assert!(matches!(error, TmdbError::Status { status: 401, .. }));
         assert!(!format!("{error:?}").contains("secret"));
         assert!(!format!("{:?}", tmdb(&mock).await).contains("secret"));
     }

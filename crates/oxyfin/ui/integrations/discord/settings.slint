@@ -1,0 +1,35 @@
+import { ChoiceRow } from "../../components/choice_row.slint";
+import { SettingSection } from "../../components/setting_section.slint";
+import { CaptionText } from "../../components/text.slint";
+import { Discord } from "state.slint";
+
+// Settings section that shows what plays on Discord.
+export component DiscordSettings inherits SettingSection {
+    title: @tr("Integrations");
+
+    ChoiceRow {
+        // Brand name, not translated.
+        label: "Discord";
+        caption: @tr("Shows what you watch on your Discord profile. Your server address is never shared.");
+        options: [@tr("Off"), @tr("On")];
+        selected: Discord.enabled ? 1 : 0;
+        chosen(index) => {
+            Discord.enabled-changed(index == 1);
+        }
+    }
+    if Discord.enabled: ChoiceRow {
+        label: @tr("Oxyfin button");
+        caption: @tr("Adds a button to your Discord activity so others can find Oxyfin.");
+        options: [@tr("Off"), @tr("On")];
+        selected: Discord.link ? 1 : 0;
+        chosen(index) => {
+            Discord.link-changed(index == 1);
+        }
+    }
+}
+
+// Where the posters of the activity come from, for the About section.
+export component DiscordCredits inherits CaptionText {
+    text: @tr("Posters on Discord come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.");
+    wrap: word-wrap;
+}

@@ -23,6 +23,7 @@ import { HoverCard, HoverCardOverlay, HoverDetails, HoverKind } from "components
 import { Pointed } from "components/pointed.slint";
 import { ContextMenu, ContextMenuOverlay, MenuAction, MenuEntry } from "components/context_menu.slint";
 import { MouseBack } from "components/mouse_back.slint";
+import { Discord } from "@discord";
 import { Seerr, SeerrListScreen, SeerrRequestsScreen, SeerrTexts, SeerrTitleScreen } from "@seerr";
 import { Shortcut, ShortcutKey, Shortcuts, ShortcutsOverlay } from "components/shortcuts_overlay.slint";
 
@@ -36,6 +37,7 @@ export { NoticeData, NoticeAction }
 export { HoverCard, HoverDetails, HoverKind }
 export { ContextMenu, MenuAction, MenuEntry }
 export { MouseBack }
+export { Discord }
 export { Seerr, SeerrTexts }
 export { RequestsTab }
 export { Pointed }
@@ -291,10 +293,6 @@ export component AppWindow inherits Window {
     callback settings-subtitles-changed(choice: SubtitleChoice);
     in property <bool> settings-start-fullscreen;
     callback settings-start-fullscreen-changed(on: bool);
-    in property <bool> settings-discord;
-    callback settings-discord-changed(on: bool);
-    in property <bool> settings-discord-link;
-    callback settings-discord-link-changed(on: bool);
     // Whether this build can check for updates, which the user allows with `settings-update-check`.
     in property <bool> settings-updates-supported;
     in property <bool> settings-update-check;
@@ -906,14 +904,6 @@ export component AppWindow inherits Window {
             start-fullscreen: root.settings-start-fullscreen;
             start-fullscreen-changed(on) => {
                 root.settings-start-fullscreen-changed(on);
-            }
-            discord: root.settings-discord;
-            discord-changed(on) => {
-                root.settings-discord-changed(on);
-            }
-            discord-link: root.settings-discord-link;
-            discord-link-changed(on) => {
-                root.settings-discord-link-changed(on);
             }
             updates-supported: root.settings-updates-supported;
             update-check: root.settings-update-check;

@@ -1,0 +1,11 @@
+export global Discord {
+    // Whether this build holds the integration.
+    out property <bool> built-in: true;
+
+    // Whether Discord shows what plays.
+    in property <bool> enabled;
+    callback enabled-changed(on: bool);
+    // Whether the activity offers a button to the Oxyfin page.
+    in property <bool> link;
+    callback link-changed(on: bool);
+}

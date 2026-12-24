@@ -1,16 +1,11 @@
-//! What a chat app such as Discord shows of the item playing.
+//! What Discord shows of the item playing.
 //!
 //! Built only from the titles of the item, its position and an optional
 //! public poster: never from the server address, item ids or user names.
 
-use std::collections::HashMap;
-use std::sync::Mutex;
 use std::time::Duration;
 
-use oxyfin_api::{BaseItemKind, ItemId, Session, Tmdb, TmdbKind};
 use serde::Serialize;
-
-use crate::playback::PlaybackTitle;
 
 /// Image key of the Oxyfin art uploaded with the Discord application.
 pub const PRESENCE_ASSET: &str = "oxyfin";
@@ -22,6 +17,19 @@ pub const PRESENCE_TEXT_LIMIT: usize = 128;
 pub const OXYFIN_PAGE: &str = "https://github.com/0xsharkboy/Oxyfin";
 /// Text of the activity button.
 pub const OXYFIN_PAGE_LABEL: &str = "Get Oxyfin";
+
+/// What the activity says of an item.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Title {
+    /// Title of the item.
+    pub title: String,
+    /// Name of the series, for an episode.
+    pub series_name: Option<String>,
+    /// Label such as `S01E02`, for an episode.
+    pub episode_label: Option<String>,
+    /// Production year.
+    pub year: Option<i32>,
+}
 
 /// An activity to show, as Discord takes it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -46,7 +54,7 @@ pub struct Presence {
 /// Unix time `now` in seconds. `poster` is used only when it is a public TMDB
 /// image, else the Oxyfin art stands for the item.
 pub fn presence_for(
-    title: &PlaybackTitle,
+    title: &Title,
     position: Duration,
     duration: Option<Duration>,
     paused: bool,
@@ -105,74 +113,4 @@ fn fit(text: String) -> String {
     let mut cut: String = text.chars().take(PRESENCE_TEXT_LIMIT - 1).collect();
     cut.push('…');
     cut
-}
-
-/// How many TMDB items [`Posters`] remembers before starting over.
-const POSTERS_KEPT: usize = 256;
-
-/// Finds the public poster shown for an item, remembering what TMDB answered.
-#[derive(Debug)]
-pub struct Posters {
-    tmdb: Tmdb,
-    known: Mutex<HashMap<(TmdbKind, String), Option<String>>>,
-}
-
-impl Posters {
-    /// Finds posters with `tmdb`.
-    pub fn new(tmdb: Tmdb) -> Self {
-        Self {
-            tmdb,
-            known: Mutex::new(HashMap::new()),
-        }
-    }
-
-    /// The public poster of `item`: its own for a movie or a series, its
-    /// series' for an episode. `None` when the item has no TMDB identifier,
-    /// TMDB has no poster for it, or a request fails.
-    pub async fn poster_of(&self, session: &Session, item: &ItemId) -> Option<String> {
-        let (kind, id) = match tmdb_ref(session, item).await {
-            Ok(found) => found?,
-            Err(error) => {
-                log::warn!("cannot read the item behind the activity poster: {error}");
-                return None;
-            }
-        };
-        let key = (kind, id);
-        if let Some(known) = self.known.lock().ok()?.get(&key) {
-            return known.clone();
-        }
-        match self.tmdb.poster(kind, &key.1).await {
-            Ok(poster) => {
-                let mut known = self.known.lock().ok()?;
-                if known.len() >= POSTERS_KEPT {
-                    known.clear();
-                }
-                known.insert(key, poster.clone());
-                poster
-            }
-            Err(error) => {
-                log::warn!("cannot read the poster from TMDB: {error}");
-                None
-            }
-        }
-    }
-}
-
-async fn tmdb_ref(
-    session: &Session,
-    item: &ItemId,
-) -> oxyfin_api::Result<Option<(TmdbKind, String)>> {
-    let mut dto = session.item(item).await?;
-    if dto.r#type == BaseItemKind::Episode {
-        let Some(series) = dto.series_id.clone() else {
-            return Ok(None);
-        };
-        dto = session.item(&series).await?;
-    }
-    let kind = match dto.r#type {
-        BaseItemKind::Movie => TmdbKind::Movie,
-        BaseItemKind::Series => TmdbKind::Show,
-        _ => return Ok(None),
-    };
-    Ok(dto.provider_id("Tmdb").map(|id| (kind, id.to_owned())))
 }

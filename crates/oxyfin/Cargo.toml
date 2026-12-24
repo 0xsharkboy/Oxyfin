@@ -19,10 +19,12 @@ print_stdout = "warn"
 undocumented_unsafe_blocks = "warn"
 
 [features]
-default = ["mpv", "seerr"]
+default = ["mpv", "discord", "seerr"]
 mpv = ["oxyfin-core/mpv", "oxyfin-player/mpv", "dep:raw-window-handle"]
 # Asks the user, then checks GitHub for newer releases: only for builds that cannot update themselves.
 update-check = ["dep:url"]
+# Show what plays on Discord, once the user turns it on.
+discord = ["dep:oxyfin-discord"]
 # Search and request titles through a Seerr server.
 seerr = ["dep:oxyfin-seerr"]
 
@@ -30,6 +32,7 @@ seerr = ["dep:oxyfin-seerr"]
 oxyfin-api = { path = "../oxyfin-api" }
 oxyfin-core = { path = "../oxyfin-core", default-features = false }
 oxyfin-player = { path = "../oxyfin-player", default-features = false }
+oxyfin-discord = { path = "../../integrations/discord", optional = true }
 oxyfin-seerr = { path = "../../integrations/seerr", optional = true }
 raw-window-handle = { version = "0.6", optional = true }
 url = { version = "2", optional = true }
@@ -39,7 +42,6 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 gethostname = "1"
 sys-locale = "0.3"
 log = "0.4"
-serde_json = "1"
 env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -49,6 +51,10 @@ zbus = { version = "5", default-features = false, features = ["async-io"] }
 name = "flow_update_check"
 harness = false
 required-features = ["update-check"]
+
+[[test]]
+name = "flow_discord_setting"
+required-features = ["discord"]
 
 [[test]]
 name = "flow_seerr_connect"
@@ -107,5 +113,6 @@ slint-build = "=1.18.1"
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.18.1"
+serde_json = "1"
 wiremock = "0.6"
 tempfile = "3"

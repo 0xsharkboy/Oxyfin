@@ -8,6 +8,7 @@ import { Shortcuts } from "../components/shortcuts_overlay.slint";
 import { ChoiceRow } from "../components/choice_row.slint";
 import { Dropdown } from "../components/dropdown.slint";
 import { SettingRow, SettingSection } from "../components/setting_section.slint";
+import { Discord, DiscordCredits, DiscordSettings } from "@discord";
 import { Seerr, SeerrSettings } from "@seerr";
 
 // Texts of the settings that Rust puts together, translated here.
@@ -141,12 +142,6 @@ export component SettingsScreen inherits Rectangle {
     in property <bool> start-fullscreen;
     callback subtitles-changed(choice: SubtitleChoice);
     callback start-fullscreen-changed(on: bool);
-    // Whether Discord shows what plays.
-    in property <bool> discord;
-    callback discord-changed(on: bool);
-    // Whether the Discord activity offers a button to the Oxyfin page.
-    in property <bool> discord-link;
-    callback discord-link-changed(on: bool);
     // Whether this build can check for updates, and whether the user allows it.
     in property <bool> updates-supported;
     in property <bool> update-check;
@@ -469,29 +464,7 @@ export component SettingsScreen inherits Rectangle {
                         }
                     }
 
-                    SettingSection {
-                        title: @tr("Integrations");
-
-                        ChoiceRow {
-                            // Brand name, not translated.
-                            label: "Discord";
-                            caption: @tr("Shows what you watch on your Discord profile. Your server address is never shared.");
-                            options: [@tr("Off"), @tr("On")];
-                            selected: root.discord ? 1 : 0;
-                            chosen(index) => {
-                                root.discord-changed(index == 1);
-                            }
-                        }
-                        if root.discord: ChoiceRow {
-                            label: @tr("Oxyfin button");
-                            caption: @tr("Adds a button to your Discord activity so others can find Oxyfin.");
-                            options: [@tr("Off"), @tr("On")];
-                            selected: root.discord-link ? 1 : 0;
-                            chosen(index) => {
-                                root.discord-link-changed(index == 1);
-                            }
-                        }
-                    }
+                    if Discord.built-in: DiscordSettings { }
 
                     if Seerr.built-in: SeerrSettings {
                         leave-focus => {
@@ -620,10 +593,7 @@ export component SettingsScreen inherits Rectangle {
                             // Brand name, not translated.
                             value: Messages.joined("Oxyfin \{root.version}", Messages.update-status(root.update-checked, root.newer-version));
                         }
-                        CaptionText {
-                            text: @tr("Posters on Discord come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.");
-                            wrap: word-wrap;
-                        }
+                        if Discord.built-in: DiscordCredits { }
                     }
                 }
             }
