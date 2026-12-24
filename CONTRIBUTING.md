@@ -80,7 +80,7 @@ git config core.hooksPath .githooks
 | `crates/oxyfin-player` | Safe libmpv wrapper, OpenGL video rendering and the Windows and macOS media controls. The only crate allowed to use `unsafe`. |
 | `crates/oxyfin-core` | Application logic: session, use cases, progress sync, caching. |
 | `crates/oxyfin` | The app: Slint UI (`ui/`), its Rust glue (`src/`), translations (`po/`) and UI flow tests (`tests/`). |
-| `integrations/` | One crate per service beside Jellyfin, each behind a Cargo feature of the app. `integrations/seerr` is the typed Seerr client. |
+| `integrations/` | One crate per service beside Jellyfin, each behind a Cargo feature of the app. `integrations/seerr` is the typed Seerr client, `integrations/discord` shows what plays on Discord. |
 | `data/` | Desktop entry, icon, AppStream metainfo and screenshots. |
 | `flatpak/`, `packaging/` | Flatpak manifest, AUR package, Windows and macOS packaging scripts. |
 | `scripts/` | Test and demo Jellyfin servers, the headless app, release checks. |
@@ -92,13 +92,14 @@ The UI never talks to HTTP or mpv directly: it goes through `oxyfin-core`, or th
 
 ### Adding an integration
 
-An integration is compiled in, and the app builds and works the same without it. `seerr` shows the pattern:
+An integration is compiled in, and the app builds and works the same without it. `seerr` shows the pattern, and `discord` a smaller case of it, without a server to connect nor screens of its own:
 
 1. `integrations/<name>`: a crate with the client of the service, typed errors and its tests against a simulated server. It knows nothing of the UI and depends on no other crate of the workspace but `oxyfin-api`, and `oxyfin-api`, `oxyfin-core` and `oxyfin-player` never depend on it.
 2. A Cargo feature of `crates/oxyfin` that enables the crate.
 3. `src/integrations/<name>/`: a controller with the few hooks the app calls, and `src/integrations/<name>_off.rs`, the same hooks doing nothing. Only `src/integrations/mod.rs` chooses between them.
-4. `ui/integrations/<name>/`: its screens, exported by `lib.slint`, and `ui/integrations/<name>_off/lib.slint` with the same names and nothing in them. `build.rs` maps `@<name>` to one of the two.
-5. The address and the secret are kept by `SessionManager`, bound to the Jellyfin account.
+4. `ui/integrations/<name>/`: its screens and settings, exported by `lib.slint`, and `ui/integrations/<name>_off/lib.slint` with the same names and nothing in them. `build.rs` maps `@<name>` to one of the two.
+5. The address and the secret are kept by `SessionManager`, bound to the Jellyfin account. A plain choice of the user, such as whether Discord shows what plays, is a setting of `Config` instead.
+6. An integration that runs beside the interface, as the Discord thread does, starts in `App::start_integrations` and stops in `App::stop_integrations`, so that the tests never start it.
 
 CI builds and tests the app with and without the integrations.
 
