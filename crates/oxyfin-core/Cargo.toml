@@ -16,13 +16,16 @@ mpv = ["oxyfin-player/mpv"]
 oxyfin-api = { path = "../oxyfin-api" }
 oxyfin-player = { path = "../oxyfin-player", default-features = false }
 tokio = { version = "1", features = ["rt", "sync", "time", "macros", "fs"] }
-keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 directories = "6"
 uuid = { version = "1", features = ["v4"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 log = "0.4"
+
+# On Android it would keep tokens in memory only, without an error.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 
 [dev-dependencies]
 wiremock = "0.6"

@@ -29,6 +29,15 @@ impl Paths {
         })
     }
 
+    /// Places the directories of an app whose private storage is `files`, with a `cache` the
+    /// system may empty, as on Android.
+    pub fn in_app_storage(files: &Path, cache: &Path) -> Self {
+        Self {
+            cache_dir: cache.to_path_buf(),
+            ..Self::under(files)
+        }
+    }
+
     /// Places every directory under `root`, for tests and portable setups.
     pub fn under(root: &Path) -> Self {
         Self {
@@ -42,6 +51,14 @@ impl Paths {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn app_storage_keeps_the_cache_apart() {
+        let paths = Paths::in_app_storage(Path::new("/d/files"), Path::new("/d/cache"));
+        assert_eq!(paths.config_dir, Path::new("/d/files/config"));
+        assert_eq!(paths.data_dir, Path::new("/d/files/data"));
+        assert_eq!(paths.cache_dir, Path::new("/d/cache"));
+    }
 
     #[test]
     fn under_splits_the_root() {

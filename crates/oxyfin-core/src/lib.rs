@@ -103,9 +103,9 @@ pub use presence::{
     TMDB_IMAGES, presence_for,
 };
 pub use quick_connect::{QUICK_CONNECT_POLL_INTERVAL, QuickConnect, quick_connect_code};
-pub use secrets::{
-    FileStore, KeyringStore, MemoryStore, SecretStore, TokenStorage, TokenVault, account_key,
-};
+#[cfg(not(target_os = "android"))]
+pub use secrets::KeyringStore;
+pub use secrets::{FileStore, MemoryStore, SecretStore, TokenStorage, TokenVault, account_key};
 pub use session::{
     DISCOVERY_TIMEOUT, SERVER_VERSION_TIMEOUT, ServerHandle, SessionManager, SignedIn,
 };

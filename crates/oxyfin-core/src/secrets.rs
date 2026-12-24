@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::{CoreError, Paths, Result};
 
+#[cfg(not(target_os = "android"))]
 const SERVICE: &str = "oxyfin";
 const FILE_NAME: &str = "tokens.json";
 
@@ -31,15 +32,18 @@ pub trait SecretStore: Send + Sync {
 }
 
 /// Stores tokens in the system keyring. Calls block.
+#[cfg(not(target_os = "android"))]
 #[derive(Debug, Default, Clone, Copy)]
 pub struct KeyringStore;
 
+#[cfg(not(target_os = "android"))]
 impl KeyringStore {
     fn entry(account: &str) -> Result<keyring::Entry> {
         keyring::Entry::new(SERVICE, account).map_err(storage)
     }
 }
 
+#[cfg(not(target_os = "android"))]
 impl SecretStore for KeyringStore {
     fn get(&self, account: &str) -> Result<Option<String>> {
         match Self::entry(account)?.get_password() {
@@ -186,8 +190,9 @@ pub enum TokenStorage {
 /// Saves tokens to a primary store and falls back to a secondary one.
 pub struct TokenVault {
     primary: Arc<dyn SecretStore>,
-    fallback: Arc<dyn SecretStore>,
-    in_memory: bool,
+    /// Where the primary store keeps tokens.
+    storage: TokenStorage,
+    fallback: Option<Arc<dyn SecretStore>>,
 }
 
 impl std::fmt::Debug for TokenVault {
@@ -201,8 +206,8 @@ impl TokenVault {
     pub fn new(primary: Arc<dyn SecretStore>, fallback: Arc<dyn SecretStore>) -> Self {
         Self {
             primary,
-            fallback,
-            in_memory: false,
+            storage: TokenStorage::Keyring,
+            fallback: Some(fallback),
         }
     }
 
@@ -210,20 +215,22 @@ impl TokenVault {
     pub fn memory() -> Self {
         Self {
             primary: Arc::new(MemoryStore::default()),
-            fallback: Arc::new(MemoryStore::default()),
-            in_memory: true,
+            storage: TokenStorage::Memory,
+            fallback: None,
         }
     }
 
-    fn reported(&self, storage: TokenStorage) -> TokenStorage {
-        if self.in_memory {
-            TokenStorage::Memory
-        } else {
-            storage
+    /// Builds a vault that keeps tokens in the private file of the data directory only.
+    pub fn file(paths: &Paths) -> Self {
+        Self {
+            primary: Arc::new(FileStore::new(paths)),
+            storage: TokenStorage::File,
+            fallback: None,
         }
     }
 
     /// Builds the production vault: system keyring, then a file in the data directory.
+    #[cfg(not(target_os = "android"))]
     pub fn system(paths: &Paths) -> Self {
         Self::new(Arc::new(KeyringStore), Arc::new(FileStore::new(paths)))
     }
@@ -232,38 +239,48 @@ impl TokenVault {
     ///
     /// The other store is cleaned on a best-effort basis so a stale token cannot shadow this one.
     pub fn save(&self, account: &str, token: &str) -> Result<TokenStorage> {
-        match self.primary.set(account, token) {
-            Ok(()) => {
-                let _ = self.fallback.delete(account);
-                Ok(self.reported(TokenStorage::Keyring))
+        match (self.primary.set(account, token), &self.fallback) {
+            (Ok(()), fallback) => {
+                if let Some(fallback) = fallback {
+                    let _ = fallback.delete(account);
+                }
+                Ok(self.storage)
             }
-            Err(_) => {
-                self.fallback.set(account, token)?;
+            (Err(error), None) => Err(error),
+            (Err(_), Some(fallback)) => {
+                fallback.set(account, token)?;
                 let _ = self.primary.delete(account);
-                Ok(self.reported(TokenStorage::File))
+                Ok(TokenStorage::File)
             }
         }
     }
 
     /// Loads the token from the primary store, then from the fallback.
     ///
-    /// A primary error counts as a missing token so a machine without a keyring still works.
+    /// With a fallback, a primary error counts as a missing token, so a machine without a keyring
+    /// still works.
     pub fn load(&self, account: &str) -> Result<Option<(String, TokenStorage)>> {
-        if let Ok(Some(token)) = self.primary.get(account) {
-            return Ok(Some((token, self.reported(TokenStorage::Keyring))));
+        let found = self.primary.get(account);
+        let Some(fallback) = &self.fallback else {
+            return Ok(found?.map(|token| (token, self.storage)));
+        };
+        if let Ok(Some(token)) = found {
+            return Ok(Some((token, self.storage)));
         }
-        Ok(self
-            .fallback
+        Ok(fallback
             .get(account)?
-            .map(|token| (token, self.reported(TokenStorage::File))))
+            .map(|token| (token, TokenStorage::File)))
     }
 
-    /// Removes the token from both stores.
+    /// Removes the token from every store.
     ///
     /// A primary failure is ignored once the fallback is clean, since the keyring may be absent.
     pub fn clear(&self, account: &str) -> Result<()> {
-        let _ = self.primary.delete(account);
-        self.fallback.delete(account)
+        let cleared = self.primary.delete(account);
+        match &self.fallback {
+            Some(fallback) => fallback.delete(account),
+            None => cleared,
+        }
     }
 }
 
@@ -346,6 +363,30 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let paths = Paths::under(dir.path());
         (dir, paths)
+    }
+
+    #[test]
+    fn file_vault_survives_a_restart_and_says_where_tokens_are() {
+        let (_dir, paths) = temp();
+        assert_eq!(
+            TokenVault::file(&paths).save("a@s", "token").unwrap(),
+            TokenStorage::File
+        );
+        let reopened = TokenVault::file(&paths);
+        assert_eq!(
+            reopened.load("a@s").unwrap(),
+            Some(("token".into(), TokenStorage::File))
+        );
+        reopened.clear("a@s").unwrap();
+        assert_eq!(TokenVault::file(&paths).load("a@s").unwrap(), None);
+    }
+
+    #[test]
+    fn file_vault_reports_a_token_it_cannot_keep() {
+        let (dir, mut paths) = temp();
+        paths.data_dir = dir.path().join("file");
+        fs::write(&paths.data_dir, "not a directory").unwrap();
+        assert!(TokenVault::file(&paths).save("a@s", "token").is_err());
     }
 
     #[test]
