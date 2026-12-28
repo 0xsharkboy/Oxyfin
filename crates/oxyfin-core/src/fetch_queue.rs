@@ -283,7 +283,7 @@ mod tests {
     #[tokio::test]
     async fn a_slot_granted_to_a_download_dropped_before_using_it_is_not_lost() {
         let queue = Bench::new(1, 0, 1).queue;
-        let mut granted = Box::pin(queue.slot(ImagePriority::of_page(1)));
+        let mut granted = std::pin::pin!(queue.slot(ImagePriority::of_page(1)));
         let waker = std::task::Waker::noop();
         let running = match granted
             .as_mut()
