@@ -1,5 +1,5 @@
-//! Slint never tells Skia that the rendering notifier changed the OpenGL state, so the state
-//! Skia caches is put back after mpv drew.
+//! mpv expects the default OpenGL state and Skia leaves its own, while Slint never tells Skia that
+//! the rendering notifier changed it: mpv gets the defaults, then Skia gets its state back.
 
 use std::num::NonZeroU32;
 
@@ -31,7 +31,7 @@ const BUFFERS: [(u32, u32); 4] = [
     (glow::UNIFORM_BUFFER, glow::UNIFORM_BUFFER_BINDING),
 ];
 
-/// Puts the state of an OpenGL context back when dropped.
+/// Gives an OpenGL context its default state, and puts the previous one back when dropped.
 pub(crate) struct GlGuard<'a> {
     gl: &'a Context,
     state: GlState,
@@ -40,16 +40,15 @@ pub(crate) struct GlGuard<'a> {
 impl<'a> GlGuard<'a> {
     /// The context of `gl` must be current here and when the guard is dropped.
     pub(crate) fn new(gl: &'a Context) -> Self {
-        Self {
-            gl,
-            state: GlState::save(gl),
-        }
+        let state = GlState::save(gl);
+        state.defaults().apply(gl);
+        Self { gl, state }
     }
 }
 
 impl Drop for GlGuard<'_> {
     fn drop(&mut self) {
-        self.state.restore(self.gl);
+        self.state.apply(self.gl);
     }
 }
 
@@ -119,8 +118,24 @@ impl GlState {
         }
     }
 
-    fn restore(&self, gl: &Context) {
-        // SAFETY: puts back names and values read from the same current context.
+    /// The default state, but for what mpv sets itself and the framebuffers, which name the target.
+    fn defaults(&self) -> Self {
+        Self {
+            vertex_array: None,
+            program: None,
+            render: None,
+            buffers: [None; 4],
+            active: glow::TEXTURE0,
+            units: vec![(None, None); UNITS as usize],
+            caps: [false; 6],
+            stores: [4, 0, 0, 0, 4, 0, 0, 0],
+            color_mask: [true; 4],
+            ..*self
+        }
+    }
+
+    fn apply(&self, gl: &Context) {
+        // SAFETY: only sets default values, or names and values read from the same current context.
         unsafe {
             for (unit, (texture, sampler)) in (0..UNITS).zip(&self.units) {
                 gl.active_texture(glow::TEXTURE0 + unit);
