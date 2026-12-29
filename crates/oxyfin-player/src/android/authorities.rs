@@ -14,8 +14,8 @@ const REFERENCES: usize = 16;
 /// The certificate authorities Android trusts, in DER: those of the system that the user did not
 /// turn off, and those the user installed.
 ///
-/// Only RSA and EC keys are kept: FFmpeg refuses the whole list when it cannot read one of its
-/// certificates.
+/// Only RSA and EC keys are kept: mpv cannot read the others, and a server behind one had better
+/// fail at the sign-in than at the first video.
 pub fn trusted_authorities() -> Result<Vec<Vec<u8>>, AndroidError> {
     let started = Instant::now();
     let found = with_activity(activity()?, |env, _| read(env))?;
