@@ -413,3 +413,14 @@ pub fn skeleton_shown(window: &impl ComponentHandle) -> bool {
         .iter()
         .any(|bone| bone.computed_opacity() > 0. && bone.size().width > 0.)
 }
+
+/// Opens the category `label` of the settings.
+pub async fn show_category(window: &impl ComponentHandle, label: &str) -> Result<(), String> {
+    let tab = wait_role(window, label, i_slint_backend_testing::AccessibleRole::Tab).await?;
+    click(window, &tab);
+    wait_until(label, || {
+        ElementHandle::find_by_accessible_label(window, label)
+            .any(|element| element.accessible_item_selected() == Some(true))
+    })
+    .await
+}

@@ -122,7 +122,7 @@ fn what_was_asked_is_followed_after_leaving() {
                 return Err("the media shows as if it were still there".into());
             }
 
-            stage.open_settings().await?;
+            stage.open_integrations().await?;
             stage.press("Disconnect").await?;
             stage.write("Server address", &again).await?;
             stage.press("Connect").await?;

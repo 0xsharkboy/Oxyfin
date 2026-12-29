@@ -105,6 +105,16 @@ export global Theme {
     // Narrowest room for the value of a settings row beside its buttons, else it goes under the
     // label.
     out property <length> action-value-min-width: 120px;
+    out property <length> dropdown-height: label-line-height + 2 * space-chip-y;
+    // Settings: the sidebar of categories, its entries, and the pane beside it. The labels of the
+    // pane narrow with it once a dropdown replaces the sidebar.
+    out property <length> category-list-width: 220px;
+    out property <length> category-height: 40px;
+    out property <length> category-icon-size: 20px;
+    out property <length> category-indicator-width: 3px;
+    out property <length> settings-pane-width: 720px;
+    out property <length> settings-label-width: 240px;
+    out property <length> settings-label-width-narrow: 160px;
     // Thickness of a bone standing for one line of text, by text style.
     out property <length> bone-display: 40px;
     out property <length> bone-heading: 20px;

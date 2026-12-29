@@ -362,7 +362,8 @@ impl Launch {
         wait_until("the settings", || {
             self.window.get_screen() == Screen::Settings
         })
-        .await
+        .await?;
+        common::show_category(&self.window, "About").await
     }
 
     /// The chip labelled `label` on the row of the update check.

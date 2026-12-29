@@ -1,10 +1,10 @@
-//! Settings > Diagnostics: when the clipboard cannot be reached, "Copy logs" says so and points
+//! Settings > About: when the clipboard cannot be reached, "Copy logs" says so and points
 //! to "Open folder" instead of claiming the logs were copied.
 
 mod common;
 
 use common::playback_settings::{WIDTH, open_settings_prepared};
-use common::{click, wait_role, wait_until};
+use common::{click, show_category, wait_role, wait_until};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use slint::{ComponentHandle, LogicalSize};
 
@@ -20,6 +20,7 @@ fn a_failed_copy_points_to_the_folder() {
         |app| app.set_clipboard(|_, _| false),
         async move |window, _| {
             window.window().set_size(LogicalSize::new(WIDTH, 2600.));
+            show_category(window, "About").await?;
             let copy = wait_role(window, "Copy logs", AccessibleRole::Button).await?;
             click(window, &copy);
             wait_until("the failure", || window.get_settings_logs_copy_failed()).await?;

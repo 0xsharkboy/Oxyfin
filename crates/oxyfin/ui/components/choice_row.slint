@@ -1,5 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Chip } from "chip.slint";
+import { SettingsLayout } from "setting_section.slint";
 import { CaptionText, LabelText } from "text.slint";
 
 // A setting picked among a few chips, with an optional caption under its label.
@@ -14,7 +15,7 @@ export component ChoiceRow inherits HorizontalLayout {
     spacing: Theme.space-lg;
 
     VerticalLayout {
-        width: 160px;
+        width: SettingsLayout.label-width;
         alignment: center;
         spacing: Theme.space-2xs;
 

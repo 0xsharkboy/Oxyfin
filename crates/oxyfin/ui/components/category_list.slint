@@ -1,0 +1,152 @@
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { MouseBack } from "mouse_back.slint";
+import { ContextMenu } from "context_menu.slint";
+import { BodyText } from "text.slint";
+
+export enum SettingsCategory { account, interface, playback, subtitles, integrations, about }
+
+// Names and icons of the settings categories.
+export global SettingsCategories {
+    public pure function name(category: SettingsCategory) -> string {
+        category == SettingsCategory.account ? @tr("Account")
+            : category == SettingsCategory.interface ? @tr("Interface")
+            : category == SettingsCategory.playback ? @tr("Playback")
+            : category == SettingsCategory.subtitles ? @tr("Subtitles")
+            : category == SettingsCategory.integrations ? @tr("Integrations")
+            : @tr("About")
+    }
+
+    public pure function icon(category: SettingsCategory, active: bool) -> image {
+        if active {
+            return category == SettingsCategory.account ? Icons.user
+                : category == SettingsCategory.interface ? Icons.monitor
+                : category == SettingsCategory.playback ? Icons.play
+                : category == SettingsCategory.subtitles ? Icons.subtitles
+                : category == SettingsCategory.integrations ? Icons.layers
+                : Icons.info;
+        }
+        category == SettingsCategory.account ? Icons.user-secondary
+            : category == SettingsCategory.interface ? Icons.monitor-secondary
+            : category == SettingsCategory.playback ? Icons.play-secondary
+            : category == SettingsCategory.subtitles ? Icons.subtitles-secondary
+            : category == SettingsCategory.integrations ? Icons.layers-secondary
+            : Icons.info-secondary
+    }
+}
+
+component CategoryItem inherits Rectangle {
+    in property <SettingsCategory> category;
+    in property <bool> active;
+    // Whether the list has the keyboard focus, shown on its active entry.
+    in property <bool> focused;
+    callback clicked();
+
+    property <bool> lit: root.active || touch.has-hover;
+
+    accessible-role: tab;
+    accessible-label: SettingsCategories.name(root.category);
+    accessible-item-selected: root.active;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    height: Theme.category-height;
+    border-radius: Theme.radius-md;
+    background: root.lit ? Theme.bg-hover : transparent;
+    border-width: root.active && root.focused ? Theme.border-focus : 0;
+    border-color: Theme.accent;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            MouseBack.handle(event);
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    if root.active: Rectangle {
+        x: 0;
+        width: Theme.category-indicator-width;
+        height: Theme.category-icon-size;
+        border-radius: Theme.radius-indicator;
+        background: Theme.accent;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.space-md;
+        padding-right: Theme.space-md;
+        spacing: Theme.space-md;
+
+        VerticalLayout {
+            alignment: center;
+
+            Image {
+                source: SettingsCategories.icon(root.category, root.lit);
+                width: Theme.category-icon-size;
+                height: Theme.category-icon-size;
+            }
+        }
+        BodyText {
+            accessible-role: none;
+            horizontal-stretch: 1;
+            text: SettingsCategories.name(root.category);
+            font-weight: root.active ? Theme.body-strong-weight : Theme.body-weight;
+            color: root.lit ? Theme.text-primary : Theme.text-secondary;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Sidebar of the settings. It takes the focus as a whole: Up and Down change the category, Tab
+// leaves it.
+export component CategoryList inherits Rectangle {
+    in property <[SettingsCategory]> categories;
+    in property <int> selected;
+    callback chosen(index: int);
+
+    accessible-role: tab-list;
+    accessible-label: @tr("Settings categories");
+    forward-focus: focus;
+
+    preferred-height: root.categories.length * (Theme.category-height + Theme.space-xs) - Theme.space-xs;
+    height: self.preferred-height;
+
+    focus := FocusScope {
+        // Clicks go to the entries, which take the focus themselves.
+        focus-on-click: false;
+        focus-gained => {
+            ContextMenu.focus-taken();
+        }
+        key-pressed(event) => {
+            if event.text == Key.UpArrow {
+                if root.selected > 0 {
+                    root.chosen(root.selected - 1);
+                }
+                return accept;
+            }
+            if event.text == Key.DownArrow {
+                if root.selected < root.categories.length - 1 {
+                    root.chosen(root.selected + 1);
+                }
+                return accept;
+            }
+            reject
+        }
+    }
+
+    for category[index] in root.categories: CategoryItem {
+        y: index * (Theme.category-height + Theme.space-xs);
+        width: root.width;
+        category: category;
+        active: index == root.selected;
+        focused: focus.has-focus;
+        clicked => {
+            focus.focus();
+            root.chosen(index);
+        }
+    }
+}

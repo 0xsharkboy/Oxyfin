@@ -16,7 +16,8 @@ use wiremock::matchers::{body_partial_json, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::{
-    Flow, USER_ID, click, mount_browse_basics, run, save_session, start_with, wait_role, wait_until,
+    Flow, USER_ID, click, mount_browse_basics, run, save_session, show_category, start_with,
+    wait_role, wait_until,
 };
 
 /// Quick Connect code Seerr starts.
@@ -129,6 +130,12 @@ impl Stage {
     pub fn saved(&self) -> Option<SavedIntegration> {
         let config = Config::load_or_create(&self.paths).ok()?;
         config.integrations.get("seerr").cloned()
+    }
+
+    /// Opens the integrations in the settings.
+    pub async fn open_integrations(&self) -> Result<(), String> {
+        self.open_settings().await?;
+        show_category(&self.window, "Integrations").await
     }
 
     /// Opens the settings with their button.

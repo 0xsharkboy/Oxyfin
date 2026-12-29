@@ -13,7 +13,8 @@ export component SeerrSettings inherits SettingSection {
     // Emitted before the control that has the focus goes or stops taking keys.
     callback leave-focus();
 
-    title: @tr("Integrations: Seerr");
+    // Brand name, not translated.
+    title: "Seerr";
 
     function connect() {
         if !root.checking && Seerr.address != "" {

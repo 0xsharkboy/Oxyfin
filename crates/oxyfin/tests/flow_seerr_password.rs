@@ -33,7 +33,7 @@ fn an_older_server_takes_the_password() {
     let seerr = outside.block_on(seerr_server("3.3.0"));
     let address = seerr.uri();
     let flow = stage(Vec::new(), save_session, async move |stage| {
-        stage.open_settings().await?;
+        stage.open_integrations().await?;
         stage.write("Server address", &address).await?;
         stage.press("Connect").await?;
         let field = "Jellyfin password for oxyfin";

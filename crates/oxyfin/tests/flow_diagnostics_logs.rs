@@ -1,4 +1,4 @@
-//! Settings > Diagnostics: "Copy logs" puts a header and the recent log, scrubbed and without
+//! Settings > About: "Copy logs" puts a header and the recent log, scrubbed and without
 //! the server host, on the clipboard, "Open folder" opens the log folder, and "Show" opens the
 //! keyboard shortcuts.
 
@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use common::playback_settings::{WIDTH, open_settings_prepared};
-use common::{click, wait_role, wait_until};
+use common::{click, show_category, wait_role, wait_until};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use oxyfin::logs::{LOG_FILE, RECENT_LOG_BYTES, log_dir};
 use oxyfin::{AppWindow, Shortcuts};
@@ -30,6 +30,7 @@ fn release(window: &AppWindow, text: impl Into<slint::SharedString>) {
 
 /// Pastes the clipboard into the Quick Connect code field and returns what it then holds.
 async fn paste(window: &AppWindow) -> Result<String, String> {
+    show_category(window, "Account").await?;
     let field = wait_role(window, "Quick Connect code", AccessibleRole::TextInput).await?;
     click(window, &field);
     press(window, Key::Control);
@@ -64,6 +65,7 @@ fn logs_are_copied_scrubbed_and_their_folder_opens() {
         move |app| app.set_folder_opener(move |dir| record.borrow_mut().push(dir.to_path_buf())),
         async move |window, paths| {
             window.window().set_size(LogicalSize::new(WIDTH, 2600.));
+            show_category(window, "About").await?;
             let dir = log_dir(
                 &paths
                     .lock()
@@ -116,6 +118,7 @@ fn logs_are_copied_scrubbed_and_their_folder_opens() {
                 return Err("the copied log stays in the element tree".into());
             }
 
+            show_category(window, "About").await?;
             let open = wait_role(window, "Open folder", AccessibleRole::Button).await?;
             click(window, &open);
             wait_until("the folder opened", || opened.borrow().len() == 1).await?;
@@ -126,6 +129,7 @@ fn logs_are_copied_scrubbed_and_their_folder_opens() {
                 ));
             }
 
+            show_category(window, "Interface").await?;
             let show = wait_role(window, "Show", AccessibleRole::Button).await?;
             click(window, &show);
             wait_until("the shortcuts", || window.global::<Shortcuts>().get_open()).await

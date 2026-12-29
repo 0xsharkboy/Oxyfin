@@ -14,8 +14,10 @@ use slint::platform::WindowEvent;
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, ResponseTemplate};
 
-/// Width of the settings column.
-const COLUMN: f32 = 640.;
+/// Width of the pane of the settings, on the right of their column.
+const PANE: f32 = 720.;
+/// Width of the sidebar, the gap and the pane.
+const COLUMN: f32 = 988.;
 
 fn press(window: &AppWindow, text: impl Into<slint::SharedString>) {
     let text = text.into();
@@ -63,10 +65,10 @@ fn answer(status: u16, code: &str) -> Mock {
         .respond_with(response)
 }
 
-/// Fails unless `element` lies inside the settings column.
-fn inside_column(element: &ElementHandle, what: &str) -> Result<(), String> {
-    let left = (WIDTH - COLUMN) / 2.;
-    let right = left + COLUMN;
+/// Fails unless `element` lies inside the pane of the settings.
+fn inside_pane(element: &ElementHandle, what: &str) -> Result<(), String> {
+    let right = (WIDTH + COLUMN) / 2.;
+    let left = right - PANE;
     let start = element.absolute_position().x;
     let end = start + element.size().width;
     if start < left || end > right {
@@ -152,8 +154,8 @@ async fn authorize_success_message(window: &AppWindow) -> Result<(), String> {
     enter_code(window, "482-913").await?;
     let button = wait_role(window, "Authorize", AccessibleRole::Button).await?;
     let field = wait_role(window, "Quick Connect code", AccessibleRole::TextInput).await?;
-    inside_column(&button, "the Authorize button")?;
-    inside_column(&field, "the code field")?;
+    inside_pane(&button, "the Authorize button")?;
+    inside_pane(&field, "the code field")?;
     let field_bottom = field.absolute_position().y + field.size().height;
     let button_bottom = button.absolute_position().y + button.size().height;
     // The input sits inside the padding of the field box, which ends with the button.
@@ -164,7 +166,7 @@ async fn authorize_success_message(window: &AppWindow) -> Result<(), String> {
     }
     click(window, &button);
     let message = wait_visible(window, "Device authorized").await?;
-    inside_column(&message, "the message")?;
+    inside_pane(&message, "the message")?;
     wait_until("the field cleared", || {
         field
             .accessible_value()

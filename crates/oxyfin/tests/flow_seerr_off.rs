@@ -4,7 +4,7 @@
 mod common;
 
 use common::seerr::{connected, requests, seerr_server, stage};
-use common::{runtime, save_session};
+use common::{runtime, save_session, show_category};
 
 #[test]
 fn seerr_is_silent_until_connected() {
@@ -23,10 +23,13 @@ fn seerr_is_silent_until_connected() {
         },
         async move |stage| {
             stage.open_settings().await?;
-            stage.wait("Diagnostics").await?;
-            if stage.shows("Integrations: Seerr") != built_in
-                || stage.shows("Server address") != built_in
-            {
+            stage.wait("Sign out").await?;
+            if stage.shows("Integrations") {
+                show_category(&stage.window, "Integrations").await?;
+            } else if cfg!(any(feature = "discord", feature = "seerr")) {
+                return Err("no category for the integrations".into());
+            }
+            if stage.shows("Seerr") != built_in || stage.shows("Server address") != built_in {
                 return Err(format!("built in: {built_in}, but the settings differ"));
             }
             Ok(())

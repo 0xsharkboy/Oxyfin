@@ -78,7 +78,7 @@ fn the_tab_shows_searches_and_opens() {
             })
             .await?;
 
-            stage.open_settings().await?;
+            stage.open_integrations().await?;
             stage.press("Disconnect").await?;
             stage.wait("Connect").await?;
             let tab = ElementHandle::find_by_accessible_label(window, "Requests").count();

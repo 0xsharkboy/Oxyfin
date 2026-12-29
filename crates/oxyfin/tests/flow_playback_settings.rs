@@ -6,15 +6,16 @@ mod common;
 use std::time::Duration;
 
 use common::playback_settings::{WIDTH, checked, chip, open_settings, saved};
-use common::{click, wait_until};
+use common::{click, show_category, wait_until};
 use oxyfin_core::PlaybackPrefs;
 
-/// Width of the settings column.
-const COLUMN: f32 = 640.;
+/// Width of the sidebar, the gap and the pane of the settings.
+const COLUMN: f32 = 988.;
 
 #[test]
 fn settings_playback_rows_save() {
     open_settings(async |window, paths| {
+        show_category(window, "Playback").await?;
         if !checked(window, "Automatically", 0)
             || !checked(window, "10 s", 0)
             || !checked(window, "Show a skip button", 0)
