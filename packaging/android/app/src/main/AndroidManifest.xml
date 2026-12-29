@@ -13,11 +13,13 @@
         android:label="Oxyfin"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
         android:usesCleartextTraffic="true">
-        <!-- The app draws every change of these itself: another start would lose the screen. -->
+        <!-- The app draws every change of these itself: another start would lose the screen.
+             A second activity would share the process, and Slint starts only once in it. -->
         <activity
             android:name="android.app.NativeActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode|density"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask">
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="oxyfin_android" />
