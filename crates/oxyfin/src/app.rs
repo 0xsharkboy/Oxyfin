@@ -19,7 +19,7 @@ use slint::{
 use tokio::runtime::Handle;
 use tokio::task::{AbortHandle, JoinHandle};
 
-use crate::awake::{self, Playing, Update, Want};
+use crate::awake::{Playing, Update, Want};
 use crate::back_cache::{BackCache, Parked};
 use crate::generation::Generation;
 #[cfg(feature = "mpv")]
@@ -43,11 +43,11 @@ use crate::{
     AppWindow, Message, MouseBack, NoticeAction, NoticeData, SettingsTitles, Shortcuts, TopBarPage,
 };
 
-/// Logical size of the next episode thumbnail, as laid out by the toast.
-#[cfg(feature = "mpv")]
 /// The name given to [`App::set_device_name`].
 static DEVICE_NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
+/// Logical size of the next episode thumbnail, as laid out by the toast.
+#[cfg(feature = "mpv")]
 const NEXT_UP_THUMB_WIDTH: f32 = 160.0;
 #[cfg(feature = "mpv")]
 const NEXT_UP_THUMB_HEIGHT: f32 = 90.0;
@@ -912,7 +912,7 @@ impl App {
         }
         #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
         self.show_media(&event);
-        if awake::concerns(&event) {
+        if crate::awake::concerns(&event) {
             let update = Update::Event(event.clone());
             self.awake_update(&update);
             #[cfg(target_os = "linux")]
