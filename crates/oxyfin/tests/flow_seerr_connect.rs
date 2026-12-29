@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use common::seerr::{CODE, requests, secret, seerr_server, stage};
-use common::{runtime, save_session, wait_until};
+use common::{runtime, save_session, show_category, wait_until};
 use oxyfin::logs::{LOG_FILE, log_dir};
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, ResponseTemplate};
@@ -35,7 +35,7 @@ fn quick_connect_connects_and_disconnects() {
             if stage.shows("Requests") {
                 return Err("the tab shows before connecting".into());
             }
-            stage.open_settings().await?;
+            stage.open_integrations().await?;
             stage.write("Server address", &address).await?;
             stage.press("Connect").await?;
             stage.wait("Disconnect").await?;
@@ -54,12 +54,14 @@ fn quick_connect_connects_and_disconnects() {
                 *clipboard.borrow_mut() = text.to_owned();
                 true
             });
+            show_category(&stage.window, "About").await?;
             stage.press("Copy logs").await?;
             wait_until("the copied logs", || !copied.borrow().is_empty()).await?;
             if !copied.borrow().contains("cannot reach <server> today") {
                 return Err(format!("copied {}", copied.borrow()));
             }
 
+            show_category(&stage.window, "Integrations").await?;
             stage.press("Disconnect").await?;
             stage.wait("Connect").await?;
             wait_until("the connection forgotten", || stage.saved().is_none()).await?;

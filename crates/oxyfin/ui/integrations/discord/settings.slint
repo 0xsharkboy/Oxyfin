@@ -5,11 +5,11 @@ import { Discord } from "state.slint";
 
 // Settings section that shows what plays on Discord.
 export component DiscordSettings inherits SettingSection {
-    title: @tr("Integrations");
+    // Brand name, not translated.
+    title: "Discord";
 
     ChoiceRow {
-        // Brand name, not translated.
-        label: "Discord";
+        label: @tr("Show my activity");
         caption: @tr("Shows what you watch on your Discord profile. Your server address is never shared.");
         options: [@tr("Off"), @tr("On")];
         selected: Discord.enabled ? 1 : 0;

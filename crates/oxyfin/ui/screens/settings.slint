@@ -7,7 +7,8 @@ import { TextField } from "../components/text_field.slint";
 import { Shortcuts } from "../components/shortcuts_overlay.slint";
 import { ChoiceRow } from "../components/choice_row.slint";
 import { Dropdown } from "../components/dropdown.slint";
-import { SettingRow, SettingSection } from "../components/setting_section.slint";
+import { CategoryList, SettingsCategories, SettingsCategory } from "../components/category_list.slint";
+import { SettingRow, SettingSection, SettingsLayout } from "../components/setting_section.slint";
 import { Discord, DiscordCredits, DiscordSettings } from "@discord";
 import { Seerr, SeerrSettings } from "@seerr";
 
@@ -86,7 +87,7 @@ component ActionRow inherits HorizontalLayout {
     in property <string> label;
     in property <string> value;
 
-    property <length> label-width: 160px;
+    property <length> label-width: SettingsLayout.label-width;
     // The buttons keep their whole labels; with too little room left beside them, the value
     // goes under the label as a caption, like the caption of a choice row.
     property <bool> stacked: root.width - root.label-width - 2 * root.spacing - buttons.preferred-width < Theme.action-value-min-width;
@@ -126,9 +127,10 @@ component ActionRow inherits HorizontalLayout {
     }
 }
 
-// Settings: the signed-in account, the interface language, playback, the subtitle style, the
-// Quick Connect code entry, diagnostics, the application version and the sign-out action.
+// Settings, one category at a time, picked in a sidebar or in a dropdown without room for it.
+// Only the pane of the category scrolls.
 export component SettingsScreen inherits Rectangle {
+    in-out property <SettingsCategory> category;
     in property <string> server-name;
     in property <string> server-address;
     in property <string> user-name;
@@ -172,6 +174,44 @@ export component SettingsScreen inherits Rectangle {
     in property <int> language;
     callback language-changed(index: int);
 
+    property <bool> has-integrations: Discord.built-in || Seerr.built-in;
+    property <[SettingsCategory]> categories: root.has-integrations
+        ? [SettingsCategory.account, SettingsCategory.interface, SettingsCategory.playback, SettingsCategory.subtitles, SettingsCategory.integrations, SettingsCategory.about]
+        : [SettingsCategory.account, SettingsCategory.interface, SettingsCategory.playback, SettingsCategory.subtitles, SettingsCategory.about];
+    property <[string]> category-names: root.has-integrations
+        ? [SettingsCategories.name(SettingsCategory.account), SettingsCategories.name(SettingsCategory.interface), SettingsCategories.name(SettingsCategory.playback), SettingsCategories.name(SettingsCategory.subtitles), SettingsCategories.name(SettingsCategory.integrations), SettingsCategories.name(SettingsCategory.about)]
+        : [SettingsCategories.name(SettingsCategory.account), SettingsCategories.name(SettingsCategory.interface), SettingsCategories.name(SettingsCategory.playback), SettingsCategories.name(SettingsCategory.subtitles), SettingsCategories.name(SettingsCategory.about)];
+    property <int> category-index: root.category == SettingsCategory.account ? 0
+        : root.category == SettingsCategory.interface ? 1
+        : root.category == SettingsCategory.playback ? 2
+        : root.category == SettingsCategory.subtitles ? 3
+        : root.category == SettingsCategory.integrations ? 4
+        : root.categories.length - 1;
+
+    property <length> title-y: top-bar.height + Theme.space-xl;
+    property <length> sidebar-y: root.title-y + Theme.display-line-height + Theme.space-xl;
+    property <length> wide-width: Theme.category-list-width + Theme.space-3xl + Theme.settings-pane-width;
+    // Whether the categories fit in a dropdown only, for want of width or of height.
+    property <bool> narrow: root.width < root.wide-width + 2 * Theme.space-3xl
+        || root.height < root.sidebar-y + root.categories.length * (Theme.category-height + Theme.space-xs);
+    property <length> pane-width: min(Theme.settings-pane-width, root.width - 2 * Theme.space-3xl);
+    property <length> column-x: (root.width - (root.narrow ? root.pane-width : root.wide-width)) / 2;
+    property <length> pane-x: root.narrow ? root.column-x : root.column-x + Theme.category-list-width + Theme.space-3xl;
+    property <length> pane-y: root.narrow ? root.sidebar-y + Theme.dropdown-height + Theme.space-lg : root.sidebar-y;
+
+    function fit-labels() {
+        SettingsLayout.label-width = root.narrow ? Theme.settings-label-width-narrow : Theme.settings-label-width;
+    }
+
+    changed category => {
+        flick.content-y = 0;
+    }
+    changed narrow => {
+        root.fit-labels();
+        // The list or the dropdown that may hold the focus is gone.
+        keys.focus();
+    }
+
     property <length> copy-width;
     // Another language starts from its own width.
     property <string> copy-label: @tr("Copy logs");
@@ -203,14 +243,20 @@ export component SettingsScreen inherits Rectangle {
             reject
         }
 
+        // The mouse back button, on whatever lies behind the content.
+        TouchArea {
+            pointer-event(event) => {
+                MouseBack.handle(event);
+            }
+        }
+
         flick := Flickable {
             mouse-drag-pan-enabled: false;
-            y: top-bar.height;
-            height: parent.height - self.y;
+            y: root.pane-y;
+            height: max(0px, parent.height - self.y);
             content-width: self.width;
-            content-height: max(content.preferred-height, self.height);
+            content-height: max(pane.preferred-height, self.height);
 
-            // The mouse back button, on whatever lies behind the content.
             TouchArea {
                 width: flick.content-width;
                 height: flick.content-height;
@@ -219,383 +265,410 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            content := HorizontalLayout {
-                width: parent.width;
-                alignment: center;
+            pane := VerticalLayout {
+                x: root.pane-x;
+                width: root.pane-width;
+                alignment: start;
+                padding-bottom: Theme.space-3xl;
+                spacing: Theme.space-xl;
 
-                VerticalLayout {
-                    width: min(640px, root.width - 2 * Theme.space-3xl);
-                    alignment: start;
-                    padding-top: Theme.space-xl;
-                    padding-bottom: Theme.space-3xl;
-                    spacing: Theme.space-xl;
+                if root.category == SettingsCategory.account: SettingSection {
+                    title: @tr("Account");
 
-                    DisplayText {
-                        text: @tr("Settings");
+                    SettingRow {
+                        label: @tr("Server");
+                        value: root.server-name != "" ? @tr("{} ({})", root.server-name, root.server-address) : root.server-address;
                     }
+                    SettingRow {
+                        label: @tr("Signed in as");
+                        value: root.user-name;
+                    }
+                    SettingRow {
+                        label: @tr("Sign-in token");
+                        value: root.token-store == TokenStore.file ? @tr("Stored in a private file")
+                            : root.token-store == TokenStore.memory ? @tr("Kept in memory for this session")
+                            : @tr("Stored in the system keyring");
+                    }
+                    HorizontalLayout {
+                        padding-top: Theme.space-sm;
+                        alignment: start;
 
-                    SettingSection {
-                        title: @tr("Account");
+                        Button {
+                            label: @tr("Sign out");
+                            style: ButtonStyle.secondary;
+                            clicked => {
+                                root.sign-out();
+                            }
+                        }
+                    }
+                }
 
-                        SettingRow {
-                            label: @tr("Server");
-                            value: root.server-name != "" ? @tr("{} ({})", root.server-name, root.server-address) : root.server-address;
+                if root.category == SettingsCategory.account: SettingSection {
+                    title: @tr("Devices");
+
+                    CaptionText {
+                        text: @tr("Sign in another device: open Quick Connect on it, then type the code it shows.");
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.space-md;
+
+                        TextField {
+                            horizontal-stretch: 1;
+                            label: @tr("Quick Connect code");
+                            text <=> root.authorize-code;
+                            enabled: root.authorize-state != AuthorizeState.busy;
+                            edited => {
+                                if root.authorize-state != AuthorizeState.busy {
+                                    root.authorize-state = AuthorizeState.idle;
+                                }
+                            }
+                            accepted => {
+                                root.submit-code();
+                            }
                         }
-                        SettingRow {
-                            label: @tr("Signed in as");
-                            value: root.user-name;
-                        }
-                        SettingRow {
-                            label: @tr("Sign-in token");
-                            value: root.token-store == TokenStore.file ? @tr("Stored in a private file")
-                                : root.token-store == TokenStore.memory ? @tr("Kept in memory for this session")
-                                : @tr("Stored in the system keyring");
-                        }
-                        HorizontalLayout {
-                            padding-top: Theme.space-sm;
-                            alignment: start;
+                        VerticalLayout {
+                            alignment: end;
 
                             Button {
-                                label: @tr("Sign out");
-                                style: ButtonStyle.secondary;
+                                label: @tr("Authorize");
+                                enabled: root.can-authorize;
                                 clicked => {
-                                    root.sign-out();
-                                }
-                            }
-                        }
-                    }
-
-                    SettingSection {
-                        title: @tr("Interface");
-                        // Above the sections below it, which the open language list covers.
-                        z: 1;
-
-                        HorizontalLayout {
-                            spacing: Theme.space-lg;
-
-                            LabelText {
-                                width: 160px;
-                                text: @tr("Language");
-                                vertical-alignment: center;
-                                wrap: word-wrap;
-                            }
-                            HorizontalLayout {
-                                horizontal-stretch: 1;
-                                alignment: start;
-
-                                Dropdown {
-                                    label: @tr("Language");
-                                    label-shown: false;
-                                    options: root.languages;
-                                    selected: root.language;
-                                    chosen(index) => {
-                                        root.language-changed(index);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    SettingSection {
-                        title: @tr("Playback");
-
-                        ChoiceRow {
-                            label: @tr("Start in fullscreen");
-                            caption: @tr("Also with --fullscreen");
-                            options: [@tr("Off"), @tr("On")];
-                            selected: root.start-fullscreen ? 1 : 0;
-                            chosen(index) => {
-                                root.start-fullscreen-changed(index == 1);
-                            }
-                        }
-                        ChoiceRow {
-                            label: @tr("Play the next episode");
-                            options: [@tr("Ask"), @tr("Automatically")];
-                            selected: root.playback.autoplay;
-                            chosen(index) => {
-                                root.playback-changed({
-                                    autoplay: index,
-                                    countdown: root.playback.countdown,
-                                    intros: root.playback.intros,
-                                    recaps: root.playback.recaps,
-                                    tracks: root.playback.tracks,
-                                    buffer: root.playback.buffer,
-                                });
-                            }
-                        }
-                        ChoiceRow {
-                            label: @tr("Countdown");
-                            caption: @tr("Before the next episode starts");
-                            options: [@tr("{} s", 5), @tr("{} s", 10), @tr("{} s", 15), @tr("{} s", 30)];
-                            selected: root.playback.countdown;
-                            enabled: root.playback.autoplay == 1;
-                            chosen(index) => {
-                                root.playback-changed({
-                                    autoplay: root.playback.autoplay,
-                                    countdown: index,
-                                    intros: root.playback.intros,
-                                    recaps: root.playback.recaps,
-                                    tracks: root.playback.tracks,
-                                    buffer: root.playback.buffer,
-                                });
-                            }
-                        }
-                        ChoiceRow {
-                            label: @tr("Intros");
-                            options: [@tr("Show a skip button"), @tr("Skip automatically")];
-                            selected: root.playback.intros;
-                            chosen(index) => {
-                                root.playback-changed({
-                                    autoplay: root.playback.autoplay,
-                                    countdown: root.playback.countdown,
-                                    intros: index,
-                                    recaps: root.playback.recaps,
-                                    tracks: root.playback.tracks,
-                                    buffer: root.playback.buffer,
-                                });
-                            }
-                        }
-                        ChoiceRow {
-                            label: @tr("Recaps and previews");
-                            options: [@tr("Show a skip button"), @tr("Skip automatically")];
-                            selected: root.playback.recaps;
-                            chosen(index) => {
-                                root.playback-changed({
-                                    autoplay: root.playback.autoplay,
-                                    countdown: root.playback.countdown,
-                                    intros: root.playback.intros,
-                                    recaps: index,
-                                    tracks: root.playback.tracks,
-                                    buffer: root.playback.buffer,
-                                });
-                            }
-                        }
-                        ChoiceRow {
-                            label: @tr("Audio and subtitles");
-                            caption: @tr("Keeps the language you pick for the rest of the series");
-                            options: [@tr("Server defaults"), @tr("Remember per series")];
-                            selected: root.playback.tracks;
-                            chosen(index) => {
-                                root.playback-changed({
-                                    autoplay: root.playback.autoplay,
-                                    countdown: root.playback.countdown,
-                                    intros: root.playback.intros,
-                                    recaps: root.playback.recaps,
-                                    tracks: index,
-                                    buffer: root.playback.buffer,
-                                });
-                            }
-                        }
-                        ChoiceRow {
-                            label: @tr("Buffer");
-                            caption: @tr("Memory kept for smooth playback on unstable connections. Applies to the next video.");
-                            options: [@tr("{} MiB", 32), @tr("{} MiB", 64), @tr("{} MiB", 256), @tr("{} GiB", 1)];
-                            selected: root.playback.buffer;
-                            chosen(index) => {
-                                root.playback-changed({
-                                    autoplay: root.playback.autoplay,
-                                    countdown: root.playback.countdown,
-                                    intros: root.playback.intros,
-                                    recaps: root.playback.recaps,
-                                    tracks: root.playback.tracks,
-                                    buffer: index,
-                                });
-                            }
-                        }
-                    }
-
-                    SettingSection {
-                        title: @tr("Subtitles");
-
-                        SubtitlePreview {
-                            choice: root.subtitles;
-                        }
-                        ChoiceRow {
-                            label: @tr("Size");
-                            options: [@tr("Small"), @tr("Normal"), @tr("Large"), @tr("Extra large")];
-                            selected: root.subtitles.size;
-                            chosen(index) => {
-                                root.subtitles-changed({
-                                    size: index,
-                                    color: root.subtitles.color,
-                                    background: root.subtitles.background,
-                                    position: root.subtitles.position,
-                                });
-                            }
-                        }
-                        ChoiceRow {
-                            label: @tr("Color");
-                            options: [@tr("White"), @tr("Yellow")];
-                            selected: root.subtitles.color;
-                            chosen(index) => {
-                                root.subtitles-changed({
-                                    size: root.subtitles.size,
-                                    color: index,
-                                    background: root.subtitles.background,
-                                    position: root.subtitles.position,
-                                });
-                            }
-                        }
-                        ChoiceRow {
-                            label: @tr("Background");
-                            options: [@tr("Outline"), @tr("Box")];
-                            selected: root.subtitles.background;
-                            chosen(index) => {
-                                root.subtitles-changed({
-                                    size: root.subtitles.size,
-                                    color: root.subtitles.color,
-                                    background: index,
-                                    position: root.subtitles.position,
-                                });
-                            }
-                        }
-                        ChoiceRow {
-                            label: @tr("Position");
-                            options: [@tr("Bottom"), @tr("Raised")];
-                            selected: root.subtitles.position;
-                            chosen(index) => {
-                                root.subtitles-changed({
-                                    size: root.subtitles.size,
-                                    color: root.subtitles.color,
-                                    background: root.subtitles.background,
-                                    position: index,
-                                });
-                            }
-                        }
-                    }
-
-                    if Discord.built-in: DiscordSettings { }
-
-                    if Seerr.built-in: SeerrSettings {
-                        leave-focus => {
-                            keys.focus();
-                        }
-                    }
-
-                    SettingSection {
-                        title: @tr("Devices");
-
-                        CaptionText {
-                            text: @tr("Sign in another device: open Quick Connect on it, then type the code it shows.");
-                            wrap: word-wrap;
-                        }
-                        HorizontalLayout {
-                            spacing: Theme.space-md;
-
-                            TextField {
-                                horizontal-stretch: 1;
-                                label: @tr("Quick Connect code");
-                                text <=> root.authorize-code;
-                                enabled: root.authorize-state != AuthorizeState.busy;
-                                edited => {
-                                    if root.authorize-state != AuthorizeState.busy {
-                                        root.authorize-state = AuthorizeState.idle;
-                                    }
-                                }
-                                accepted => {
                                     root.submit-code();
                                 }
                             }
-                            VerticalLayout {
-                                alignment: end;
-
-                                Button {
-                                    label: @tr("Authorize");
-                                    enabled: root.can-authorize;
-                                    clicked => {
-                                        root.submit-code();
-                                    }
-                                }
-                            }
-                        }
-                        if root.authorize-state != AuthorizeState.idle && root.authorize-state != AuthorizeState.busy: LabelText {
-                            accessible-role: text;
-                            text: root.authorize-state == AuthorizeState.done ? @tr("Device authorized")
-                                : root.authorize-state == AuthorizeState.wrong-code ? @tr("This code is wrong or expired")
-                                : root.authorize-state == AuthorizeState.unavailable ? @tr("Quick Connect is turned off on this server")
-                                : @tr("The device could not be authorized.");
-                            color: root.authorize-state == AuthorizeState.done ? Theme.watched : Theme.danger;
-                            wrap: word-wrap;
                         }
                     }
-
-                    SettingSection {
-                        title: @tr("Diagnostics");
-
-                        ActionRow {
-                            label: @tr("Image cache");
-                            value: root.image-cache-kb < 0 ? "" : root.image-cache-kb < 1024 ? @tr("{} KB", root.image-cache-kb) : @tr("{} MB", round(root.image-cache-kb / 1024));
-
-                            Button {
-                                label: @tr("Clear cache");
-                                style: ButtonStyle.secondary;
-                                enabled: root.image-cache-kb > 0;
-                                clicked => {
-                                    root.clear-image-cache();
-                                }
-                            }
-                        }
-                        ActionRow {
-                            label: @tr("Logs");
-                            value: @tr("For bug reports");
-
-                            Button {
-                                label: root.logs-copied ? @tr("Copied") : root.copy-label;
-                                style: ButtonStyle.secondary;
-                                // The shorter "Copied" must not move the row.
-                                min-width: max(self.preferred-width, root.copy-width);
-                                clicked => {
-                                    root.copy-width = self.width;
-                                    root.copy-logs();
-                                }
-                            }
-                            Button {
-                                label: @tr("Open folder");
-                                style: root.logs-copy-failed ? ButtonStyle.primary : ButtonStyle.secondary;
-                                clicked => {
-                                    root.open-logs();
-                                }
-                            }
-                        }
-                        if root.logs-copy-failed: LabelText {
-                            accessible-role: text;
-                            text: @tr("The clipboard cannot be reached. Open the folder and attach oxyfin.log to the report.");
-                            color: Theme.danger;
-                            wrap: word-wrap;
-                        }
-                        ActionRow {
-                            label: @tr("Keyboard shortcuts");
-                            value: @tr("Also with the ? key");
-
-                            Button {
-                                label: @tr("Show");
-                                style: ButtonStyle.secondary;
-                                clicked => {
-                                    Shortcuts.show();
-                                }
-                            }
-                        }
-                    }
-
-                    SettingSection {
-                        title: @tr("About");
-
-                        if root.updates-supported: ChoiceRow {
-                            label: @tr("Check for updates");
-                            options: [@tr("Off"), @tr("On")];
-                            selected: root.update-check ? 1 : 0;
-                            chosen(index) => {
-                                root.update-check-changed(index == 1);
-                            }
-                        }
-                        SettingRow {
-                            label: @tr("Version");
-                            // Brand name, not translated.
-                            value: Messages.joined("Oxyfin \{root.version}", Messages.update-status(root.update-checked, root.newer-version));
-                        }
-                        if Discord.built-in: DiscordCredits { }
+                    if root.authorize-state != AuthorizeState.idle && root.authorize-state != AuthorizeState.busy: LabelText {
+                        accessible-role: text;
+                        text: root.authorize-state == AuthorizeState.done ? @tr("Device authorized")
+                            : root.authorize-state == AuthorizeState.wrong-code ? @tr("This code is wrong or expired")
+                            : root.authorize-state == AuthorizeState.unavailable ? @tr("Quick Connect is turned off on this server")
+                            : @tr("The device could not be authorized.");
+                        color: root.authorize-state == AuthorizeState.done ? Theme.watched : Theme.danger;
+                        wrap: word-wrap;
                     }
                 }
+
+                if root.category == SettingsCategory.interface: SettingSection {
+                    title: @tr("Interface");
+
+                    HorizontalLayout {
+                        // Above the rows below it, which the open language list covers.
+                        z: 1;
+                        spacing: Theme.space-lg;
+
+                        LabelText {
+                            width: SettingsLayout.label-width;
+                            text: @tr("Language");
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            horizontal-stretch: 1;
+                            alignment: start;
+
+                            Dropdown {
+                                label: @tr("Language");
+                                label-shown: false;
+                                options: root.languages;
+                                selected: root.language;
+                                chosen(index) => {
+                                    root.language-changed(index);
+                                }
+                            }
+                        }
+                    }
+                    ChoiceRow {
+                        label: @tr("Start in fullscreen");
+                        caption: @tr("Also with --fullscreen");
+                        options: [@tr("Off"), @tr("On")];
+                        selected: root.start-fullscreen ? 1 : 0;
+                        chosen(index) => {
+                            root.start-fullscreen-changed(index == 1);
+                        }
+                    }
+                    ActionRow {
+                        label: @tr("Keyboard shortcuts");
+                        value: @tr("Also with the ? key");
+
+                        Button {
+                            label: @tr("Show");
+                            style: ButtonStyle.secondary;
+                            clicked => {
+                                Shortcuts.show();
+                            }
+                        }
+                    }
+                }
+
+                if root.category == SettingsCategory.playback: SettingSection {
+                    title: @tr("Series");
+
+                    ChoiceRow {
+                        label: @tr("Play the next episode");
+                        options: [@tr("Ask"), @tr("Automatically")];
+                        selected: root.playback.autoplay;
+                        chosen(index) => {
+                            root.playback-changed({
+                                autoplay: index,
+                                countdown: root.playback.countdown,
+                                intros: root.playback.intros,
+                                recaps: root.playback.recaps,
+                                tracks: root.playback.tracks,
+                                buffer: root.playback.buffer,
+                            });
+                        }
+                    }
+                    ChoiceRow {
+                        label: @tr("Countdown");
+                        caption: @tr("Before the next episode starts");
+                        options: [@tr("{} s", 5), @tr("{} s", 10), @tr("{} s", 15), @tr("{} s", 30)];
+                        selected: root.playback.countdown;
+                        enabled: root.playback.autoplay == 1;
+                        chosen(index) => {
+                            root.playback-changed({
+                                autoplay: root.playback.autoplay,
+                                countdown: index,
+                                intros: root.playback.intros,
+                                recaps: root.playback.recaps,
+                                tracks: root.playback.tracks,
+                                buffer: root.playback.buffer,
+                            });
+                        }
+                    }
+                    ChoiceRow {
+                        label: @tr("Intros");
+                        options: [@tr("Show a skip button"), @tr("Skip automatically")];
+                        selected: root.playback.intros;
+                        chosen(index) => {
+                            root.playback-changed({
+                                autoplay: root.playback.autoplay,
+                                countdown: root.playback.countdown,
+                                intros: index,
+                                recaps: root.playback.recaps,
+                                tracks: root.playback.tracks,
+                                buffer: root.playback.buffer,
+                            });
+                        }
+                    }
+                    ChoiceRow {
+                        label: @tr("Recaps and previews");
+                        options: [@tr("Show a skip button"), @tr("Skip automatically")];
+                        selected: root.playback.recaps;
+                        chosen(index) => {
+                            root.playback-changed({
+                                autoplay: root.playback.autoplay,
+                                countdown: root.playback.countdown,
+                                intros: root.playback.intros,
+                                recaps: index,
+                                tracks: root.playback.tracks,
+                                buffer: root.playback.buffer,
+                            });
+                        }
+                    }
+                    ChoiceRow {
+                        label: @tr("Audio and subtitles");
+                        caption: @tr("Keeps the language you pick for the rest of the series");
+                        options: [@tr("Server defaults"), @tr("Remember per series")];
+                        selected: root.playback.tracks;
+                        chosen(index) => {
+                            root.playback-changed({
+                                autoplay: root.playback.autoplay,
+                                countdown: root.playback.countdown,
+                                intros: root.playback.intros,
+                                recaps: root.playback.recaps,
+                                tracks: index,
+                                buffer: root.playback.buffer,
+                            });
+                        }
+                    }
+                }
+
+                if root.category == SettingsCategory.playback: SettingSection {
+                    title: @tr("Streaming");
+
+                    ChoiceRow {
+                        label: @tr("Buffer");
+                        caption: @tr("Memory kept for smooth playback on unstable connections. Applies to the next video.");
+                        options: [@tr("{} MiB", 32), @tr("{} MiB", 64), @tr("{} MiB", 256), @tr("{} GiB", 1)];
+                        selected: root.playback.buffer;
+                        chosen(index) => {
+                            root.playback-changed({
+                                autoplay: root.playback.autoplay,
+                                countdown: root.playback.countdown,
+                                intros: root.playback.intros,
+                                recaps: root.playback.recaps,
+                                tracks: root.playback.tracks,
+                                buffer: index,
+                            });
+                        }
+                    }
+                }
+
+                if root.category == SettingsCategory.subtitles: SettingSection {
+                    title: @tr("Subtitles");
+
+                    SubtitlePreview {
+                        choice: root.subtitles;
+                    }
+                    ChoiceRow {
+                        label: @tr("Size");
+                        options: [@tr("Small"), @tr("Normal"), @tr("Large"), @tr("Extra large")];
+                        selected: root.subtitles.size;
+                        chosen(index) => {
+                            root.subtitles-changed({
+                                size: index,
+                                color: root.subtitles.color,
+                                background: root.subtitles.background,
+                                position: root.subtitles.position,
+                            });
+                        }
+                    }
+                    ChoiceRow {
+                        label: @tr("Color");
+                        options: [@tr("White"), @tr("Yellow")];
+                        selected: root.subtitles.color;
+                        chosen(index) => {
+                            root.subtitles-changed({
+                                size: root.subtitles.size,
+                                color: index,
+                                background: root.subtitles.background,
+                                position: root.subtitles.position,
+                            });
+                        }
+                    }
+                    ChoiceRow {
+                        label: @tr("Background");
+                        options: [@tr("Outline"), @tr("Box")];
+                        selected: root.subtitles.background;
+                        chosen(index) => {
+                            root.subtitles-changed({
+                                size: root.subtitles.size,
+                                color: root.subtitles.color,
+                                background: index,
+                                position: root.subtitles.position,
+                            });
+                        }
+                    }
+                    ChoiceRow {
+                        label: @tr("Position");
+                        options: [@tr("Bottom"), @tr("Raised")];
+                        selected: root.subtitles.position;
+                        chosen(index) => {
+                            root.subtitles-changed({
+                                size: root.subtitles.size,
+                                color: root.subtitles.color,
+                                background: root.subtitles.background,
+                                position: index,
+                            });
+                        }
+                    }
+                }
+
+                if root.category == SettingsCategory.integrations && Discord.built-in: DiscordSettings { }
+
+                if root.category == SettingsCategory.integrations && Seerr.built-in: SeerrSettings {
+                    leave-focus => {
+                        keys.focus();
+                    }
+                }
+
+                if root.category == SettingsCategory.about: SettingSection {
+                    title: @tr("About");
+
+                    SettingRow {
+                        label: @tr("Version");
+                        // Brand name, not translated.
+                        value: Messages.joined("Oxyfin \{root.version}", Messages.update-status(root.update-checked, root.newer-version));
+                    }
+                    if root.updates-supported: ChoiceRow {
+                        label: @tr("Check for updates");
+                        options: [@tr("Off"), @tr("On")];
+                        selected: root.update-check ? 1 : 0;
+                        chosen(index) => {
+                            root.update-check-changed(index == 1);
+                        }
+                    }
+                    if Discord.built-in: DiscordCredits { }
+                }
+
+                if root.category == SettingsCategory.about: SettingSection {
+                    title: @tr("Diagnostics");
+
+                    ActionRow {
+                        label: @tr("Image cache");
+                        value: root.image-cache-kb < 0 ? "" : root.image-cache-kb < 1024 ? @tr("{} KB", root.image-cache-kb) : @tr("{} MB", round(root.image-cache-kb / 1024));
+
+                        Button {
+                            label: @tr("Clear cache");
+                            style: ButtonStyle.secondary;
+                            enabled: root.image-cache-kb > 0;
+                            clicked => {
+                                root.clear-image-cache();
+                            }
+                        }
+                    }
+                    ActionRow {
+                        label: @tr("Logs");
+                        value: @tr("For bug reports");
+
+                        Button {
+                            label: root.logs-copied ? @tr("Copied") : root.copy-label;
+                            style: ButtonStyle.secondary;
+                            // The shorter "Copied" must not move the row.
+                            min-width: max(self.preferred-width, root.copy-width);
+                            clicked => {
+                                root.copy-width = self.width;
+                                root.copy-logs();
+                            }
+                        }
+                        Button {
+                            label: @tr("Open folder");
+                            style: root.logs-copy-failed ? ButtonStyle.primary : ButtonStyle.secondary;
+                            clicked => {
+                                root.open-logs();
+                            }
+                        }
+                    }
+                    if root.logs-copy-failed: LabelText {
+                        accessible-role: text;
+                        text: @tr("The clipboard cannot be reached. Open the folder and attach oxyfin.log to the report.");
+                        color: Theme.danger;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        DisplayText {
+            x: root.column-x;
+            y: root.title-y;
+            text: @tr("Settings");
+        }
+
+        if !root.narrow: CategoryList {
+            x: root.column-x;
+            y: root.pane-y;
+            width: Theme.category-list-width;
+            categories: root.categories;
+            selected: root.category-index;
+            chosen(index) => {
+                root.category = root.categories[index];
+            }
+        }
+        if root.narrow: Dropdown {
+            x: root.column-x;
+            y: root.sidebar-y;
+            // Outside a layout, it would fill the screen.
+            width: self.preferred-width;
+            height: self.preferred-height;
+            label: @tr("Category");
+            label-shown: false;
+            options: root.category-names;
+            selected: root.category-index;
+            chosen(index) => {
+                root.category = root.categories[index];
             }
         }
 
@@ -626,6 +699,7 @@ export component SettingsScreen inherits Rectangle {
     }
 
     init => {
+        root.fit-labels();
         keys.focus();
     }
 }

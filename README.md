@@ -156,7 +156,7 @@ Oxyfin follows the XDG base directories on Linux:
 | Logs (`logs/oxyfin.log`), token file fallback | `~/.local/share/oxyfin/` |
 | Image cache, last answers of the server | `~/.cache/oxyfin/` |
 
-The Flatpak keeps them under `~/.var/app/io.github._0xsharkboy.Oxyfin/`. On Windows, settings and logs are under `%APPDATA%\Oxyfin\oxyfin\` and the cache under `%LOCALAPPDATA%\Oxyfin\oxyfin\`; on macOS, under `~/Library/Application Support/org.Oxyfin.oxyfin/` and `~/Library/Caches/org.Oxyfin.oxyfin/`. The access token goes to the Windows Credential Manager or the macOS Keychain. Settings › Diagnostics shows the cache size, clears it, opens the log folder and copies recent logs for a bug report.
+The Flatpak keeps them under `~/.var/app/io.github._0xsharkboy.Oxyfin/`. On Windows, settings and logs are under `%APPDATA%\Oxyfin\oxyfin\` and the cache under `%LOCALAPPDATA%\Oxyfin\oxyfin\`; on macOS, under `~/Library/Application Support/org.Oxyfin.oxyfin/` and `~/Library/Caches/org.Oxyfin.oxyfin/`. The access token goes to the Windows Credential Manager or the macOS Keychain. Settings › About shows the cache size, clears it, opens the log folder and copies recent logs for a bug report.
 
 ### mpv options
 
@@ -182,7 +182,7 @@ It uses the [mpv option syntax](https://mpv.io/manual/stable/#configuration-file
 
 ## Getting help
 
-- **Something broken?** Open a [bug report](https://github.com/0xsharkboy/Oxyfin/issues/new/choose). Attach the logs from Settings › Diagnostics › Copy logs: they are scrubbed of tokens and passwords, and the server address is replaced with `<server>`.
+- **Something broken?** Open a [bug report](https://github.com/0xsharkboy/Oxyfin/issues/new/choose). Attach the logs from Settings › About › Copy logs: they are scrubbed of tokens and passwords, and the server address is replaced with `<server>`.
 - **A question or an idea?** Start a thread in [Discussions](https://github.com/0xsharkboy/Oxyfin/discussions), or open a feature request after checking the [roadmap](ROADMAP.md).
 - **What changed?** See [CHANGELOG.md](CHANGELOG.md) and the notes of each release.
 

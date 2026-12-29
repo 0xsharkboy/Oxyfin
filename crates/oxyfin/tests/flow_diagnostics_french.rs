@@ -1,10 +1,10 @@
-//! Settings > Diagnostics in French: the action buttons keep their whole labels and the value
+//! Settings > About in French: the action buttons keep their whole labels and the value
 //! beside them moves instead, the same before and after a copy.
 
 mod common;
 
 use common::playback_settings::open_settings_prepared;
-use common::{click, wait_role, wait_until};
+use common::{click, show_category, wait_role, wait_until};
 use i_slint_backend_testing::AccessibleRole;
 use reference::ButtonReference;
 use slint::{ComponentHandle, LogicalSize};
@@ -41,12 +41,13 @@ fn french_action_buttons_keep_their_labels() {
             slint::select_bundled_translation("fr").map_err(|error| error.to_string())?;
             window.window().set_size(LogicalSize::new(1280., 2600.));
             let reference = ButtonReference::new().map_err(|error| error.to_string())?;
-            for label in [
-                "Vider le cache",
-                "Copier les journaux",
-                "Ouvrir le dossier",
-                "Afficher",
+            for (category, label) in [
+                ("Interface", "Afficher"),
+                ("À propos", "Vider le cache"),
+                ("À propos", "Copier les journaux"),
+                ("À propos", "Ouvrir le dossier"),
             ] {
+                show_category(window, category).await?;
                 let button = wait_role(window, label, AccessibleRole::Button).await?;
                 reference.set_label(label.into());
                 let needed = reference.get_needed();

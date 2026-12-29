@@ -3,7 +3,7 @@
 mod common;
 
 use common::playback_settings::{WIDTH, open_settings_prepared};
-use common::{click, wait_role, wait_until};
+use common::{click, show_category, wait_role, wait_until};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use oxyfin::AppWindow;
 use oxyfin::logs::{LOG_FILE, log_dir};
@@ -22,6 +22,7 @@ fn key(window: &AppWindow, text: impl Into<slint::SharedString>, pressed: bool) 
 
 /// Pastes the clipboard into the Quick Connect code field and returns what it then holds.
 async fn paste(window: &AppWindow) -> Result<String, String> {
+    show_category(window, "Account").await?;
     let field = wait_role(window, "Quick Connect code", AccessibleRole::TextInput).await?;
     click(window, &field);
     key(window, Key::Control, true);
@@ -47,6 +48,7 @@ fn only_the_last_typed_server_is_hidden() {
         |_| {},
         async move |window, _| {
             window.window().set_size(LogicalSize::new(WIDTH, 2600.));
+            show_category(window, "About").await?;
             // Pauses while typing an address, each checked on its own.
             for typed in ["http", "na", "nas.invalid"] {
                 window.invoke_server_confirmed(typed.into());

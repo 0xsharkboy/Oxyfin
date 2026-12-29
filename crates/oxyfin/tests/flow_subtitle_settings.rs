@@ -5,7 +5,9 @@ mod common;
 
 use std::sync::{Arc, Mutex};
 
-use common::{click, mount_browse_basics, run, save_session, start_with, wait_role, wait_until};
+use common::{
+    click, mount_browse_basics, run, save_session, show_category, start_with, wait_role, wait_until,
+};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use oxyfin::{AppWindow, Screen};
 use oxyfin_core::{Config, Paths, SubtitleBackground, SubtitleSize, SubtitleStyle};
@@ -56,7 +58,8 @@ async fn open_settings(window: &AppWindow) -> Result<(), String> {
     wait_until("the home screen", || window.get_screen() == Screen::Home).await?;
     let settings = wait_role(window, "Settings", AccessibleRole::Button).await?;
     click(window, &settings);
-    wait_until("the settings", || window.get_screen() == Screen::Settings).await
+    wait_until("the settings", || window.get_screen() == Screen::Settings).await?;
+    show_category(window, "Subtitles").await
 }
 
 #[test]

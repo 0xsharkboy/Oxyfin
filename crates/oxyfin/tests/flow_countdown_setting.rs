@@ -6,11 +6,12 @@ mod common;
 use std::time::Duration;
 
 use common::playback_settings::{checked, chip, enabled, open_settings, saved};
-use common::{click, pause, wait_until};
+use common::{click, pause, show_category, wait_until};
 
 #[test]
 fn countdown_hidden_in_ask_mode() {
     open_settings(async |window, paths| {
+        show_category(window, "Playback").await?;
         if !enabled(window, "15 s") {
             return Err("the countdown is disabled while playing automatically".into());
         }

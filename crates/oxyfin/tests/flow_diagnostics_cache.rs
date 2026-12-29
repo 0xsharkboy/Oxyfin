@@ -1,11 +1,11 @@
-//! Settings > Diagnostics shows the size of the image cache, and "Clear cache" empties it and
+//! Settings > About shows the size of the image cache, and "Clear cache" empties it and
 //! removes the last pages;
 //! Escape still leaves the settings afterwards.
 
 mod common;
 
 use common::playback_settings::{WIDTH, open_settings_prepared};
-use common::{click, wait_role, wait_until};
+use common::{click, show_category, wait_role, wait_until};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use oxyfin::{AppWindow, Screen};
 use slint::platform::{Key, WindowEvent};
@@ -40,6 +40,7 @@ fn the_image_cache_size_is_shown_and_cleared() {
         |_| {},
         async |window, paths| {
             window.window().set_size(LogicalSize::new(WIDTH, 2600.));
+            show_category(window, "About").await?;
             let images = paths
                 .lock()
                 .map_err(|_| "paths poisoned")?

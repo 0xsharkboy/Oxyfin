@@ -1,6 +1,11 @@
 import { Theme } from "../theme.slint";
 import { BodyText, HeadingText, LabelText } from "text.slint";
 
+// Width of the labels of the settings, set by the screen for the room it has.
+export global SettingsLayout {
+    in-out property <length> label-width: Theme.settings-label-width;
+}
+
 // A value beside its label.
 export component SettingRow inherits HorizontalLayout {
     in property <string> label;
@@ -9,7 +14,7 @@ export component SettingRow inherits HorizontalLayout {
     spacing: Theme.space-lg;
 
     LabelText {
-        width: 160px;
+        width: SettingsLayout.label-width;
         text: root.label;
         vertical-alignment: center;
     }

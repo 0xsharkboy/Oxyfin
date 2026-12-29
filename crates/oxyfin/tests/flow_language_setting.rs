@@ -6,7 +6,8 @@ mod common;
 use std::sync::{Arc, Mutex};
 
 use common::{
-    click, mount_browse_basics, run, save_session, start_with, wait_role, wait_until, wait_visible,
+    click, mount_browse_basics, run, save_session, show_category, start_with, wait_role,
+    wait_until, wait_visible,
 };
 use i_slint_backend_testing::{AccessibleRole, ElementQuery};
 use oxyfin::{AppWindow, Screen};
@@ -77,6 +78,7 @@ fn the_interface_language_switches_at_once_and_is_saved() {
         let settings = wait_role(&window, "Settings", AccessibleRole::Button).await?;
         click(&window, &settings);
         wait_until("the settings", || window.get_screen() == Screen::Settings).await?;
+        show_category(&window, "Interface").await?;
 
         // No translation for the system language: the default is English.
         pick(&window, "Language: System default (English)", "Français").await?;

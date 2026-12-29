@@ -333,6 +333,9 @@ impl SeerrController {
                 seerr.set_connection(SeerrConnection::NeedsPassword);
                 // The password field is in the settings.
                 if app.screen() != Screen::Settings {
+                    if let Some(window) = app.window() {
+                        window.set_settings_category(crate::SettingsCategory::Integrations);
+                    }
                     app.dispatch(Msg::OpenSettings);
                 }
             }

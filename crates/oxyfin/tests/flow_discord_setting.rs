@@ -3,7 +3,7 @@
 mod common;
 
 use common::playback_settings::{Shared, chips, open_settings};
-use common::{click, wait_until};
+use common::{click, show_category, wait_until};
 use i_slint_backend_testing::ElementHandle;
 use oxyfin::AppWindow;
 use oxyfin_core::Config;
@@ -41,7 +41,7 @@ fn row_chip(window: &AppWindow, setting: &str, label: &str) -> Result<ElementHan
 }
 
 fn discord_chip(window: &AppWindow, label: &str) -> Result<ElementHandle, String> {
-    row_chip(window, "Discord", label)
+    row_chip(window, "Show my activity", label)
 }
 
 fn link_chip(window: &AppWindow, label: &str) -> Result<ElementHandle, String> {
@@ -66,6 +66,7 @@ fn checked(window: &AppWindow, label: &str) -> bool {
 #[test]
 fn discord_setting_off_by_default_and_saves() {
     open_settings(async |window, paths| {
+        show_category(window, "Integrations").await?;
         wait_until("the Discord setting", || {
             discord_chip(window, "Off").is_ok()
         })

@@ -5,7 +5,9 @@ mod common;
 
 use std::sync::{Arc, Mutex};
 
-use common::{click, mount_browse_basics, run, save_session, start_with, wait_role, wait_until};
+use common::{
+    click, mount_browse_basics, run, save_session, show_category, start_with, wait_role, wait_until,
+};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use oxyfin::{AppWindow, Screen};
 use oxyfin_core::{Config, Paths};
@@ -59,6 +61,7 @@ fn a_fullscreen_launch_stays_fullscreen_and_the_setting_is_saved() {
         let settings = wait_role(&window, "Settings", AccessibleRole::Button).await?;
         click(&window, &settings);
         wait_until("the settings", || window.get_screen() == Screen::Settings).await?;
+        show_category(&window, "Interface").await?;
         if !window.window().is_fullscreen() {
             return Err("showing a screen left fullscreen".into());
         }
