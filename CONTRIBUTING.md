@@ -281,6 +281,15 @@ nix shell nixpkgs#desktop-file-utils -c desktop-file-validate data/*.desktop
 nix shell nixpkgs#appstream -c appstreamcli validate --no-net data/*.metainfo.xml
 ```
 
+The Windows executable embeds `packaging/windows/oxyfin.ico`, made from the scalable icon. After editing the icon, regenerate it:
+
+```sh
+nix shell nixpkgs#librsvg nixpkgs#imagemagick -c bash -c 'dir=$(mktemp -d) &&
+  for size in 016 020 024 032 040 048 064 256; do
+    rsvg-convert -w "$((10#$size))" -h "$((10#$size))" data/*.svg -o "$dir/$size.png"
+  done && magick "$dir"/*.png packaging/windows/oxyfin.ico'
+```
+
 ## Flatpak
 
 `flatpak/` holds the Flatpak manifest, `io.github._0xsharkboy.Oxyfin.yml`, on the freedesktop 26.08 runtime. It builds libmpv and the libraries the runtime lacks (libplacebo, libass, uchardet), uses the runtime's FFmpeg with its codecs-extra extension, and builds the app from the working tree (without `target/`) with the crates listed in `flatpak/cargo-sources.json`, since the build has no network. Build, install and run it for your user, keeping the build directories outside the repository:
