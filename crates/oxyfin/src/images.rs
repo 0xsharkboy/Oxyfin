@@ -470,6 +470,19 @@ mod tests {
     }
 
     #[test]
+    fn decodes_a_jpeg_with_one_scan_per_component() {
+        let pixels = |bytes: &[u8]| {
+            let Some(Pixels::Rgb(buffer)) = decode(bytes) else {
+                panic!("a JPEG decodes as RGB");
+            };
+            buffer.as_bytes().to_vec()
+        };
+        let three_scans = pixels(include_bytes!("../tests/fixtures/jpeg_three_scans.jpg"));
+        let one_scan = pixels(include_bytes!("../tests/fixtures/jpeg_one_scan.jpg"));
+        assert!(three_scans == one_scan, "both files hold the same picture");
+    }
+
+    #[test]
     fn decodes_a_grey_png_as_rgb() {
         let image = image::GrayImage::from_pixel(2, 2, image::Luma([90]));
         let mut bytes = Cursor::new(Vec::new());
