@@ -10,8 +10,9 @@
 [![Release](https://img.shields.io/github/v/release/0xsharkboy/Oxyfin?include_prereleases&sort=semver)](https://github.com/0xsharkboy/Oxyfin/releases)
 [![License](https://img.shields.io/github/license/0xsharkboy/Oxyfin)](LICENSE)
 [![Jellyfin](https://img.shields.io/badge/Jellyfin-10.10%2B-00a4dc)](#requirements)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-support-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/0xsharkboy)
 
-[Download](#download) · [Features](#features) · [Usage](#usage) · [Getting help](#getting-help) · [Roadmap](ROADMAP.md) · [Contributing](#contributing)
+[Website](https://oxyfin.0xsharkboy.dev) · [Download](#download) · [Features](#features) · [Usage](#usage) · [Getting help](#getting-help) · [Roadmap](ROADMAP.md) · [Contributing](#contributing)
 
 </div>
 
@@ -37,6 +38,8 @@ Oxyfin browses and plays your Jellyfin movies and shows in a desktop app of its 
 The artwork in these screenshots belongs to its respective owners and was fetched by Jellyfin from TMDb; the media files were placeholders on a demo server.
 
 ## Download
+
+The [download page](https://oxyfin.0xsharkboy.dev/download/) of the website has the latest version for your system.
 
 From 0.2.0 on, every release on the [Releases page](https://github.com/0xsharkboy/Oxyfin/releases) has a package for each system under Assets, and a `SHA256SUMS` file to check them.
 
@@ -191,6 +194,10 @@ It uses the [mpv option syntax](https://mpv.io/manual/stable/#configuration-file
 Contributions are welcome, from bug reports to code and translations. [CONTRIBUTING.md](CONTRIBUTING.md) takes you from a fresh clone to a pull request: dev setup on each system, where the code lives, how to pick an issue, the commit format and how CI checks a change.
 
 Translations live in [`crates/oxyfin/po/`](crates/oxyfin/po/) as gettext catalogs. To add a language, follow the steps in [CONTRIBUTING.md](CONTRIBUTING.md#translations).
+
+## Support the project
+
+Oxyfin is free and always will be. If you want to help, you can [donate on Ko-fi](https://ko-fi.com/0xsharkboy). The first goal is the Apple Developer Program, so macOS opens the app without a warning.
 
 ## Acknowledgements
 
