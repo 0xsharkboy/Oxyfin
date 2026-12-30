@@ -5,12 +5,13 @@ on:
     branches: [main]
     tags: ["v*.*.*"]
   pull_request:
-  # Attaches packages to an existing tag's release: run on that tag, or on main for a tag older than this job.
+  # With a tag, attaches packages to its release: run on that tag, or on main for a tag older than this job.
+  # Without one, only checks the branch.
   workflow_dispatch:
     inputs:
       tag:
         description: Release tag to attach the packages to, such as v0.1.0
-        required: true
+        required: false
         type: string
 
 permissions:
@@ -706,10 +707,17 @@ jobs:
             echo "Files under docs/superpowers/ and .superpowers/ must not be committed." >&2
             exit 1
           fi
+      - name: The Flatpak sources match Cargo.lock
+        run: |
+          scripts/flatpak-sources.sh
+          if ! git diff --exit-code --stat; then
+            echo "Run scripts/flatpak-sources.sh and commit flatpak/cargo-sources.json." >&2
+            exit 1
+          fi
 
   commits:
     name: Commit messages
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.tag == '')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -717,7 +725,7 @@ jobs:
           fetch-depth: 0
       - name: Check every commit of the pull request
         env:
-          BASE_REF: ${{ github.base_ref }}
+          BASE_REF: ${{ github.base_ref || 'main' }}
         run: |
           status=0
           msg_file=$(mktemp)
@@ -751,7 +759,7 @@ jobs:
     # Forks get the workflow but must not publish; pull requests and branch pushes never reach this job.
     if: >-
       github.repository == '0xsharkboy/Oxyfin'
-      && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch')
+      && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag != ''))
       && needs.rust.result == 'success' && needs.smoke.result == 'success'
       && needs.flatpak-smoke.result == 'success'
       && needs.appimage-smoke.result == 'success'
