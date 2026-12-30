@@ -115,8 +115,8 @@ fn categories_are_picked_and_remembered() {
         on(window, SettingsCategory::About).await?;
         wait_role(window, "Clear cache", AccessibleRole::Button).await?;
 
-        // Wide but too low for the sidebar.
-        window.window().set_size(LogicalSize::new(1280., 380.));
+        // Wide but too low for the sidebar, even without the integrations.
+        window.window().set_size(LogicalSize::new(1280., 360.));
         wait_role(window, "Category: About", AccessibleRole::Button).await?;
         window.window().set_size(LogicalSize::new(1280., 900.));
         wait_role(window, "About", AccessibleRole::Tab).await?;
