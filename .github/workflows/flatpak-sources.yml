@@ -1,0 +1,40 @@
+name: Flatpak sources
+
+# Dependabot updates Cargo.lock but not the crate list of the Flatpak: this adds it to its pull requests.
+on:
+  pull_request:
+    paths: [Cargo.lock]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  update:
+    name: Update the crate list
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BRANCH: ${{ github.head_ref }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+      - name: Commit the list and check it
+        run: |
+          scripts/flatpak-sources.sh
+          if git diff --quiet; then
+            echo "The list already matches Cargo.lock."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # With "[dependabot skip]", Dependabot may still rebase its pull request over this commit.
+          git commit -am "build(deps): list the updated crates in the Flatpak sources" -m "[dependabot skip]"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          # A push made with this token starts no workflow, but a dispatch does.
+          gh workflow run ci.yml --ref "$BRANCH"

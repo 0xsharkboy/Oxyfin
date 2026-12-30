@@ -83,7 +83,7 @@ git config core.hooksPath .githooks
 | `integrations/` | One crate per service beside Jellyfin, each behind a Cargo feature of the app. `integrations/seerr` is the typed Seerr client, `integrations/discord` shows what plays on Discord. |
 | `data/` | Desktop entry, icon, AppStream metainfo and screenshots. |
 | `flatpak/`, `packaging/` | Flatpak manifest, AUR package, Windows and macOS packaging scripts. |
-| `scripts/` | Test and demo Jellyfin servers, the headless app, release checks. |
+| `scripts/` | Test and demo Jellyfin servers, the headless app, release checks, the crate list of the Flatpak. |
 | `.github/` | CI workflow, its composite actions, issue and pull request templates. |
 | `spikes/` | Throwaway prototypes, outside the workspace. Reference only. |
 | `vendor/glutin-winit` | Patched copy of glutin-winit that prefers EGL on X11, see its README. |
@@ -295,12 +295,7 @@ flatpak uninstall --user --delete-data io.github._0xsharkboy.Oxyfin
 
 `flatpak-builder` runs `appstreamcli` from the host to compose the metainfo. Without Nix, install `flatpak-builder` and `appstream` from your distribution or use `flatpak run org.flatpak.Builder` with the same arguments. Lint the manifest with `flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest flatpak/io.github._0xsharkboy.Oxyfin.yml`. `packaging/flathub/` holds the manifest meant for Flathub, the same one built from a git tag and without the `update-check` feature (Flathub updates the app itself), and its submission guide.
 
-After any change to `Cargo.lock`, regenerate `flatpak/cargo-sources.json` with [`flatpak-cargo-generator.py`](https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo) and commit it with the lock file:
-
-```sh
-nix shell --impure --expr 'with import (builtins.getFlake "nixpkgs") {}; python3.withPackages (p: [p.aiohttp p.tomlkit])' \
-  -c python3 flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json
-```
+After any change to the crates of `Cargo.lock`, run `scripts/flatpak-sources.sh` (it needs `jq`) and commit `flatpak/cargo-sources.json` with the lock file; the `Repository hygiene` job fails when the two differ. The script only knows crates from crates.io and fails on any other source. On the pull requests of Dependabot, the `Flatpak sources` workflow does it: it pushes the list, then starts CI on the branch.
 
 CI builds the same manifest in the `Package (linux flatpak)` job: `flatpak-builder` from Ubuntu's packages, the runtime and SDK from Flathub, and the builder state cached under a key made from the files of `flatpak/`, so only the app module is rebuilt while they do not change. `flatpak build-bundle` then exports `oxyfin-X.Y.Z-linux-x86_64.flatpak`, which names Flathub as its runtime repository so that `flatpak install` can fetch the runtime, and `Smoke test (linux flatpak)` installs it on a clean runner and runs `--version`. To make the same bundle locally, add `--repo=/tmp/oxyfin-flatpak/repo` to the build command above, then:
 
