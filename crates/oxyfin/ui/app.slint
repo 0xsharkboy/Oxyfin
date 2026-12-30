@@ -56,6 +56,7 @@ export { AuthorizeState, PlaybackChoice, SettingsCategory, SettingsTitles, Subti
 export enum Screen { starting, sign-in, quick-connect, home, library, search, movie, series, person, collection, requests, request-list, request-title, player, settings }
 
 export component AppWindow inherits Window {
+    icon: @image-url("../../../data/io.github._0xsharkboy.Oxyfin.svg");
     in property <Screen> screen: Screen.starting;
 
     in-out property <string> server-address;
