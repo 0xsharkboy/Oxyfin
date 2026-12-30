@@ -2,6 +2,17 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
+## 1.4.0 (2026-12-30)
+
+### Features
+
+- **ui**: sort the settings by category
+
+### Bug fixes
+
+- **player**: draw plain subtitles with the bundled Inter font
+- **ci**: pass the clippy lints of Rust 1.101
+- **ui**: draw JPEG images stored as one scan per color
 ## 1.3.0 (2026-12-23)
 
 ### Features

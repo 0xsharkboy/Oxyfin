@@ -92,6 +92,21 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.4.0" date="2026-12-30">
+      <description>
+        <p>
+          Oxyfin 1.4.0 sorts its settings by category, and fixes the green bands over the posters
+          of some servers and the uneven digits of some subtitles.
+        </p>
+        <ul>
+          <li>The settings show one category at a time, picked in a sidebar, or in a list when the window is small</li>
+          <li>Posters and backdrops no longer show green bands with servers that store their JPEG images one color at a time</li>
+          <li>Subtitles that name no font, such as SRT, are drawn with Inter, the font of the interface: on Fedora, their digits were smaller than their letters</li>
+          <li>On Linux, a malformed D-Bus message can no longer use up the memory of the app or make it crash</li>
+        </ul>
+      </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v1.4.0</url>
+    </release>
     <release version="1.3.0" date="2026-12-23">
       <description>
         <p>
