@@ -6,6 +6,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore(deps)
+    groups:
+      # Patches only: Dependabot counts a breaking 0.x update, such as 0.62 to 0.101, as a minor one.
+      cargo:
+        update-types: [patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
