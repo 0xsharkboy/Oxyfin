@@ -210,6 +210,9 @@ impl Player {
             })?;
         // A renderer may have pinned a video track id for the previous media.
         self.set_property("vid", "auto")?;
+        let track = |track: Option<TrackId>| track.map_or("auto".to_owned(), |id| id.0.to_string());
+        self.set_property("aid", track(source.audio))?;
+        self.set_property("sid", track(source.subtitle))?;
         self.command("change-list", &["http-header-fields", "clr", ""])?;
         for (name, value) in &source.headers {
             let header = format!("{name}: {value}");

@@ -30,7 +30,9 @@ use super::stalls::lower_quality;
 use super::track_memory::{
     AudioPick, SubtitlePick, TrackChoice, TrackMemory, best_audio, best_subtitle,
 };
-use super::tracks::{Delivery, TrackMap, burnable, image_format, subtitle_format, unservable};
+use super::tracks::{
+    Delivery, TrackMap, burnable, file_track, image_format, subtitle_format, unservable,
+};
 use super::types::{
     PlayMode, PlaybackCommand, PlaybackError, PlaybackEvent, PlaybackPrefs, PlaybackTimings,
     StatsReport,
@@ -1424,6 +1426,22 @@ impl PlaybackController {
         }
     }
 
+    /// Has mpv open the file with the wanted tracks: a switch while playback starts can freeze it.
+    fn choose_tracks(&self, prepared: &mut Prepared) {
+        let source = &prepared.source;
+        let streams = &source.media_streams;
+        let (audio, subtitle) = match prepared.resume {
+            Some(resume) => (resume.audio, Some(resume.subtitle)),
+            None => remembered(&self.memory, self.prefs, prepared.series.as_ref(), streams),
+        };
+        prepared.media.audio = audio
+            .and_then(|index| file_track(streams, index))
+            .or_else(|| file_track(streams, source.default_audio_stream_index?));
+        prepared.media.subtitle = subtitle
+            .unwrap_or(source.default_subtitle_stream_index)
+            .and_then(|index| file_track(streams, index));
+    }
+
     /// Loads the fetched item, once the previous media has unloaded or its
     /// grace has passed.
     fn load_pending(&mut self) {
@@ -1434,9 +1452,12 @@ impl PlaybackController {
         if self.awaiting_unload && self.player_open {
             return;
         }
-        let Some((prepared, _)) = self.pending.take() else {
+        let Some((mut prepared, _)) = self.pending.take() else {
             return;
         };
+        if matches!(prepared.delivery, Delivery::Direct) {
+            self.choose_tracks(&mut prepared);
+        }
         // Best effort: the style is already set unless something reset it.
         if let Some(appearance) = &self.subtitles
             && let Err(error) = self.player.set_subtitle_appearance(appearance)
@@ -1678,7 +1699,13 @@ impl PlaybackController {
         let audio = resume
             .map_or(remembered_audio, |resume| resume.audio)
             .and_then(|index| map.mpv_audio(index))
-            .or_else(|| default_audio.and_then(|index| map.mpv_audio(index)));
+            .or_else(|| default_audio.and_then(|index| map.mpv_audio(index)))
+            .or_else(|| {
+                // The file changed on the server, and has not the track it was opened with.
+                let mut audio = tracks.iter().filter(|t| t.kind == TrackKind::Audio);
+                let first = audio.clone().next()?;
+                (!audio.any(|t| t.is_selected)).then_some(first.id)
+            });
         if let Some(audio) = audio
             && self.player.select_audio(Some(audio)).is_ok()
         {

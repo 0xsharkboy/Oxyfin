@@ -4572,6 +4572,12 @@ async fn user_pick_is_remembered_for_series() {
     let calls = h.load_episode(EPISODES[1], two_language_tracks()).await;
     assert_eq!(selected_audio(&calls), [Some(TrackId(2))], "{calls:?}");
     assert_eq!(selected_subtitles(&calls), [Some(TrackId(1))], "{calls:?}");
+    // Opened with them: switching while playback starts can freeze mpv.
+    let load = &h.loads()[1];
+    assert_eq!(
+        (load.audio, load.subtitle),
+        (Some(TrackId(2)), Some(TrackId(1)))
+    );
 }
 
 #[tokio::test]

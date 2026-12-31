@@ -20,6 +20,17 @@ pub(crate) enum Delivery {
     },
 }
 
+/// The mpv track of the stream `index` in a file played as is: mpv numbers the tracks of each
+/// kind from 1, in the order of the file. `None` for a stream outside the file.
+pub(crate) fn file_track(streams: &[MediaStream], index: i32) -> Option<TrackId> {
+    let inside = streams.iter().filter(|s| !s.is_external);
+    let kind = &inside.clone().find(|s| s.index == index)?.r#type;
+    let position = inside
+        .filter(|s| s.r#type == *kind)
+        .position(|s| s.index == index)?;
+    i64::try_from(position + 1).ok().map(TrackId)
+}
+
 /// Correspondence between the streams of a media source and the tracks of the
 /// loaded media.
 ///
@@ -433,6 +444,20 @@ mod tests {
         assert_eq!(label(&s), "fra");
         s.title = Some("Commentary".to_owned());
         assert_eq!(label(&s), "Commentary");
+    }
+
+    #[test]
+    fn tracks_of_the_file_are_numbered_by_kind() {
+        let streams = [
+            stream(0, MediaStreamType::Subtitle, true),
+            stream(1, MediaStreamType::Video, false),
+            stream(2, MediaStreamType::Audio, false),
+            stream(3, MediaStreamType::Audio, false),
+            stream(4, MediaStreamType::Subtitle, false),
+        ];
+        let found = [0, 2, 3, 4, 9].map(|index| file_track(&streams, index));
+        let ids = [None, Some(1), Some(2), Some(1), None];
+        assert_eq!(found, ids.map(|id| id.map(TrackId)));
     }
 
     #[test]
