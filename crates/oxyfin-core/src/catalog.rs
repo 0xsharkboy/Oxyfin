@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
-use tokio::time::{Duration, Instant};
+use tokio::time::Duration;
 
 use oxyfin_api::{
     BaseItemDto, BaseItemKind, ItemFields, ItemId, ItemSortBy, ItemsQuery, RemoteSubtitleInfo,
@@ -83,9 +83,9 @@ type ChildrenAnswer = (
 );
 
 /// Stores the item identifiers of one box set answer at its index. A box set whose items cannot
-/// be listed keeps no item, unless the session expired.
+/// be listed stays to be asked again, unless the session expired.
 fn store_children(
-    items: &mut [Vec<ItemId>],
+    box_sets: &mut BoxSets,
     joined: Option<std::result::Result<ChildrenAnswer, tokio::task::JoinError>>,
 ) -> Result<()> {
     let Some(joined) = joined else {
@@ -93,18 +93,19 @@ fn store_children(
     };
     let (index, result) =
         joined.map_err(|error| CoreError::Decode(format!("box set task: {error}")))?;
-    let ids = match result.map_err(CoreError::from) {
-        Ok(answer) => answer.items.into_iter().map(|dto| dto.id).collect(),
-        Err(CoreError::SessionExpired) => return Err(CoreError::SessionExpired),
+    match result.map_err(CoreError::from) {
+        Ok(answer) => {
+            if let Some((_, items)) = box_sets.0.get_mut(index) {
+                *items = Some(answer.items.into_iter().map(|dto| dto.id).collect());
+            }
+            Ok(())
+        }
+        Err(CoreError::SessionExpired) => Err(CoreError::SessionExpired),
         Err(error) => {
             log::warn!("cannot list the items of a box set: {error}");
-            Vec::new()
+            Ok(())
         }
-    };
-    if let Some(slot) = items.get_mut(index) {
-        *slot = ids;
     }
-    Ok(())
 }
 
 /// Field a listing is sorted by.
@@ -137,11 +138,19 @@ pub struct BrowseQuery {
     pub limit: u32,
 }
 
-/// Box sets of the user with the identifiers of their items.
-type BoxSets = Vec<(CollectionLink, Vec<ItemId>)>;
+/// Box sets of the user with the identifiers of their items, `None` until they are listed.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct BoxSets(Vec<(CollectionLink, Option<Vec<ItemId>>)>);
 
-/// The box sets last listed, with the time they were.
-type KeptBoxSets = Mutex<Option<(Instant, Arc<BoxSets>)>>;
+impl BoxSets {
+    fn of(&self, id: &ItemId) -> Vec<CollectionLink> {
+        self.0
+            .iter()
+            .filter(|(_, items)| items.as_ref().is_some_and(|items| items.contains(id)))
+            .map(|(link, _)| link.clone())
+            .collect()
+    }
+}
 
 /// Read access to the library, and the played and favorite toggles.
 ///
@@ -149,7 +158,8 @@ type KeptBoxSets = Mutex<Option<(Instant, Arc<BoxSets>)>>;
 #[derive(Clone, Debug)]
 pub struct Catalog {
     session: Session,
-    box_sets: Arc<KeptBoxSets>,
+    /// Held while the box sets are listed, so that they are listed once.
+    listing_box_sets: Arc<Mutex<()>>,
     pages: Arc<PageCache>,
 }
 
@@ -229,7 +239,7 @@ impl Catalog {
     pub fn new(session: Session) -> Self {
         Self {
             session,
-            box_sets: Arc::default(),
+            listing_box_sets: Arc::default(),
             pages: Arc::new(PageCache::in_memory()),
         }
     }
@@ -558,26 +568,32 @@ impl Catalog {
     /// Lists the box sets the movie or series `id` belongs to.
     ///
     /// The box sets of the user and their items are listed on the first call, then again once
-    /// they are half an hour old; a failed listing is asked again on the next call.
+    /// they are half an hour old; what failed is asked again on the next call.
     pub async fn collections_of(&self, id: &ItemId) -> Result<Vec<CollectionLink>> {
-        let box_sets = {
-            let mut kept = self.box_sets.lock().await;
-            match &*kept {
-                Some((listed, box_sets)) if listed.elapsed() < BOX_SET_LIFETIME => {
-                    Arc::clone(box_sets)
-                }
-                _ => {
-                    let box_sets = Arc::new(self.list_box_sets().await?);
-                    *kept = Some((Instant::now(), Arc::clone(&box_sets)));
-                    box_sets
-                }
-            }
+        let _listing = self.listing_box_sets.lock().await;
+        let kept: Option<BoxSets> = self
+            .pages
+            .is_fresh(&PageKey::BoxSets, BOX_SET_LIFETIME)
+            .then(|| self.last(PageKey::BoxSets))
+            .flatten();
+        let listed = kept.is_none();
+        let mut box_sets = match kept {
+            Some(box_sets) => box_sets,
+            None => self.list_box_sets().await?,
         };
-        Ok(box_sets
-            .iter()
-            .filter(|(_, items)| items.contains(id))
-            .map(|(link, _)| link.clone())
-            .collect())
+        if self.fill_box_sets(&mut box_sets).await? || listed {
+            // Nothing the user changes meanwhile makes them wrong, hence the current revision.
+            self.pages
+                .store(self.pages.revision(), PageKey::BoxSets, &box_sets);
+        }
+        Ok(box_sets.of(id))
+    }
+
+    /// The box sets of `id` as last listed, perhaps by an earlier launch; `None` before any
+    /// listing.
+    pub fn last_collections_of(&self, id: &ItemId) -> Option<Vec<CollectionLink>> {
+        self.last(PageKey::BoxSets)
+            .map(|box_sets: BoxSets| box_sets.of(id))
     }
 
     async fn list_box_sets(&self) -> Result<BoxSets> {
@@ -588,25 +604,41 @@ impl Catalog {
             bare: true,
             ..ItemsQuery::default()
         };
-        let links: Vec<CollectionLink> = self
-            .session
-            .items(&query)
-            .await?
-            .items
-            .into_iter()
-            .filter(|dto| dto.r#type == BaseItemKind::BoxSet)
-            .map(|dto| CollectionLink {
-                id: dto.id,
-                name: dto.name.unwrap_or_default(),
-            })
-            .collect();
-        let mut items: Vec<Vec<ItemId>> = vec![Vec::new(); links.len()];
+        let listed = self.session.items(&query).await?.items;
+        Ok(BoxSets(
+            listed
+                .into_iter()
+                .filter(|dto| dto.r#type == BaseItemKind::BoxSet)
+                .map(|dto| {
+                    let link = CollectionLink {
+                        id: dto.id,
+                        name: dto.name.unwrap_or_default(),
+                    };
+                    (link, None)
+                })
+                .collect(),
+        ))
+    }
+
+    /// Lists the items of the box sets still without any; returns whether some were listed.
+    async fn fill_box_sets(&self, box_sets: &mut BoxSets) -> Result<bool> {
+        let missing = |box_sets: &BoxSets| -> Vec<(usize, ItemId)> {
+            box_sets
+                .0
+                .iter()
+                .enumerate()
+                .filter(|(_, (_, items))| items.is_none())
+                .map(|(index, (link, _))| (index, link.id.clone()))
+                .collect()
+        };
+        let asked = missing(box_sets);
+        let before = asked.len();
         let mut children = tokio::task::JoinSet::new();
-        for (index, link) in links.iter().enumerate() {
+        for (index, parent) in asked {
             if children.len() >= BOX_SET_REQUESTS {
-                store_children(&mut items, children.join_next().await)?;
+                store_children(box_sets, children.join_next().await)?;
             }
-            let (session, parent) = (self.session.clone(), link.id.clone());
+            let session = self.session.clone();
             children.spawn(async move {
                 let query = ItemsQuery {
                     parent_id: Some(parent),
@@ -617,9 +649,9 @@ impl Catalog {
             });
         }
         while !children.is_empty() {
-            store_children(&mut items, children.join_next().await)?;
+            store_children(box_sets, children.join_next().await)?;
         }
-        Ok(links.into_iter().zip(items).collect())
+        Ok(missing(box_sets).len() < before)
     }
 
     /// Fetches a box set with its items in premiere order.
