@@ -130,6 +130,21 @@ fn best_subtitle_prefers_same_flags() {
 }
 
 #[test]
+fn a_language_matches_whatever_the_form_of_its_code() {
+    for (picked, tagged) in [("fre", "fr"), ("fr", "fra"), ("wel", "cym"), ("geo", "ka")] {
+        let pick = AudioPick {
+            language: Some(picked.to_owned()),
+            channels: None,
+        };
+        assert_eq!(
+            best_audio(&[audio(1, "eng", 2), audio(2, tagged, 2)], &pick),
+            Some(2),
+            "{picked} and {tagged}"
+        );
+    }
+}
+
+#[test]
 fn best_subtitle_without_the_language_is_none() {
     let streams = [subtitle(2, "eng", false)];
     assert_eq!(best_subtitle(&streams, &french(false)), None);

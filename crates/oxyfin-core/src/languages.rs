@@ -48,6 +48,32 @@ const LANGUAGES: [(&str, &str, &str); 40] = [
     ("ca", "cat", "cat"),
 ];
 
+/// Languages with two ISO 639-2 codes that a subtitle search does not offer.
+const NOT_OFFERED: [(&str, &str, &str); 9] = [
+    ("sq", "alb", "sqi"),
+    ("hy", "arm", "hye"),
+    ("eu", "baq", "eus"),
+    ("my", "bur", "mya"),
+    ("ka", "geo", "kat"),
+    ("mk", "mac", "mkd"),
+    ("mi", "mao", "mri"),
+    ("bo", "tib", "bod"),
+    ("cy", "wel", "cym"),
+];
+
+/// The bibliographic code of `code` among `languages`, whatever its form and case.
+fn bibliographic<'a>(
+    mut languages: impl Iterator<Item = &'a (&'static str, &'static str, &'static str)>,
+    code: &str,
+) -> Option<&'static str> {
+    let code = code.trim().to_ascii_lowercase();
+    languages
+        .find(|(short, bibliographic, terminology)| {
+            [*short, *bibliographic, *terminology].contains(&code.as_str())
+        })
+        .map(|(_, bibliographic, _)| *bibliographic)
+}
+
 /// The ISO 639-2 bibliographic codes of the languages offered for a subtitle
 /// search, English first, then by how widely subtitles exist in them.
 pub fn subtitle_languages() -> Vec<&'static str> {
@@ -58,18 +84,13 @@ pub fn subtitle_languages() -> Vec<&'static str> {
 /// as an ISO 639-1 code (`fr`) or an ISO 639-2 code of either form (`fre`,
 /// `fra`), in any case. `None` for a language not offered.
 pub fn subtitle_language(code: &str) -> Option<&'static str> {
-    let code = code.trim().to_ascii_lowercase();
-    LANGUAGES
-        .iter()
-        .find(|(short, bibliographic, terminology)| {
-            [*short, *bibliographic, *terminology].contains(&code.as_str())
-        })
-        .map(|(_, bibliographic, _)| *bibliographic)
+    bibliographic(LANGUAGES.iter(), code)
 }
 
 /// Whether two language codes name the same language, whatever their form.
 pub fn same_language(first: &str, second: &str) -> bool {
-    match (subtitle_language(first), subtitle_language(second)) {
+    let known = |code| bibliographic(LANGUAGES.iter().chain(&NOT_OFFERED), code);
+    match (known(first), known(second)) {
         (Some(first), Some(second)) => first == second,
         _ => first.trim().eq_ignore_ascii_case(second.trim()),
     }
@@ -98,6 +119,8 @@ mod tests {
         assert!(!same_language("fre", "eng"));
         assert!(same_language("xyz", "XYZ"));
         assert!(!same_language("xyz", "eng"));
+        assert!(same_language("cy", "WEL"));
+        assert_eq!(subtitle_language("cy"), None, "not offered in a search");
     }
 
     #[test]
