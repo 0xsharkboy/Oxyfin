@@ -82,6 +82,59 @@ async fn check_version_accepts_supported_servers() {
     }
 }
 
+/// Redirects the public information to `location`, as a reverse proxy does.
+async fn mount_redirect(mock: &MockServer, location: &str) {
+    Mock::given(method("GET"))
+        .and(path("/System/Info/Public"))
+        .respond_with(ResponseTemplate::new(301).insert_header("location", location))
+        .mount(mock)
+        .await;
+}
+
+async fn mount_info(mock: &MockServer, route: &str) {
+    Mock::given(method("GET"))
+        .and(path(route))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(fixture("12.4.0", "system_info_public")),
+        )
+        .mount(mock)
+        .await;
+}
+
+#[tokio::test]
+async fn the_address_a_server_redirects_to_is_used_to_sign_in() {
+    let mock = MockServer::start().await;
+    mount_redirect(&mock, "/jellyfin/System/Info/Public").await;
+    mount_info(&mock, "/jellyfin/System/Info/Public").await;
+    Mock::given(method("POST"))
+        .and(path("/jellyfin/Users/AuthenticateByName"))
+        .and(body_json(json!({"Username": "u", "Pw": "p"})))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(fixture("12.4.0", "authenticate_by_name")),
+        )
+        .expect(1)
+        .mount(&mock)
+        .await;
+    let server = server(&mock);
+    server.check_version().await.unwrap();
+    assert_eq!(
+        server.base_url().as_str(),
+        format!("{}/jellyfin/", mock.uri())
+    );
+    let session = server.authenticate_by_name("u", "p").await.unwrap();
+    assert_eq!(session.server().base_url(), server.base_url());
+}
+
+#[tokio::test]
+async fn the_address_of_another_server_is_not_adopted() {
+    let (mock, other) = (MockServer::start().await, MockServer::start().await);
+    mount_redirect(&mock, &format!("{}/System/Info/Public", other.uri())).await;
+    mount_info(&other, "/System/Info/Public").await;
+    let server = server(&mock);
+    server.check_version().await.unwrap();
+    assert_eq!(server.base_url().as_str(), format!("{}/", mock.uri()));
+}
+
 #[tokio::test]
 async fn authenticate_by_name_posts_credentials() {
     for (label, body) in variants("authenticate_by_name") {
