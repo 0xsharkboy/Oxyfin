@@ -219,6 +219,11 @@ fn unreadable_memory_starts_empty() {
     assert_eq!(memory.get(&series(1)), None);
     memory.set(&series(1), choice("fre")).unwrap();
     assert_eq!(
+        std::fs::read_to_string(paths.data_dir.join("track-memory.json.bad")).unwrap(),
+        "not json",
+        "kept aside for a repair"
+    );
+    assert_eq!(
         TrackMemory::load(&paths, ACCOUNT).get(&series(1)),
         Some(choice("fre"))
     );
