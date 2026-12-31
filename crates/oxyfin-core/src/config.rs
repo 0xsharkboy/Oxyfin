@@ -168,6 +168,96 @@ mod tests {
         (dir, paths)
     }
 
+    fn load(text: &str) -> Config {
+        let (_dir, paths) = temp();
+        fs::create_dir_all(&paths.config_dir).unwrap();
+        fs::write(paths.config_dir.join("config.json"), text).unwrap();
+        Config::load_or_create(&paths).unwrap()
+    }
+
+    fn defaults() -> Config {
+        Config {
+            device_id: "abc".into(),
+            ..Config::fresh()
+        }
+    }
+
+    // Every field is listed, so that a new setting does not compile until it is added here.
+    #[test]
+    fn every_setting_round_trips() {
+        let (_dir, paths) = temp();
+        let config = Config {
+            device_id: "abc".into(),
+            session: Some(SavedSession {
+                server_url: "https://jf.example".into(),
+                user_id: "u1".into(),
+                user_name: "Ana".into(),
+                server_id: Some("s1".into()),
+                server_name: Some("Home".into()),
+            }),
+            last_server_url: Some("https://jf.example".into()),
+            file_token_warning_shown: true,
+            subtitles: SubtitleStyle {
+                size: crate::SubtitleSize::Large,
+                color: crate::SubtitleColor::Yellow,
+                background: crate::SubtitleBackground::Box,
+                position: crate::SubtitlePosition::Raised,
+            },
+            quality: crate::QUALITIES[3],
+            start_fullscreen: true,
+            playback: PlaybackPrefs {
+                skip_intros: !PlaybackPrefs::default().skip_intros,
+                ..PlaybackPrefs::default()
+            },
+            discord: true,
+            discord_link: false,
+            time_remaining: true,
+            volume: Some(40),
+            language: Some("fr".into()),
+            update_check: UpdateCheck::On,
+            last_update_check: Some(1_700_000_000),
+            dismissed_update: Some("0.2.3".into()),
+            integrations: BTreeMap::from([(
+                "seerr".into(),
+                SavedIntegration {
+                    address: "https://seerr.example".into(),
+                    account: "u1@https://jf.example".into(),
+                },
+            )]),
+        };
+        config.save(&paths).unwrap();
+        assert_eq!(Config::load_or_create(&paths).unwrap(), config);
+        let json = fs::read_to_string(paths.config_dir.join("config.json")).unwrap();
+        assert!(json.contains(r#""update_check": "on""#));
+    }
+
+    #[test]
+    fn missing_settings_take_their_defaults() {
+        let config = load(r#"{"device_id":"abc"}"#);
+        assert_eq!(config, defaults());
+        assert_eq!(config.quality, Quality::Original);
+        assert_eq!(config.update_check, UpdateCheck::NotAsked);
+        assert!(config.discord_link);
+        assert!(!config.discord && !config.start_fullscreen && !config.time_remaining);
+        assert_eq!((config.volume, config.language), (None, None));
+    }
+
+    #[test]
+    fn an_unreadable_setting_takes_its_default_and_keeps_the_rest() {
+        for setting in [
+            r#""quality":{"Limited":{"bitrate":"fast"}}"#,
+            r#""volume":"loud""#,
+            r#""language":7"#,
+            r#""update_check":42"#,
+            r#""last_update_check":"soon""#,
+            r#""dismissed_update":7"#,
+            r#""integrations":[1]"#,
+        ] {
+            let config = load(&format!(r#"{{"device_id":"abc",{setting}}}"#));
+            assert_eq!(config, defaults(), "with {setting}");
+        }
+    }
+
     #[test]
     fn creates_a_device_id_once() {
         let (_dir, paths) = temp();
@@ -175,23 +265,6 @@ mod tests {
         let second = Config::load_or_create(&paths).unwrap();
         assert!(!first.device_id.is_empty());
         assert_eq!(first.device_id, second.device_id);
-    }
-
-    #[test]
-    fn save_round_trips() {
-        let (_dir, paths) = temp();
-        let mut config = Config::load_or_create(&paths).unwrap();
-        config.last_server_url = Some("https://jf.example".into());
-        config.file_token_warning_shown = true;
-        config.session = Some(SavedSession {
-            server_url: "https://jf.example".into(),
-            user_id: "u1".into(),
-            user_name: "Ana".into(),
-            server_id: Some("s1".into()),
-            server_name: Some("Home".into()),
-        });
-        config.save(&paths).unwrap();
-        assert_eq!(Config::load_or_create(&paths).unwrap(), config);
     }
 
     #[test]
@@ -206,20 +279,6 @@ mod tests {
     }
 
     #[test]
-    fn older_files_without_new_fields_still_load() {
-        let (_dir, paths) = temp();
-        fs::create_dir_all(&paths.config_dir).unwrap();
-        fs::write(
-            paths.config_dir.join("config.json"),
-            r#"{"device_id":"abc"}"#,
-        )
-        .unwrap();
-        let config = Config::load_or_create(&paths).unwrap();
-        assert_eq!(config.device_id, "abc");
-        assert!(!config.file_token_warning_shown);
-    }
-
-    #[test]
     fn config_without_server_name_still_loads() {
         let (_dir, paths) = temp();
         fs::create_dir_all(&paths.config_dir).unwrap();
@@ -230,149 +289,6 @@ mod tests {
         .unwrap();
         let config = Config::load_or_create(&paths).unwrap();
         assert_eq!(config.session.unwrap().server_name, None);
-    }
-
-    #[test]
-    fn subtitle_style_round_trips() {
-        let (_dir, paths) = temp();
-        let mut config = Config::load_or_create(&paths).unwrap();
-        config.subtitles = SubtitleStyle {
-            size: crate::SubtitleSize::Large,
-            color: crate::SubtitleColor::Yellow,
-            background: crate::SubtitleBackground::Box,
-            position: crate::SubtitlePosition::Raised,
-        };
-        config.save(&paths).unwrap();
-        assert_eq!(Config::load_or_create(&paths).unwrap(), config);
-    }
-
-    #[test]
-    fn quality_round_trips_and_falls_back_when_unreadable() {
-        let (_dir, paths) = temp();
-        let mut config = Config::load_or_create(&paths).unwrap();
-        assert_eq!(config.quality, Quality::Original);
-        config.quality = crate::QUALITIES[3];
-        config.save(&paths).unwrap();
-        assert_eq!(Config::load_or_create(&paths).unwrap(), config);
-
-        fs::write(
-            paths.config_dir.join("config.json"),
-            r#"{"device_id":"abc","quality":{"Limited":{"bitrate":"fast"}}}"#,
-        )
-        .unwrap();
-        let config = Config::load_or_create(&paths).unwrap();
-        assert_eq!(config.device_id, "abc");
-        assert_eq!(config.quality, Quality::Original);
-    }
-
-    #[test]
-    fn discord_link_round_trips_and_defaults_to_on() {
-        let (_dir, paths) = temp();
-        let mut config = Config::load_or_create(&paths).unwrap();
-        assert!(config.discord_link);
-        config.discord_link = false;
-        config.save(&paths).unwrap();
-        assert!(!Config::load_or_create(&paths).unwrap().discord_link);
-
-        fs::write(
-            paths.config_dir.join("config.json"),
-            r#"{"device_id":"abc","discord":true}"#,
-        )
-        .unwrap();
-        assert!(Config::load_or_create(&paths).unwrap().discord_link);
-    }
-
-    #[test]
-    fn discord_round_trips_and_defaults_to_off() {
-        let (_dir, paths) = temp();
-        let mut config = Config::load_or_create(&paths).unwrap();
-        assert!(!config.discord);
-        config.discord = true;
-        config.save(&paths).unwrap();
-        assert!(Config::load_or_create(&paths).unwrap().discord);
-
-        fs::write(
-            paths.config_dir.join("config.json"),
-            r#"{"device_id":"abc"}"#,
-        )
-        .unwrap();
-        assert!(!Config::load_or_create(&paths).unwrap().discord);
-    }
-
-    #[test]
-    fn time_remaining_round_trips_and_defaults_to_off() {
-        let (_dir, paths) = temp();
-        let mut config = Config::load_or_create(&paths).unwrap();
-        assert!(!config.time_remaining);
-        config.time_remaining = true;
-        config.save(&paths).unwrap();
-        assert!(Config::load_or_create(&paths).unwrap().time_remaining);
-
-        fs::write(
-            paths.config_dir.join("config.json"),
-            r#"{"device_id":"abc"}"#,
-        )
-        .unwrap();
-        assert!(!Config::load_or_create(&paths).unwrap().time_remaining);
-    }
-
-    #[test]
-    fn volume_round_trips_and_falls_back_to_none() {
-        let (_dir, paths) = temp();
-        let mut config = Config::load_or_create(&paths).unwrap();
-        assert_eq!(config.volume, None);
-        config.volume = Some(40);
-        config.save(&paths).unwrap();
-        assert_eq!(Config::load_or_create(&paths).unwrap().volume, Some(40));
-
-        fs::write(
-            paths.config_dir.join("config.json"),
-            r#"{"device_id":"abc","volume":"loud"}"#,
-        )
-        .unwrap();
-        let config = Config::load_or_create(&paths).unwrap();
-        assert_eq!(config.device_id, "abc", "the rest of the file still loads");
-        assert_eq!(config.volume, None);
-    }
-
-    #[test]
-    fn start_fullscreen_round_trips_and_defaults_to_off() {
-        let (_dir, paths) = temp();
-        let mut config = Config::load_or_create(&paths).unwrap();
-        assert!(!config.start_fullscreen);
-        config.start_fullscreen = true;
-        config.save(&paths).unwrap();
-        assert!(Config::load_or_create(&paths).unwrap().start_fullscreen);
-
-        fs::write(
-            paths.config_dir.join("config.json"),
-            r#"{"device_id":"abc"}"#,
-        )
-        .unwrap();
-        assert!(!Config::load_or_create(&paths).unwrap().start_fullscreen);
-    }
-
-    #[test]
-    fn language_round_trips_and_defaults_to_the_system_one() {
-        let (_dir, paths) = temp();
-        let mut config = Config::load_or_create(&paths).unwrap();
-        assert_eq!(config.language, None);
-        config.language = Some("fr".into());
-        config.save(&paths).unwrap();
-        assert_eq!(
-            Config::load_or_create(&paths).unwrap().language.as_deref(),
-            Some("fr")
-        );
-
-        for older in [
-            r#"{"device_id":"abc"}"#,
-            r#"{"device_id":"abc","language":7}"#,
-        ] {
-            fs::write(paths.config_dir.join("config.json"), older).unwrap();
-            let config = Config::load_or_create(&paths).unwrap();
-            assert_eq!(config.device_id, "abc", "with {older}");
-            assert_eq!(config.language, None, "with {older}");
-        }
     }
 
     #[test]
@@ -409,50 +325,6 @@ mod tests {
     }
 
     #[test]
-    fn update_fields_default_when_absent() {
-        let (_dir, paths) = temp();
-        fs::create_dir_all(&paths.config_dir).unwrap();
-        fs::write(
-            paths.config_dir.join("config.json"),
-            r#"{"device_id":"abc"}"#,
-        )
-        .unwrap();
-        let config = Config::load_or_create(&paths).unwrap();
-        assert_eq!(config.update_check, UpdateCheck::NotAsked);
-        assert_eq!(config.last_update_check, None);
-        assert_eq!(config.dismissed_update, None);
-    }
-
-    #[test]
-    fn unreadable_update_check_falls_back() {
-        let (_dir, paths) = temp();
-        fs::create_dir_all(&paths.config_dir).unwrap();
-        fs::write(
-            paths.config_dir.join("config.json"),
-            r#"{"device_id":"abc","update_check":42,"last_update_check":"soon","dismissed_update":7}"#,
-        )
-        .unwrap();
-        let config = Config::load_or_create(&paths).unwrap();
-        assert_eq!(config.device_id, "abc");
-        assert_eq!(config.update_check, UpdateCheck::NotAsked);
-        assert_eq!(config.last_update_check, None);
-        assert_eq!(config.dismissed_update, None);
-    }
-
-    #[test]
-    fn update_fields_round_trip() {
-        let (_dir, paths) = temp();
-        let mut config = Config::load_or_create(&paths).unwrap();
-        config.update_check = UpdateCheck::On;
-        config.last_update_check = Some(1_700_000_000);
-        config.dismissed_update = Some("0.2.3".into());
-        config.save(&paths).unwrap();
-        let json = fs::read_to_string(paths.config_dir.join("config.json")).unwrap();
-        assert!(json.contains(r#""update_check": "on""#));
-        assert_eq!(Config::load_or_create(&paths).unwrap(), config);
-    }
-
-    #[test]
     fn config_never_contains_a_token() {
         let (_dir, paths) = temp();
         let mut config = Config::load_or_create(&paths).unwrap();
@@ -466,21 +338,6 @@ mod tests {
         let value = serde_json::to_value(&config).unwrap();
         for object in [&value, &value["session"]] {
             assert!(object.as_object().unwrap().keys().all(|key| key != "token"));
-        }
-    }
-
-    #[test]
-    fn integrations_are_optional_and_lenient() {
-        let (_dir, paths) = temp();
-        fs::create_dir_all(&paths.config_dir).unwrap();
-        for text in [
-            r#"{"device_id":"abc"}"#,
-            r#"{"device_id":"abc","integrations":[1]}"#,
-        ] {
-            fs::write(paths.config_dir.join("config.json"), text).unwrap();
-            let config = Config::load_or_create(&paths).unwrap();
-            assert_eq!(config.device_id, "abc");
-            assert!(config.integrations.is_empty());
         }
     }
 }
