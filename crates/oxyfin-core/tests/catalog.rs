@@ -301,6 +301,49 @@ async fn in_progress_lists_resumable_movies_and_started_series() {
     assert!(page.total > 0);
 }
 
+/// Servers refuse a request line above 8 KB by default.
+#[tokio::test]
+async fn in_progress_keeps_the_address_short_with_many_candidates() {
+    let mock = MockServer::start().await;
+    let movies: Vec<Value> = (0..300)
+        .map(|n| json!({"Id": format!("a{n:031}"), "Name": "Movie", "Type": "Movie"}))
+        .collect();
+    let episodes: Vec<Value> = (0..300)
+        .map(|n| {
+            json!({
+                "Id": format!("b{n:031}"), "SeriesId": format!("c{n:031}"),
+                "Name": "Episode", "Type": "Episode"
+            })
+        })
+        .collect();
+    for (route, items) in [("/UserItems/Resume", movies), ("/Shows/NextUp", episodes)] {
+        Mock::given(method("GET"))
+            .and(path(route))
+            .respond_with(move |request: &Request| {
+                let limit = request
+                    .url
+                    .query_pairs()
+                    .find(|(name, _)| name == "limit")
+                    .and_then(|(_, limit)| limit.parse().ok())
+                    .unwrap_or(items.len());
+                ResponseTemplate::new(200)
+                    .set_body_json(json!({"Items": items[..limit], "TotalRecordCount": 300}))
+            })
+            .mount(&mock)
+            .await;
+    }
+    mount(&mock, "GET", "/Items", fixture("items_movies")).await;
+    catalog(&mock)
+        .browse(&in_progress(BrowseSource::Favorites))
+        .await
+        .unwrap();
+    let requests = mock.received_requests().await.unwrap();
+    let listing = requests.last().unwrap();
+    assert_eq!(listing.url.path(), "/Items");
+    let length = listing.url.as_str().len();
+    assert!(length < 8_000, "{length} characters");
+}
+
 #[tokio::test]
 async fn in_progress_without_candidates_returns_an_empty_page() {
     let mock = MockServer::start().await;
