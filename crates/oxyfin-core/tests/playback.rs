@@ -197,6 +197,40 @@ impl Harness {
         }
     }
 
+    /// The subtitle file `id` as mpv lists it once fetched.
+    fn arrived(&self, id: i64, selected: bool) -> Track {
+        let externals = self.player.externals();
+        let Some((_, url)) = externals.iter().find(|(added, _)| added.0 == id) else {
+            panic!("no subtitle file {id}: {externals:?}");
+        };
+        let mut external = external_track(selected);
+        external.id = TrackId(id);
+        external.external_url = Some(url.clone());
+        external
+    }
+
+    /// mpv lists the subtitle files `ids`, added in the background, then `selected`, which the
+    /// controller is expected to select; returns once the options show them.
+    async fn externals_arrive(&mut self, ids: &[i64], selected: Option<i64>) {
+        let list = |selected: Option<i64>| {
+            let files = ids
+                .iter()
+                .map(|id| self.arrived(*id, Some(*id) == selected));
+            PlayerEvent::Tracks(file_tracks().into_iter().chain(files).collect())
+        };
+        self.sink.send(list(None));
+        if let Some(id) = selected {
+            self.player
+                .wait_call(|call| *call == Call::SelectSubtitle(Some(TrackId(id))))
+                .await;
+            self.sink.send(list(selected));
+        }
+        wait_event(&mut self.events, |e| {
+            matches!(e, PlaybackEvent::TracksChanged { .. })
+        })
+        .await;
+    }
+
     fn loads(&self) -> Vec<oxyfin_player::MediaSource> {
         self.player
             .calls()
@@ -361,12 +395,20 @@ async fn loading_event_carries_the_title() {
 async fn loaded_file_applies_default_tracks() {
     let mut h = harness(quiet()).await;
     let ready = h.start().await;
+    h.sink.send(PlayerEvent::Tracks({
+        let mut tracks = file_tracks();
+        tracks.push(h.arrived(1, false));
+        tracks
+    }));
+    h.player
+        .wait_call(|call| *call == Call::SelectSubtitle(Some(TrackId(1))))
+        .await;
     let calls = h.player.calls();
     let add = calls
         .iter()
-        .position(|call| matches!(call, Call::AddExternal { .. }))
+        .position(|call| matches!(call, Call::AddExternalLater(_)))
         .unwrap_or_else(|| panic!("no external subtitle added: {calls:?}"));
-    let Call::AddExternal { url, language, .. } = &calls[add] else {
+    let Call::AddExternalLater(url) = &calls[add] else {
         unreachable!();
     };
     assert!(
@@ -375,7 +417,6 @@ async fn loaded_file_applies_default_tracks() {
         )),
         "{url}"
     );
-    assert_eq!(language.as_deref(), Some("eng"));
     let audio = position_of(&calls, &Call::SelectAudio(Some(TrackId(1))));
     let subtitle = position_of(&calls, &Call::SelectSubtitle(Some(TrackId(1))));
     assert!(add < subtitle && add < audio);
@@ -399,8 +440,7 @@ async fn loaded_file_applies_default_tracks() {
         .collect();
     assert_eq!(selected_audio, vec![2]);
     assert_eq!(audio.len(), 2);
-    assert_eq!(subtitles.len(), 1);
-    assert!(subtitles[0].selected && subtitles[0].external);
+    assert!(subtitles.is_empty(), "the file is still on its way");
     assert!(has_previous && !has_next);
 }
 
@@ -706,6 +746,7 @@ async fn select_commands_use_mpv_ids() {
 async fn track_change_reports_once() {
     let mut h = harness(quiet()).await;
     h.start().await;
+    h.externals_arrive(&[1], Some(1)).await;
     let mut external = track(1, TrackKind::Subtitle, 0, true);
     external.is_external = true;
     external.stream_index = None;
@@ -783,7 +824,7 @@ async fn assert_other_started(h: &mut Harness, seen: &[PlaybackEvent]) {
         .calls()
         .into_iter()
         .filter_map(|call| match call {
-            Call::AddExternal { url, .. } => Some(url),
+            Call::AddExternalLater(url) => Some(url),
             _ => None,
         })
         .collect();
@@ -1760,6 +1801,7 @@ async fn tracks_from_before_the_default_selection_are_ignored() {
 async fn user_selection_after_load_is_reported() {
     let mut h = harness(quiet()).await;
     h.start().await;
+    h.externals_arrive(&[1], Some(1)).await;
     h.handle.send(PlaybackCommand::SelectSubtitle(None));
     h.player
         .wait_call(|c| *c == Call::SelectSubtitle(None))
@@ -1810,27 +1852,20 @@ async fn an_external_subtitle_still_being_added_is_awaited() {
 }
 
 #[tokio::test]
-async fn an_external_subtitle_that_never_appears_is_awaited_until_playback_moves() {
+async fn an_external_subtitle_that_never_arrives_changes_nothing() {
     let mut h = harness(quiet()).await;
     h.start().await;
     h.sink.send(PlayerEvent::Tracks(file_tracks()));
     h.sink.send(PlayerEvent::Position(Duration::from_secs(5)));
-    wait_event(&mut h.events, |e| {
-        *e == PlaybackEvent::Position(Duration::from_secs(5))
-    })
-    .await;
-    assert!(bodies(&h.mock, PROGRESS).await.is_empty());
     h.sink.send(PlayerEvent::Tracks(file_tracks()));
-    let event = wait_event(&mut h.events, |e| {
-        matches!(e, PlaybackEvent::TracksChanged { .. })
-    })
-    .await;
-    let PlaybackEvent::TracksChanged { subtitles, .. } = event else {
-        unreachable!();
-    };
-    assert!(subtitles.iter().all(|s| !s.selected), "{subtitles:?}");
-    let progress = wait_requests(&h.mock, PROGRESS, 1).await;
-    assert_eq!(progress[0].get("SubtitleStreamIndex"), None);
+    let seen = h.stop().await;
+    assert!(
+        !seen
+            .iter()
+            .any(|e| matches!(e, PlaybackEvent::TracksChanged { .. })),
+        "{seen:?}"
+    );
+    assert!(bodies(&h.mock, PROGRESS).await.is_empty());
 }
 
 #[tokio::test]
@@ -1868,7 +1903,7 @@ async fn an_expected_track_missing_from_the_list_is_dropped() {
         track(1, TrackKind::Video, 0, true),
         track(2, TrackKind::Audio, 2, true),
     ];
-    tracks.push(external_track(true));
+    tracks.push(h.arrived(1, true));
     h.sink.send(PlayerEvent::Tracks(tracks));
     let event = wait_event(&mut h.events, |e| {
         matches!(e, PlaybackEvent::TracksChanged { .. })
@@ -4538,6 +4573,7 @@ async fn user_pick_is_remembered_for_series() {
     mount_info_for(&mock, EPISODES[1], two_languages()).await;
     let mut h = harness_on(mock, episode_timings(Duration::from_secs(3600))).await;
     h.start_item(EPISODES[0], TEN_MINUTES).await;
+    h.externals_arrive(&[1], Some(1)).await;
     h.pick(
         PlaybackCommand::SelectAudio(3),
         Call::SelectAudio(Some(TrackId(2))),
@@ -4622,6 +4658,7 @@ async fn picks_without_a_language_keep_the_memory() {
         Call::SelectAudio(Some(TrackId(1))),
     )
     .await;
+    h.externals_arrive(&[1], None).await;
     h.pick(
         PlaybackCommand::SelectSubtitle(Some(0)),
         Call::SelectSubtitle(Some(TrackId(1))),
@@ -4676,6 +4713,7 @@ async fn server_default_when_disabled() {
         p.remember_tracks = false;
     })));
     h.start_item(EPISODES[0], TEN_MINUTES).await;
+    h.externals_arrive(&[1], Some(1)).await;
     h.pick(
         PlaybackCommand::SelectSubtitle(Some(0)),
         Call::SelectSubtitle(Some(TrackId(1))),
@@ -4708,10 +4746,14 @@ async fn resume_choice_wins_over_memory() {
     h.sink.send(PlayerEvent::Unloaded(UnloadReason::Stopped));
     h.wait_load(2).await;
     h.loaded_with(file_tracks()).await;
+    h.externals_arrive(&[2], Some(2)).await;
     let calls = h.player.calls()[before..].to_vec();
     assert_eq!(selected_audio(&calls), [Some(TrackId(1))], "{calls:?}");
-    let subtitles = selected_subtitles(&calls);
-    assert!(matches!(subtitles[..], [Some(_)]), "{calls:?}");
+    assert_eq!(
+        selected_subtitles(&calls),
+        [None, Some(TrackId(2))],
+        "off until the file arrives: {calls:?}"
+    );
 }
 
 /// A transcode of episode `id` carrying the audio stream `audio`.
@@ -4978,6 +5020,7 @@ async fn reload_french(
 async fn reload_adds_new_external_track() {
     let mut h = harness(quiet()).await;
     h.start().await;
+    h.externals_arrive(&[1], Some(1)).await;
     mount_playback_info(&h.mock, playback_info_with_french_file()).await;
 
     let (audio, subtitles) = reload_french(&mut h).await;
@@ -4995,14 +5038,14 @@ async fn reload_adds_new_external_track() {
             _ => None,
         })
         .collect();
-    assert_eq!(added.len(), 2, "{calls:?}");
+    assert_eq!(added.len(), 1, "{calls:?}");
     assert!(
-        added[1].0.ends_with(&format!(
+        added[0].0.ends_with(&format!(
             "/Videos/{MOVIE_ID}/{MOVIE_ID}/Subtitles/0/Stream.srt"
         )),
         "{added:?}"
     );
-    assert_eq!(added[1].1.as_deref(), Some("fre"));
+    assert_eq!(added[0].1.as_deref(), Some("fre"));
     assert_eq!(calls.last(), Some(&Call::SelectSubtitle(Some(TrackId(2)))));
 
     let shown: Vec<_> = subtitles
@@ -5021,12 +5064,11 @@ async fn reload_adds_new_external_track() {
     assert_eq!(last["SubtitleStreamIndex"], json!(0));
     assert_eq!(last["AudioStreamIndex"], json!(3));
 
-    // The tracks mpv lists afterwards map to the new indexes.
+    // The tracks mpv lists afterwards map to the new indexes, although both files have one URL.
+    assert_eq!(h.player.externals()[0].1, h.player.externals()[1].1);
     let mut tracks = file_tracks();
-    tracks.push(external_track(false));
-    let mut french = external_track(true);
-    french.id = TrackId(2);
-    tracks.push(french);
+    tracks.push(h.arrived(1, false));
+    tracks.push(h.arrived(2, true));
     h.sink.send(PlayerEvent::Tracks(tracks));
     h.handle.send(PlaybackCommand::SelectAudio(4));
     let call = h
@@ -5100,13 +5142,7 @@ async fn reload_without_a_new_subtitle_changes_nothing() {
         )),
         "{seen:?}"
     );
-    let adds = h
-        .player
-        .calls()
-        .iter()
-        .filter(|call| matches!(call, Call::AddExternal { .. }))
-        .count();
-    assert_eq!(adds, 1);
+    assert_eq!(h.player.externals().len(), 1);
 }
 
 /// Asks for the French subtitle and waits for the answer.
@@ -5142,6 +5178,7 @@ async fn a_reload_of_the_item_keeps_the_subtitle_request() {
         reloaded(&mut h).await,
         PlaybackEvent::SubtitlesReloaded { added: true }
     );
+    h.externals_arrive(&[2, 3], Some(2)).await;
     // The reload added the French file (index 0) as track 2, the English one as track 3.
     assert_eq!(
         h.player.calls().last(),
@@ -5163,6 +5200,7 @@ async fn a_subtitle_request_during_a_reload_waits_for_the_item() {
         reloaded(&mut h).await,
         PlaybackEvent::SubtitlesReloaded { added: true }
     );
+    h.externals_arrive(&[2, 3], Some(2)).await;
     assert_eq!(
         h.player.calls().last(),
         Some(&Call::SelectSubtitle(Some(TrackId(2))))
@@ -5229,6 +5267,7 @@ async fn a_file_downloaded_again_in_the_language_replaces_its_track() {
     )
     .await;
     h.start().await;
+    h.externals_arrive(&[1, 2], Some(2)).await;
     // The French file (index 0) is track 1, the English one track 2.
     let calls_before = h.player.calls().len();
     reload_subtitles(&h);
