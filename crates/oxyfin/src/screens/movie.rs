@@ -363,11 +363,15 @@ impl MovieController {
         *self.collections.borrow_mut() = Some(links);
     }
 
-    /// Asks for the box sets of `movie`, each linked; a failure hides the links.
+    /// Shows the box sets of `movie` as last listed, each linked, and asks for them anew; a
+    /// failure keeps what is shown.
     fn request_collection(&self, app: &Rc<App>, id: GenerationId, movie: &ItemId) {
         let Some((_, catalog, _)) = app.services() else {
             return;
         };
+        if let (Some(links), Some(window)) = (catalog.last_collections_of(movie), app.window()) {
+            self.show_collections(&window, links);
+        }
         let (movie, instance) = (movie.clone(), self.instance.get());
         let current = Rc::clone(&self.instance);
         app.spawn(

@@ -13,7 +13,7 @@ use oxyfin_api::ItemId;
 use serde::{Deserialize, Serialize};
 use tokio::time::{Duration, Instant};
 
-use crate::catalog::{BrowseQuery, BrowseSource, SortField, WatchFilter};
+use crate::catalog::{BoxSets, BrowseQuery, BrowseSource, SortField, WatchFilter};
 use crate::models::{
     CollectionDetails, Episode, ItemSummary, Library, MovieDetails, Page, PersonDetails,
     PersonTitle, SeriesDetails,
@@ -61,6 +61,7 @@ pub(crate) enum PageKey {
     Person(ItemId),
     PersonTitles(ItemId),
     Collection(ItemId),
+    BoxSets,
 }
 
 impl PageKey {
@@ -71,7 +72,8 @@ impl PageKey {
             | Self::NextUp(_)
             | Self::Libraries
             | Self::Latest(..)
-            | Self::Genres(_) => true,
+            | Self::Genres(_)
+            | Self::BoxSets => true,
             // The filters and the sort of a library start over at every launch.
             Self::Browse(listing) => listing.is_default(),
             _ => false,
@@ -127,6 +129,7 @@ pub(crate) enum PageValue {
     Titles(Vec<PersonTitle>),
     #[serde(skip)]
     Collection(Box<CollectionDetails>),
+    BoxSets(Box<BoxSets>),
 }
 
 impl PageValue {
@@ -142,7 +145,8 @@ impl PageValue {
             | Self::Names(_)
             | Self::Series(_)
             | Self::Episodes(_)
-            | Self::Person(_) => Vec::new(),
+            | Self::Person(_)
+            | Self::BoxSets(_) => Vec::new(),
         }
     }
 }
@@ -197,6 +201,7 @@ kept!(MovieDetails, Movie);
 kept!(SeriesDetails, Series);
 kept!(PersonDetails, Person);
 kept!(CollectionDetails, Collection);
+kept!(BoxSets, BoxSets);
 
 impl Kept for Page<ItemSummary> {
     fn keep(&self) -> PageValue {
@@ -368,11 +373,15 @@ impl PageCache {
         entries.into_iter().find_map(|entry| found(&entry.value))
     }
 
-    /// Forgets every answer, in memory and on disk: what the user did made them wrong.
+    /// Forgets every answer, in memory and on disk: what the user did made them wrong. The box
+    /// sets stay in memory until the cache closes, since they tell nothing the user changes.
     pub(crate) fn forget(&self) {
         let mut state = self.lock();
         state.revision += 1;
-        state.entries.clear();
+        let closed = state.closed;
+        state
+            .entries
+            .retain(|key, _| !closed && *key == PageKey::BoxSets);
         state.written.clear();
         // Under the lock: a file being written would come back after its removal.
         if let Some(disk) = &self.disk {

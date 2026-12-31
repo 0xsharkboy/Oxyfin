@@ -673,7 +673,7 @@ impl KnownTarget {
 }
 
 /// A box set an item belongs to.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CollectionLink {
     /// Identifier of the box set.
     pub id: ItemId,

@@ -1275,12 +1275,14 @@ async fn mount_failing_box_set(mock: &MockServer, status: u16) {
             "Items": [{"Id": MOVIE_ID, "Name": "Northbound", "Type": "Movie"}],
             "TotalRecordCount": 1
         })))
+        .expect(..=1)
         .mount(mock)
         .await;
     Mock::given(method("GET"))
         .and(path("/Items"))
         .and(query_param("parentId", OTHER_BOX_SET_ID))
         .respond_with(ResponseTemplate::new(status))
+        .up_to_n_times(1)
         .expect(1)
         .mount(mock)
         .await;
@@ -1297,8 +1299,44 @@ async fn collections_skip_a_box_set_whose_items_fail() {
         .unwrap();
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].id, ItemId::from(BOX_SET_ID));
-    let none = catalog.collections_of(&ItemId::from("m9")).await.unwrap();
-    assert!(none.is_empty());
+    // The failed one is asked again, alone.
+    Mock::given(method("GET"))
+        .and(path("/Items"))
+        .and(query_param("parentId", OTHER_BOX_SET_ID))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "Items": [{"Id": "m9", "Name": "Elsewhere", "Type": "Movie"}],
+            "TotalRecordCount": 1
+        })))
+        .expect(1)
+        .mount(&mock)
+        .await;
+    let found = catalog.collections_of(&ItemId::from("m9")).await.unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].id, ItemId::from(OTHER_BOX_SET_ID));
+    catalog.collections_of(&ItemId::from("m9")).await.unwrap();
+}
+
+#[tokio::test]
+async fn collections_start_from_the_last_launch() {
+    let mock = MockServer::start().await;
+    mount_box_sets(&mock, 1).await;
+    let dir = tempfile::tempdir().unwrap();
+    let paths = Paths::under(dir.path());
+    let movie = ItemId::from(MOVIE_ID);
+    let first = Catalog::on_disk(session(&mock), &paths);
+    assert_eq!(first.last_collections_of(&movie), None);
+    let found = first.collections_of(&movie).await.unwrap();
+    // What the user watches changes the other answers only.
+    first.forget_answers();
+    assert_eq!(first.last_collections_of(&movie), Some(found.clone()));
+    first.save_answers();
+
+    let second = Catalog::on_disk(session(&mock), &paths);
+    assert_eq!(second.last_collections_of(&movie), Some(found));
+    second.close();
+    assert_eq!(second.last_collections_of(&movie), None);
+    let third = Catalog::on_disk(session(&mock), &paths);
+    assert_eq!(third.last_collections_of(&movie), None);
 }
 
 #[tokio::test]
