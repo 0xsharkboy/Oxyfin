@@ -1,6 +1,7 @@
 //! Clicks on the video: one toggles pause at once with a brief indicator, two
 //! toggle fullscreen and put the pause state back, and one with a menu open
-//! only closes it.
+//! only closes it. The space bar and the arrow keys show the indicator
+//! too, the buttons of the bar do not.
 
 mod common;
 
@@ -13,7 +14,7 @@ use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use oxyfin::screens::player;
 use oxyfin::{AppWindow, Screen, Shortcuts};
 use oxyfin_core::{PlaybackCommand, PlaybackEvent, SegmentKind, SkippableSegment};
-use slint::platform::{PointerEventButton, WindowEvent};
+use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, LogicalSize};
 
 type Sent = Rc<RefCell<Vec<PlaybackCommand>>>;
@@ -285,6 +286,75 @@ fn the_pause_button_pauses_once() {
         indicator(&window, "Paused").is_none(),
         "no indicator for the button"
     );
+}
+
+#[test]
+fn the_space_bar_shows_the_indicator() {
+    let (window, sent) = player_window();
+    press(&window, " ");
+    assert_eq!(pauses(&sent), [true]);
+    assert!(indicator(&window, "Paused").is_some());
+    player::apply(&window, PlaybackEvent::Paused(true));
+    press(&window, " ");
+    assert!(indicator(&window, "Paused").is_none());
+    assert!(indicator(&window, "Playing").is_some());
+}
+
+#[test]
+fn skips_show_the_indicator_with_the_keys_only() {
+    let (window, sent) = player_window();
+    for (key, label) in [
+        (Key::LeftArrow, "Back 10 seconds"),
+        (Key::RightArrow, "Forward 10 seconds"),
+    ] {
+        press(&window, &slint::SharedString::from(key));
+        assert!(indicator(&window, label).is_some(), "{label} with the key");
+        elapse(Duration::from_secs(1));
+        assert!(indicator(&window, label).is_none(), "{label} fades out");
+
+        let button = ElementHandle::find_by_accessible_label(&window, label)
+            .find(|element| element.accessible_role() == Some(AccessibleRole::Button))
+            .unwrap_or_else(|| panic!("no {label} button"));
+        common::click(&window, &button);
+        assert!(
+            indicator(&window, label).is_none(),
+            "no indicator for the {label} button"
+        );
+        elapse(Duration::from_secs(1));
+    }
+    assert_eq!(sent.borrow().len(), 4, "{:?}", sent.borrow());
+}
+
+#[test]
+fn a_repeated_skip_brings_the_fading_indicator_back() {
+    let (window, _sent) = player_window();
+    let key = slint::SharedString::from(Key::RightArrow);
+    press(&window, &key);
+    elapse(Duration::from_millis(500));
+    let opacity = |window| {
+        indicator(window, "Forward 10 seconds").map_or(0., |shown| shown.computed_opacity())
+    };
+    assert!(opacity(&window) < 1., "it is fading");
+    press(&window, &key);
+    elapse(Duration::from_millis(50));
+    assert_eq!(opacity(&window), 1.);
+}
+
+#[test]
+fn keys_while_loading_or_failed_show_no_indicator() {
+    let (window, _sent) = player_window();
+    let left = slint::SharedString::from(Key::LeftArrow);
+    window.set_player_loading(true);
+    press(&window, " ");
+    press(&window, &left);
+    window.set_player_loading(false);
+    window.set_player_has_error(true);
+    press(&window, " ");
+    press(&window, &left);
+    window.set_player_has_error(false);
+    for label in ["Paused", "Playing", "Back 10 seconds"] {
+        assert!(indicator(&window, label).is_none(), "{label}");
+    }
 }
 
 #[test]

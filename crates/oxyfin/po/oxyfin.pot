@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: oxyfin VERSION\n"
-"POT-Creation-Date: 2026-12-30 15:38+0000\n"
+"POT-Creation-Date: 2026-12-31 12:23+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2264,74 +2264,84 @@ msgctxt "PersonScreen"
 msgid "Retry"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:269
+#: crates/oxyfin/ui/screens/player.slint:283
 msgctxt "PlayerScreen"
 msgid "Player"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:505
+#: crates/oxyfin/ui/screens/player.slint:519
 msgctxt "PlayerScreen"
 msgid "Retry"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:534
+#: crates/oxyfin/ui/screens/player.slint:548
 msgctxt "PlayerScreen"
 msgid "Back"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:731
+#: crates/oxyfin/ui/screens/player.slint:745
 msgctxt "PlayerScreen"
 msgid "Skip intro"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:731
+#: crates/oxyfin/ui/screens/player.slint:745
 msgctxt "PlayerScreen"
 msgid "Skip recap"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:731
+#: crates/oxyfin/ui/screens/player.slint:745
 msgctxt "PlayerScreen"
 msgid "Skip preview"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:731
+#: crates/oxyfin/ui/screens/player.slint:745
 msgctxt "PlayerScreen"
 msgid "Skip credits"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:764
+#: crates/oxyfin/ui/screens/player.slint:778
 msgctxt "PlayerScreen"
 msgid "Volume"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:764
+#: crates/oxyfin/ui/screens/player.slint:778
 msgctxt "PlayerScreen"
 msgid "Audio delay"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:764
+#: crates/oxyfin/ui/screens/player.slint:778
 msgctxt "PlayerScreen"
 msgid "Subtitle delay"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:765
+#: crates/oxyfin/ui/screens/player.slint:779
 msgctxt "PlayerScreen"
 msgid "{}%"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:768
+#: crates/oxyfin/ui/screens/player.slint:782
 msgctxt "PlayerScreen"
 msgid "{}: {}"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:811
+#: crates/oxyfin/ui/screens/player.slint:825
 msgctxt "PlayerScreen"
 msgid "Paused"
 msgstr ""
 
-#: crates/oxyfin/ui/screens/player.slint:811
+#: crates/oxyfin/ui/screens/player.slint:825
 msgctxt "PlayerScreen"
 msgid "Playing"
+msgstr ""
+
+#: crates/oxyfin/ui/screens/player.slint:825
+msgctxt "PlayerScreen"
+msgid "Back 10 seconds"
+msgstr ""
+
+#: crates/oxyfin/ui/screens/player.slint:825
+msgctxt "PlayerScreen"
+msgid "Forward 10 seconds"
 msgstr ""
 
 #: crates/oxyfin/ui/screens/quick_connect.slint:16
