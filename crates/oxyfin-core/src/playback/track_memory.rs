@@ -231,7 +231,10 @@ fn read(paths: &Paths) -> Accounts {
     let file = paths.data_dir.join(FILE_NAME);
     match fs::read(&file) {
         Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|error| {
-            log::warn!("ignoring the unreadable track memory: {error}");
+            log::warn!("setting the unreadable track memory aside: {error}");
+            if let Err(error) = fs::rename(&file, file.with_extension("json.bad")) {
+                log::warn!("cannot set the track memory aside: {error}");
+            }
             Accounts::new()
         }),
         Err(error) => {
