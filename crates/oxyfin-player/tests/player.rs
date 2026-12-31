@@ -376,6 +376,27 @@ fn file_loaded_lists_tracks_with_stream_indexes() {
 }
 
 #[test]
+fn a_file_opens_with_the_tracks_asked_for_it_only() {
+    let (events, on_event) = Events::new();
+    let player = headless(on_event);
+    let selected = |tracks: &[Track], kind| {
+        let track = tracks.iter().find(|t| t.kind == kind && t.is_selected);
+        track.map(|t| t.id)
+    };
+    let mut source = sample();
+    source.audio = Some(TrackId(2));
+    source.subtitle = Some(TrackId(1));
+    player.load(&source).unwrap();
+    let tracks = loaded_tracks(&events);
+    assert_eq!(selected(&tracks, TrackKind::Audio), source.audio);
+    assert_eq!(selected(&tracks, TrackKind::Subtitle), source.subtitle);
+
+    player.load(&sample()).unwrap();
+    let tracks = loaded_tracks(&events);
+    assert_eq!(selected(&tracks, TrackKind::Audio), Some(TrackId(1)));
+}
+
+#[test]
 fn selecting_tracks_is_reported() {
     let (events, on_event) = Events::new();
     let player = headless(on_event);

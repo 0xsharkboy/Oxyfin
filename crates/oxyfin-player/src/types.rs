@@ -12,15 +12,21 @@ pub struct MediaSource {
     pub headers: Vec<(String, String)>,
     /// Position at which playback starts.
     pub start: Option<Duration>,
+    /// Audio track to open the media with; mpv picks one when absent.
+    pub audio: Option<TrackId>,
+    /// Subtitle track to open the media with; mpv picks one when absent.
+    pub subtitle: Option<TrackId>,
 }
 
 impl MediaSource {
-    /// Creates a source for `location` with no headers and no start position.
+    /// Creates a source for `location` with no headers, start position nor tracks.
     pub fn new(location: impl Into<String>) -> Self {
         Self {
             location: location.into(),
             headers: Vec::new(),
             start: None,
+            audio: None,
+            subtitle: None,
         }
     }
 
@@ -50,6 +56,8 @@ impl fmt::Debug for MediaSource {
             .field("location", &self.location)
             .field("headers", &headers)
             .field("start", &self.start)
+            .field("audio", &self.audio)
+            .field("subtitle", &self.subtitle)
             .finish()
     }
 }
