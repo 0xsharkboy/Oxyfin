@@ -317,6 +317,29 @@ const ACCOUNT_A: &str = "0123456789abcdef0123456789abcdef";
 const ACCOUNT_B: &str = "ffffffffffffffffffffffffffffffff";
 
 #[tokio::test]
+async fn a_locked_keyring_fails_the_restore_and_keeps_the_session() {
+    let mock = MockServer::start().await;
+    mount_public_info(&mock).await;
+    mount_sign_in(&mock).await;
+    let dir = TempDir::new().unwrap();
+    let keyring = Arc::new(MemoryStore::default());
+    let file = Arc::new(MemoryStore::default());
+    let first = manager(&mock, &dir, TokenVault::new(keyring.clone(), file.clone()));
+    let handle = first.connect(&mock.uri()).await.unwrap();
+    first.sign_in(&handle, "oxyfin", "pw").await.unwrap();
+
+    let locked = manager(
+        &mock,
+        &dir,
+        TokenVault::new(Arc::new(FailingStore), file.clone()),
+    );
+    assert!(matches!(locked.restore().await, Err(CoreError::Storage(_))));
+
+    let unlocked = manager(&mock, &dir, TokenVault::new(keyring, file));
+    assert!(unlocked.restore().await.unwrap().is_some());
+}
+
+#[tokio::test]
 async fn file_fallback_warns_once() {
     let mock = MockServer::start().await;
     mount_public_info(&mock).await;

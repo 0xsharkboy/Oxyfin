@@ -247,15 +247,17 @@ impl TokenVault {
 
     /// Loads the token from the primary store, then from the fallback.
     ///
-    /// A primary error counts as a missing token so a machine without a keyring still works.
+    /// A primary error is returned only when the fallback holds no token, so a machine without a
+    /// keyring still works and a locked keyring does not look like a missing token.
     pub fn load(&self, account: &str) -> Result<Option<(String, TokenStorage)>> {
-        if let Ok(Some(token)) = self.primary.get(account) {
+        let primary = self.primary.get(account);
+        if let Ok(Some(token)) = primary {
             return Ok(Some((token, self.reported(TokenStorage::Keyring))));
         }
-        Ok(self
-            .fallback
-            .get(account)?
-            .map(|token| (token, self.reported(TokenStorage::File))))
+        match self.fallback.get(account)? {
+            Some(token) => Ok(Some((token, self.reported(TokenStorage::File)))),
+            None => primary.map(|_| None),
+        }
     }
 
     /// Removes the token from both stores.
@@ -314,10 +316,22 @@ mod tests {
 
     #[test]
     fn clear_succeeds_when_only_the_primary_fails() {
-        let vault = TokenVault::new(Arc::new(FailingStore), Arc::new(MemoryStore::default()));
+        let fallback = Arc::new(MemoryStore::default());
+        let vault = TokenVault::new(Arc::new(FailingStore), fallback.clone());
         vault.save("a", "t").unwrap();
         vault.clear("a").unwrap();
-        assert_eq!(vault.load("a").unwrap(), None);
+        assert_eq!(fallback.get("a").unwrap(), None);
+    }
+
+    #[test]
+    fn a_failing_keyring_is_not_a_missing_token() {
+        let vault = TokenVault::new(Arc::new(FailingStore), Arc::new(MemoryStore::default()));
+        assert!(vault.load("a").is_err());
+        vault.save("a", "t").unwrap();
+        assert_eq!(
+            vault.load("a").unwrap(),
+            Some(("t".into(), TokenStorage::File))
+        );
     }
 
     #[test]
