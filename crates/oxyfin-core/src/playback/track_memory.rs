@@ -7,6 +7,7 @@ use std::fs;
 use oxyfin_api::{ItemId, MediaStream, MediaStreamType};
 use serde::{Deserialize, Serialize};
 
+use crate::files::write_atomically;
 use crate::paths::Paths;
 use crate::{CoreError, Result};
 
@@ -276,14 +277,10 @@ impl TrackMemory {
     }
 
     fn save(&self) -> Result<()> {
-        let dir = &self.paths.data_dir;
-        fs::create_dir_all(dir).map_err(storage)?;
         // Read again so that the choices another account saved meanwhile stay.
         let mut accounts = read(&self.paths);
         accounts.insert(self.account.clone(), self.entries.clone());
         let json = serde_json::to_vec(&accounts).map_err(storage)?;
-        let tmp = dir.join("track-memory.json.tmp");
-        fs::write(&tmp, json).map_err(storage)?;
-        fs::rename(&tmp, dir.join(FILE_NAME)).map_err(storage)
+        write_atomically(&self.paths.data_dir.join(FILE_NAME), &json).map_err(storage)
     }
 }
