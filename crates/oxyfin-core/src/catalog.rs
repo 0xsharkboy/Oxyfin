@@ -67,8 +67,9 @@ pub enum WatchFilter {
     Played,
 }
 
-/// Cap on each list of candidates for the in-progress filter.
-const IN_PROGRESS_CAP: u32 = 200;
+/// Cap on each list of candidates for the in-progress filter. Their identifiers go in the URL,
+/// which servers refuse above 8 KB.
+const IN_PROGRESS_CAP: u32 = 100;
 
 /// Requests listing the items of box sets sent at the same time.
 const BOX_SET_REQUESTS: usize = 4;
