@@ -2,7 +2,7 @@
 #![allow(dead_code)]
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use oxyfin_api::{ClientInfo, Server, Session, UserId};
@@ -154,7 +154,7 @@ impl Default for PlayerState {
 pub struct FakePlayer {
     calls: Mutex<Vec<Call>>,
     state: Mutex<PlayerState>,
-    next_subtitle: AtomicI64,
+    externals: Mutex<Vec<(TrackId, String)>>,
     no_media: AtomicBool,
     fail_load: AtomicBool,
     stats: Mutex<PlaybackStats>,
@@ -218,6 +218,24 @@ impl FakePlayer {
             );
             tokio::time::sleep(std::time::Duration::from_millis(5)).await;
         }
+    }
+
+    /// The id and URL of every subtitle file added, in order.
+    pub fn externals(&self) -> Vec<(TrackId, String)> {
+        self.externals
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
+    fn add_external(&self, url: &str) -> TrackId {
+        let mut externals = self
+            .externals
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let id = TrackId(externals.len() as i64 + 1);
+        externals.push((id, url.to_owned()));
+        id
     }
 
     fn record(&self, call: Call) -> std::result::Result<(), PlayerError> {
@@ -296,9 +314,7 @@ impl MediaPlayer for FakePlayer {
             title: title.map(str::to_owned),
             language: language.map(str::to_owned),
         })?;
-        Ok(TrackId(
-            self.next_subtitle.fetch_add(1, Ordering::SeqCst) + 1,
-        ))
+        Ok(self.add_external(url))
     }
     fn remove_subtitle(&self, track: TrackId) -> std::result::Result<(), PlayerError> {
         self.record(Call::RemoveSubtitle(track))
@@ -309,7 +325,9 @@ impl MediaPlayer for FakePlayer {
         _title: Option<&str>,
         _language: Option<&str>,
     ) -> std::result::Result<(), PlayerError> {
-        self.record(Call::AddExternalLater(url.to_owned()))
+        self.record(Call::AddExternalLater(url.to_owned()))?;
+        self.add_external(url);
+        Ok(())
     }
     fn set_subtitle_appearance(
         &self,

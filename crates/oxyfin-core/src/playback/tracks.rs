@@ -232,12 +232,6 @@ pub(crate) fn subtitle_format(codec: Option<&str>) -> Option<&'static str> {
     })
 }
 
-/// Whether the external subtitle file of a codec is an image subtitle, which
-/// can be large.
-pub(crate) fn image_format(codec: Option<&str>) -> bool {
-    subtitle_format(codec) == Some("pgssub")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -473,12 +467,10 @@ mod tests {
     fn pgs_files_are_asked_as_is_and_vobsub_files_not_at_all() {
         for codec in ["PGSSUB", "pgssub", "pgs", "hdmv_pgs_subtitle"] {
             assert_eq!(subtitle_format(Some(codec)), Some("pgssub"), "{codec}");
-            assert!(image_format(Some(codec)), "{codec}");
         }
         for codec in ["DVDSUB", "dvd_subtitle", "vobsub"] {
             assert_eq!(subtitle_format(Some(codec)), None, "{codec}");
         }
-        assert!(!image_format(Some("subrip")));
     }
 
     #[test]

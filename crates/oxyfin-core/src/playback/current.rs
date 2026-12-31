@@ -125,6 +125,32 @@ impl Current {
         }
     }
 
+    /// The track of the subtitle file added for the stream `index`, once mpv listed it.
+    pub(super) fn external(&self, index: i32) -> Option<TrackId> {
+        self.externals
+            .iter()
+            .find(|(added, _)| *added == index)
+            .map(|(_, id)| *id)
+    }
+
+    /// Records the ids of the subtitle files that arrived. Two files can share a URL once a
+    /// search shifted the streams, so an id is matched by URL only once, when it first shows.
+    pub(super) fn record_externals(&mut self, tracks: &[Track]) {
+        for track in tracks.iter().filter(|t| t.kind == TrackKind::Subtitle) {
+            if self.externals.iter().any(|(_, id)| *id == track.id) {
+                continue;
+            }
+            let arrived = track.external_url.as_deref().and_then(|url| {
+                self.external_urls
+                    .iter()
+                    .find(|(index, added)| added == url && self.external(*index).is_none())
+            });
+            if let Some((index, _)) = arrived {
+                self.externals.push((*index, track.id));
+            }
+        }
+    }
+
     /// Whether `tracks` shows the default selection asked of mpv; once it
     /// does, every later track list counts. An expected track missing from
     /// the list is no longer awaited, since mpv will never select it. While a
@@ -233,7 +259,8 @@ impl Current {
         }
     }
 
-    /// Rebuilds the track map from `tracks`; returns whether the selection changed.
+    /// Rebuilds the track map from `tracks`; returns whether the selection changed. A subtitle
+    /// file on its way counts as selected.
     pub(super) fn update_tracks(&mut self, tracks: &[Track]) -> bool {
         let map = TrackMap::new(
             &self.source.media_streams,
@@ -248,7 +275,9 @@ impl Current {
                 .find(|track| track.kind == kind && track.is_selected)
                 .and_then(|track| map.jellyfin_index(kind, track.id))
         };
-        let subtitle = selected(TrackKind::Subtitle).or_else(|| map.burned());
+        let subtitle = selected(TrackKind::Subtitle)
+            .or_else(|| map.burned())
+            .or(self.pending_subtitle);
         let selection = (selected(TrackKind::Audio), subtitle);
         let changed = selection != (self.audio, self.subtitle);
         (self.audio, self.subtitle) = selection;

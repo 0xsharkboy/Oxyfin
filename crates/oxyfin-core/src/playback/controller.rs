@@ -30,9 +30,7 @@ use super::stalls::lower_quality;
 use super::track_memory::{
     AudioPick, SubtitlePick, TrackChoice, TrackMemory, best_audio, best_subtitle,
 };
-use super::tracks::{
-    Delivery, TrackMap, burnable, file_track, image_format, subtitle_format, unservable,
-};
+use super::tracks::{Delivery, TrackMap, burnable, file_track, subtitle_format, unservable};
 use super::types::{
     PlayMode, PlaybackCommand, PlaybackError, PlaybackEvent, PlaybackPrefs, PlaybackTimings,
     StatsReport,
@@ -826,6 +824,7 @@ impl PlaybackController {
                 .to_string();
             let title = stream.display_title.as_deref().or(stream.title.as_deref());
             let language = stream.language.as_deref();
+            // shortcut: blocks while one file is fetched, until the dialog can hear of it later.
             let id = match self.player.add_external_subtitle(&url, title, language) {
                 Ok(id) => id,
                 Err(error) => {
@@ -892,15 +891,8 @@ impl PlaybackController {
             })
             .or(downloaded.first())
             .map(|(index, _)| *index);
-        let track = |index: i32| {
-            current
-                .externals
-                .iter()
-                .find(|(added, _)| *added == index)
-                .map(|(_, id)| *id)
-        };
         let shown = match chosen {
-            Some(index) => match track(index) {
+            Some(index) => match current.external(index) {
                 Some(id) if self.player.select_subtitle(Some(id)).is_ok() => {
                     mark_selected(&mut tracks, TrackKind::Subtitle, Some(id));
                     current.expected_subtitle = Some(Some(id));
@@ -908,7 +900,7 @@ impl PlaybackController {
                     Some(index)
                 }
                 Some(_) => None,
-                // A transcode adds its files once the server serves them.
+                // The file is still on its way.
                 None => current
                     .external_urls
                     .iter()
@@ -1620,7 +1612,6 @@ impl PlaybackController {
             return;
         };
         let transcoded = matches!(current.delivery, Delivery::Transcoded { .. });
-        let mut later_urls = Vec::new();
         let subtitles = current
             .source
             .media_streams
@@ -1649,33 +1640,14 @@ impl PlaybackController {
             };
             let title = stream.display_title.as_deref().or(stream.title.as_deref());
             let language = stream.language.as_deref();
-            // The server may first extract a transcode's file, and an image file can be large.
-            if transcoded || image_format(stream.codec.as_deref()) {
-                later_urls.push(stream.index);
-                if let Err(error) = self
-                    .player
-                    .add_external_subtitle_later(&url, title, language)
-                {
-                    log::warn!("cannot add the subtitle file: {error}");
-                }
-            } else if let Ok(id) = self.player.add_external_subtitle(&url, title, language) {
-                current.externals.push((stream.index, id));
-                tracks.push(Track {
-                    id,
-                    kind: TrackKind::Subtitle,
-                    language: stream.language.clone(),
-                    title: title.map(str::to_owned),
-                    codec: stream.codec.clone(),
-                    channels: None,
-                    is_default: false,
-                    is_forced: stream.is_forced,
-                    is_external: true,
-                    is_selected: false,
-                    stream_index: None,
-                    external_url: Some(url.clone()),
-                });
+            // Waiting for a slow server here would hold every command, Stop included.
+            match self
+                .player
+                .add_external_subtitle_later(&url, title, language)
+            {
+                Ok(()) => current.external_urls.push((stream.index, url)),
+                Err(error) => log::warn!("cannot add the subtitle file: {error}"),
             }
-            current.external_urls.push((stream.index, url));
         }
 
         let map = TrackMap::new(
@@ -1728,8 +1700,13 @@ impl PlaybackController {
         }
         .filter(|index| *index >= 0);
         let subtitle = wanted.and_then(|index| map.mpv_subtitle(index));
-        current.pending_subtitle =
-            wanted.filter(|index| subtitle.is_none() && later_urls.contains(index));
+        current.pending_subtitle = wanted.filter(|index| {
+            subtitle.is_none()
+                && current
+                    .external_urls
+                    .iter()
+                    .any(|(added, _)| added == index)
+        });
         if self.player.select_subtitle(subtitle).is_ok() {
             mark_selected(&mut tracks, TrackKind::Subtitle, subtitle);
             current.expected_subtitle = Some(subtitle);
@@ -1791,25 +1768,14 @@ impl PlaybackController {
             return;
         };
         current.video.selected(video_selected(tracks));
-        if let Some(index) = current.pending_subtitle {
-            let url = current
-                .external_urls
-                .iter()
-                .find(|(added, _)| *added == index)
-                .map(|(_, url)| url.as_str());
-            let arrived = tracks
-                .iter()
-                .find(|track| {
-                    track.kind == TrackKind::Subtitle
-                        && url.is_some()
-                        && track.external_url.as_deref() == url
-                })
-                .map(|track| track.id);
-            if let Some(id) = arrived {
-                current.pending_subtitle = None;
-                if self.player.select_subtitle(Some(id)).is_ok() {
-                    current.expected_subtitle = Some(Some(id));
-                }
+        current.record_externals(tracks);
+        if let Some(id) = current
+            .pending_subtitle
+            .and_then(|index| current.external(index))
+        {
+            current.pending_subtitle = None;
+            if self.player.select_subtitle(Some(id)).is_ok() {
+                current.expected_subtitle = Some(Some(id));
             }
         }
         if !current.selection_settled(tracks) {

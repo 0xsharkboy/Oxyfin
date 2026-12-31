@@ -190,16 +190,21 @@ async fn real_player_reports_start() {
         "{seen:?}"
     );
     let ready = seen.last().cloned();
-    let Some(PlaybackEvent::Ready {
-        audio, subtitles, ..
-    }) = ready
-    else {
+    let Some(PlaybackEvent::Ready { audio, .. }) = ready else {
         unreachable!();
     };
     assert!(
         audio.iter().any(|a| a.index == 3 && a.selected),
         "{audio:?}"
     );
+    // The subtitle file comes in the background, then its options show once.
+    let changed = until(&mut events, |e| {
+        matches!(e, PlaybackEvent::TracksChanged { .. })
+    })
+    .await;
+    let Some(PlaybackEvent::TracksChanged { subtitles, .. }) = changed.last() else {
+        unreachable!();
+    };
     assert!(
         subtitles.iter().any(|s| s.index == 0 && s.selected),
         "{subtitles:?}"
