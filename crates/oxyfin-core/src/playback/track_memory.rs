@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::files::write_atomically;
 use crate::paths::Paths;
-use crate::{CoreError, Result};
+use crate::{CoreError, Result, same_language};
 
 /// Most series remembered; the least recently changed are dropped first.
 pub const TRACK_MEMORY_LIMIT: usize = 500;
@@ -90,45 +90,6 @@ impl SubtitlePick {
     }
 }
 
-/// ISO 639-2 bibliographic codes and their terminology twins.
-const TWIN_CODES: [(&str, &str); 20] = [
-    ("alb", "sqi"),
-    ("arm", "hye"),
-    ("baq", "eus"),
-    ("bur", "mya"),
-    ("chi", "zho"),
-    ("cze", "ces"),
-    ("dut", "nld"),
-    ("fre", "fra"),
-    ("geo", "kat"),
-    ("ger", "deu"),
-    ("gre", "ell"),
-    ("ice", "isl"),
-    ("mac", "mkd"),
-    ("mao", "mri"),
-    ("may", "msa"),
-    ("per", "fas"),
-    ("rum", "ron"),
-    ("slo", "slk"),
-    ("tib", "bod"),
-    ("wel", "cym"),
-];
-
-fn canonical(language: &str) -> String {
-    let language = language.trim().to_ascii_lowercase();
-    TWIN_CODES
-        .iter()
-        .find(|(bibliographic, _)| *bibliographic == language)
-        .map_or(language, |(_, terminology)| (*terminology).to_owned())
-}
-
-fn same_language(stream: &MediaStream, wanted: &str) -> bool {
-    stream
-        .language
-        .as_deref()
-        .is_some_and(|language| canonical(language) == canonical(wanted))
-}
-
 fn is_commentary(stream: &MediaStream) -> bool {
     [&stream.title, &stream.display_title]
         .into_iter()
@@ -150,7 +111,13 @@ fn best<K: Ord>(
     streams
         .iter()
         .rev()
-        .filter(|stream| stream.r#type == kind && same_language(stream, language))
+        .filter(|stream| {
+            stream.r#type == kind
+                && stream
+                    .language
+                    .as_deref()
+                    .is_some_and(|tagged| same_language(tagged, language))
+        })
         .max_by_key(|stream| score(stream))
         .map(|stream| stream.index)
 }
