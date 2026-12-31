@@ -49,23 +49,29 @@ export APPIMAGE_EXTRACT_AND_RUN=1
 appdir=$work/AppDir
 install -Dm644 "$root/data/$app_id.metainfo.xml" "$appdir/usr/share/metainfo/$app_id.metainfo.xml"
 
-# The session bus, the sound server's client and the keymaps must be the host's own.
-host_libraries=('libdbus-1.so*' 'libpulse.so*' 'libpulse-simple.so*' 'libxkbcommon.so*')
+# The session bus and the sound server's client must be the host's own.
+host_libraries=('libdbus-1.so*' 'libpulse.so*' 'libpulse-simple.so*')
 excludes=()
 for pattern in "${host_libraries[@]}"; do
     excludes+=("--exclude-library=$pattern")
 done
+# winit opens it at runtime under X11, so no NEEDED entry names it. It shares private structures with
+# libxkbcommon, so both are bundled from the same build.
+xkbcommon_x11=libxkbcommon-x11.so.0
+xkbcommon_x11_path=$(ldconfig -p | awk -v name="$xkbcommon_x11" '$1 == name && !path { path = $NF } END { print path }')
 LD_LIBRARY_PATH=$libmpv_prefix/lib "$work/linuxdeploy" --appdir "$appdir" \
     --executable "$binary" \
+    --library "${xkbcommon_x11_path:?$xkbcommon_x11 is not installed}" \
     --desktop-file "$root/data/$app_id.desktop" \
     --icon-file "$root/data/$app_id.svg" \
     --custom-apprun "$root/packaging/linux/AppRun" \
     "${excludes[@]}"
 
 # linuxdeploy also copies what the excluded libraries need, such as the libsystemd of libpulse,
-# which would then shadow the host's copy: keep only what the binary reaches through bundled files.
-declare -A reached=()
-queue=("$appdir/usr/bin/oxyfin")
+# which would then shadow the host's copy: keep only what the binary and
+# libxkbcommon-x11 reach through bundled files.
+declare -A reached=([$xkbcommon_x11]=1)
+queue=("$appdir/usr/bin/oxyfin" "$appdir/usr/lib/$xkbcommon_x11")
 while [ "${#queue[@]}" -gt 0 ]; do
     file=${queue[0]}
     queue=("${queue[@]:1}")
@@ -127,7 +133,7 @@ if ! ldd "$appdir/usr/bin/oxyfin" | grep -qE "libmpv\.so\.2 => $appdir/usr/(bin/
     failed=1
 fi
 for library in libwayland-client.so libdrm.so libasound.so libGL.so libEGL.so libX11.so libc.so libstdc++.so \
-    libdbus-1.so libpulse.so libpulsecommon libsystemd.so libxkbcommon.so; do
+    libdbus-1.so libpulse.so libpulsecommon libsystemd.so; do
     if compgen -G "$appdir/usr/lib/$library*" >/dev/null; then
         echo "error: $library is bundled, but must come from the host" >&2
         failed=1
