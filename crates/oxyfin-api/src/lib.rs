@@ -45,7 +45,7 @@ pub use discovery::{
     discover, discovered_version,
 };
 pub use error::{Error, Result};
-pub use http::client_builder;
+pub use http::{client_builder, same_server};
 pub use ids::{ItemId, MediaSourceId, PlaySessionId, UserId};
 pub use images::ImageRequest;
 pub use models::{

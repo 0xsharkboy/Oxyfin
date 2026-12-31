@@ -3,9 +3,10 @@
 use crate::client_info::{ClientInfo, authorization_header};
 use crate::{Error, Result, json};
 use reqwest::header::{ACCEPT, AUTHORIZATION, RANGE};
-use reqwest::{Client, Method};
+use reqwest::{Client, Method, Response};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use std::sync::OnceLock;
 use std::time::Duration;
 use url::Url;
 
@@ -21,6 +22,8 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 pub(crate) struct Http {
     client: Client,
     base_url: Url,
+    /// Address the server redirects `base_url` to.
+    adopted: OnceLock<Url>,
     info: ClientInfo,
 }
 
@@ -38,13 +41,14 @@ impl Http {
         Ok(Self {
             client,
             base_url,
+            adopted: OnceLock::new(),
             info,
         })
     }
 
     /// Base URL of the server, always ending with `/`.
     pub(crate) fn base_url(&self) -> &Url {
-        &self.base_url
+        self.adopted.get().unwrap_or(&self.base_url)
     }
 
     /// Device id sent in the `Authorization` header.
@@ -60,7 +64,7 @@ impl Http {
     /// Absolute URL of `route` with `query` appended in order; no `?` when `query` is empty.
     pub(crate) fn url(&self, route: &str, query: &[(&str, String)]) -> Url {
         debug_assert!(!route.starts_with('/'), "route must be relative: {route}");
-        let mut url = self.base_url.clone();
+        let mut url = self.base_url().clone();
         if let Ok(mut segments) = url.path_segments_mut() {
             segments.pop_if_empty().extend(route.split('/'));
         }
@@ -81,6 +85,28 @@ impl Http {
             .send(Method::GET, token, route, query, None::<&()>)
             .await?;
         decode(route, &bytes)
+    }
+
+    /// `GET route`, decoding the JSON response, then sends every later request to the address that
+    /// answered when it is the same server: a redirected request loses its body and its token.
+    pub(crate) async fn get_adopting<T: DeserializeOwned>(&self, route: &str) -> Result<T> {
+        let response = self
+            .respond(Method::GET, None, route, &[], None::<&()>)
+            .await?;
+        let answered = response.url().clone();
+        let decoded = decode(route, &body(route, response).await?)?;
+        if same_server(self.base_url(), &answered)
+            && let Some(path) = answered.path().strip_suffix(route)
+        {
+            let mut base = answered.clone();
+            base.set_query(None);
+            base.set_fragment(None);
+            base.set_path(path);
+            if base != *self.base_url() {
+                let _ = self.adopted.set(base);
+            }
+        }
+        Ok(decoded)
     }
 
     /// `GET route`, returning the raw response body.
@@ -171,11 +197,19 @@ impl Http {
         query: &[(&str, String)],
         body: Option<&B>,
     ) -> Result<Vec<u8>> {
-        // The URL can carry secrets in its query, such as a Quick Connect secret.
-        let transport = |source: reqwest::Error| Error::Transport {
-            route: route.to_owned(),
-            source: source.without_url(),
-        };
+        let response = self.respond(method, token, route, query, body).await?;
+        self::body(route, response).await
+    }
+
+    /// Sends a request and returns its response once it is a success.
+    async fn respond<B: Serialize + ?Sized>(
+        &self,
+        method: Method,
+        token: Option<&str>,
+        route: &str,
+        query: &[(&str, String)],
+        body: Option<&B>,
+    ) -> Result<Response> {
         let mut request = self
             .client
             .request(method, self.url(route, query))
@@ -184,7 +218,10 @@ impl Http {
         if let Some(body) = body {
             request = request.json(body);
         }
-        let response = request.send().await.map_err(transport)?;
+        let response = request
+            .send()
+            .await
+            .map_err(|source| transport(route, source))?;
         let status = response.status();
         if !status.is_success() {
             let body = response.bytes().await.unwrap_or_default();
@@ -194,9 +231,34 @@ impl Http {
                 &String::from_utf8_lossy(&body),
             ));
         }
-        let bytes = response.bytes().await.map_err(transport)?;
-        Ok(bytes.to_vec())
+        Ok(response)
     }
+}
+
+// The URL can carry secrets in its query, such as a Quick Connect secret.
+fn transport(route: &str, source: reqwest::Error) -> Error {
+    Error::Transport {
+        route: route.to_owned(),
+        source: source.without_url(),
+    }
+}
+
+async fn body(route: &str, response: Response) -> Result<Vec<u8>> {
+    let bytes = response
+        .bytes()
+        .await
+        .map_err(|source| transport(route, source))?;
+    Ok(bytes.to_vec())
+}
+
+/// Whether `to` is the server `from` is on, perhaps over https instead of http.
+pub fn same_server(from: &Url, to: &Url) -> bool {
+    let ports = (from.port_or_known_default(), to.port_or_known_default());
+    from.host_str() == to.host_str()
+        && match (from.scheme(), to.scheme()) {
+            ("http", "https") => ports == (Some(80), Some(443)) || ports.0 == ports.1,
+            (from, to) => from == to && ports.0 == ports.1,
+        }
 }
 
 /// A `reqwest` client builder, with the TLS crypto provider installed for the whole process.
@@ -228,6 +290,18 @@ mod tests {
             ClientInfo::new("Test Device", "id"),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn only_the_same_address_or_its_https_is_the_same_server() {
+        let same = |from: &str, to: &str| {
+            same_server(&Url::parse(from).unwrap(), &Url::parse(to).unwrap())
+        };
+        assert!(same("http://a.example", "https://a.example/x"));
+        assert!(same("https://a.example:5055", "https://a.example:5055/x"));
+        assert!(!same("https://a.example", "http://a.example"));
+        assert!(!same("https://a.example", "https://b.example"));
+        assert!(!same("https://a.example", "https://a.example:8443"));
     }
 
     #[test]

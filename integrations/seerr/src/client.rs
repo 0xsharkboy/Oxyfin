@@ -3,6 +3,7 @@
 use crate::models::{PublicSettings, Status};
 use crate::titles::Briefs;
 use crate::{Result, SeerrError};
+use oxyfin_api::same_server;
 use reqwest::header::{ACCEPT, COOKIE, HeaderMap, SET_COOKIE};
 use reqwest::redirect::Policy;
 use reqwest::{Client, Method};
@@ -441,16 +442,6 @@ fn parse_address(address: &str) -> Result<Url> {
     Ok(url)
 }
 
-/// Whether `to` is the server `from` is on, perhaps over https instead of http.
-fn same_server(from: &Url, to: &Url) -> bool {
-    let ports = (from.port_or_known_default(), to.port_or_known_default());
-    from.host_str() == to.host_str()
-        && match (from.scheme(), to.scheme()) {
-            ("http", "https") => ports == (Some(80), Some(443)) || ports.0 == ports.1,
-            (from, to) => from == to && ports.0 == ports.1,
-        }
-}
-
 /// `route` below `base`, whose path ends with a slash.
 fn join(base: &Url, route: &str) -> Url {
     let mut url = base.clone();
@@ -579,18 +570,6 @@ mod tests {
         let client = client(&mock);
         client.get_answer("status", &[]).await.unwrap();
         assert_eq!(client.address(), format!("{}/seerr/", mock.uri()));
-    }
-
-    #[test]
-    fn only_the_same_server_or_its_https_is_followed() {
-        let same = |from: &str, to: &str| {
-            same_server(&Url::parse(from).unwrap(), &Url::parse(to).unwrap())
-        };
-        assert!(same("http://a.example", "https://a.example/x"));
-        assert!(same("https://a.example:5055", "https://a.example:5055/x"));
-        assert!(!same("https://a.example", "http://a.example"));
-        assert!(!same("https://a.example", "https://b.example"));
-        assert!(!same("https://a.example", "https://a.example:8443"));
     }
 
     #[tokio::test]

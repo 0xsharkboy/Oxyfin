@@ -61,9 +61,11 @@ impl Server {
 
     /// Fetches the public server information and checks the server is recent enough.
     ///
-    /// Fails with [`Error::UnsupportedServer`] below [`MINIMUM_SERVER_VERSION`].
+    /// Fails with [`Error::UnsupportedServer`] below [`MINIMUM_SERVER_VERSION`]. When the server
+    /// redirects to another address of its own, such as its `https` one, later requests go there
+    /// and [`Server::base_url`] tells it.
     pub async fn check_version(&self) -> Result<PublicSystemInfo> {
-        let info = self.public_info().await?;
+        let info: PublicSystemInfo = self.http.get_adopting("System/Info/Public").await?;
         let found = info.server_version()?;
         if found < MINIMUM_SERVER_VERSION {
             return Err(Error::UnsupportedServer {
