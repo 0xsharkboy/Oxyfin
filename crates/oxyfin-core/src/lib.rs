@@ -58,6 +58,7 @@ mod catalog;
 mod config;
 mod error;
 mod fetch_queue;
+mod files;
 mod images;
 mod languages;
 mod models;

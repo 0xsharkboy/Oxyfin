@@ -6,6 +6,7 @@ use std::fs;
 
 use serde::{Deserialize, Serialize};
 
+use crate::files::write_atomically;
 use crate::subtitles::lenient;
 use crate::{CoreError, Paths, PlaybackPrefs, Quality, Result, SubtitleStyle, UpdateCheck};
 
@@ -152,11 +153,8 @@ impl Config {
 
     /// Writes the configuration atomically.
     pub fn save(&self, paths: &Paths) -> Result<()> {
-        fs::create_dir_all(&paths.config_dir).map_err(storage)?;
         let json = serde_json::to_vec_pretty(self).map_err(storage)?;
-        let tmp = paths.config_dir.join("config.json.tmp");
-        fs::write(&tmp, json).map_err(storage)?;
-        fs::rename(&tmp, paths.config_dir.join(FILE_NAME)).map_err(storage)
+        write_atomically(&paths.config_dir.join(FILE_NAME), &json).map_err(storage)
     }
 }
 

@@ -2,10 +2,10 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use crate::files::write_atomically;
 use crate::{CoreError, Paths, Result};
 
 const SERVICE: &str = "oxyfin";
@@ -99,19 +99,8 @@ impl FileStore {
     }
 
     fn write(&self, tokens: &HashMap<String, String>) -> Result<()> {
-        if let Some(dir) = self.file.parent() {
-            fs::create_dir_all(dir).map_err(storage)?;
-        }
         let json = serde_json::to_vec_pretty(tokens).map_err(storage)?;
-        let tmp = self.file.with_extension("json.tmp");
-        let mut options = fs::OpenOptions::new();
-        options.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        let mut file = options.open(&tmp).map_err(storage)?;
-        file.write_all(&json).map_err(storage)?;
-        file.sync_all().map_err(storage)?;
-        fs::rename(&tmp, &self.file).map_err(storage)
+        write_atomically(&self.file, &json).map_err(storage)
     }
 }
 
