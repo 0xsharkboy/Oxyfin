@@ -6,3 +6,6 @@ result
 .flatpak-builder/
 *~
 __pycache__/
+.DS_Store
+.claude/
+.codegraph/
