@@ -171,6 +171,14 @@ export component PlayerScreen inherits Rectangle {
         osd-timer.restart();
     }
 
+    // Raising the volume of a muted player makes it heard.
+    function step-volume(direction: int) {
+        if root.muted && direction > 0 {
+            root.command-set-muted(false);
+        }
+        root.command-step-volume(direction);
+    }
+
     function step-speed(direction: int) {
         root.command-step-speed(direction);
         root.show-osd(OsdKind.speed);
@@ -400,7 +408,7 @@ export component PlayerScreen inherits Rectangle {
             }
             root.wheel-delta += event.delta-y;
             if abs(root.wheel-delta) >= root.wheel-notch {
-                root.command-step-volume(root.wheel-delta > 0 ? 1 : -1);
+                root.step-volume(root.wheel-delta > 0 ? 1 : -1);
                 root.wheel-delta = 0;
                 root.show-osd(OsdKind.volume);
             }
@@ -455,10 +463,10 @@ export component PlayerScreen inherits Rectangle {
                 } else if event.text == Key.RightArrow {
                     root.skip(1);
                 } else if event.text == Key.UpArrow {
-                    root.command-step-volume(1);
+                    root.step-volume(1);
                     root.show-osd(OsdKind.volume);
                 } else if event.text == Key.DownArrow {
-                    root.command-step-volume(-1);
+                    root.step-volume(-1);
                     root.show-osd(OsdKind.volume);
                 } else if event.text == "f" || event.text == "F" {
                     root.toggle-fullscreen();
@@ -624,10 +632,13 @@ export component PlayerScreen inherits Rectangle {
                     root.command-next();
                 }
                 set-volume(volume) => {
+                    if root.muted && volume > root.volume {
+                        root.command-set-muted(false);
+                    }
                     root.command-set-volume(volume);
                 }
                 step-volume(direction) => {
-                    root.command-step-volume(direction);
+                    root.step-volume(direction);
                 }
                 toggle-mute => {
                     root.command-set-muted(!root.muted);
