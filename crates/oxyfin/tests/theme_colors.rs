@@ -14,6 +14,8 @@ mod page {
 
         export component ColorsPage inherits Window {
             out property <bool> dark: Theme.dark;
+            out property <color> artwork-accent: Theme.artwork.accent;
+            out property <int> accents: Theme.accents.length;
             // In the order of `NAMES`.
             out property <[color]> colors: [
                 Theme.bg-base, Theme.bg-elevated, Theme.bg-hover, Theme.border-default,
@@ -53,6 +55,16 @@ const DARK: [u32; 13] = [
 const LIGHT: [u32; 13] = [
     0xf4f6fa, 0xffffff, 0xe2e7f0, 0xcfd6e2, 0x12151c, 0x434c5e, 0x5c6577, 0xffffff, 0x15803d,
     0xa15c07, 0xb91c1c, 0xcfd6e2, 0x0574ad,
+];
+
+/// Shades of each accent on dark and on light.
+const ACCENTS: [(u32, u32); 6] = [
+    (0x4cc9f0, 0x0574ad),
+    (0x7cb2ff, 0x3b50e0),
+    (0xb9a2ff, 0x7c3aed),
+    (0xff9ecb, 0xbe185d),
+    (0xffab85, 0xc2410c),
+    (0x4fd8c4, 0x0f766e),
 ];
 
 const DARK_CHOICE: i32 = 0;
@@ -125,6 +137,45 @@ fn the_dark_palette_is_unchanged() {
 fn the_light_palette_is_the_design() {
     i_slint_backend_testing::init_no_event_loop();
     assert_eq!(colors(&page(LIGHT_CHOICE)), LIGHT);
+}
+
+#[test]
+fn each_accent_is_the_design() {
+    i_slint_backend_testing::init_no_event_loop();
+    let page = page(DARK_CHOICE);
+    assert_eq!(page.get_accents(), 6);
+    for (index, (on_dark, on_light)) in (0..).zip(ACCENTS) {
+        page.global::<Appearance>().set_accent(index);
+        for (theme, accent) in [(DARK_CHOICE, on_dark), (LIGHT_CHOICE, on_light)] {
+            page.global::<Appearance>().set_theme(theme);
+            assert_eq!(color(&page, "accent"), accent, "accent {index}");
+            assert_eq!(rgb(page.get_artwork_accent()), on_dark, "accent {index}");
+        }
+    }
+}
+
+#[test]
+fn each_accent_is_readable() {
+    i_slint_backend_testing::init_no_event_loop();
+    for theme in [DARK_CHOICE, LIGHT_CHOICE] {
+        let page = page(theme);
+        for index in 0..6 {
+            page.global::<Appearance>().set_accent(index);
+            let accent = color(&page, "accent");
+            for other in ["bg-base", "bg-elevated", "text-on-accent"] {
+                let ratio = contrast(accent, color(&page, other));
+                assert!(
+                    ratio >= 4.5,
+                    "accent {index} and {other}, theme {theme}: {ratio:.2}"
+                );
+            }
+            let ratio = contrast(accent, color(&page, "progress-track"));
+            assert!(
+                ratio >= 2.0,
+                "accent {index} on its track, theme {theme}: {ratio:.2}"
+            );
+        }
+    }
 }
 
 #[test]

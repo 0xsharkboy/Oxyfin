@@ -94,3 +94,12 @@ fn icons_follow_a_change() {
     assert!(images(&page) == files);
     assert_eq!(calls.borrow().len(), 4);
 }
+
+#[test]
+fn another_accent_tints_the_accent_icons_only() {
+    let (page, calls) = page();
+    page.global::<Appearance>().set_theme(DARK);
+    page.global::<Appearance>().set_accent(3);
+    images(&page);
+    assert_eq!(*calls.borrow(), [("check".to_owned(), 0xff9ecb)]);
+}
