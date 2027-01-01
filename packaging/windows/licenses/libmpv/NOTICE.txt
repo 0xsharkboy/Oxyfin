@@ -4,18 +4,21 @@ libmpv-2.dll
 libmpv-2.dll is a prebuilt libmpv for Windows, not built by Oxyfin: the archive pinned in
 packaging/windows/fetch-mpv.ps1 of the Oxyfin sources, from
 https://sourceforge.net/projects/mpv-player-windows/files/libmpv/. Its builds come from
-https://github.com/shinchiro/mpv-winbuild-cmake, which lists the sources it builds in its
-packages folder. The DLL reports itself as mpv v0.42.0-5-g55d3feb45.
+https://github.com/shinchiro/mpv-winbuild-cmake. The DLL reports itself as mpv
+v0.42.0-5-g55d3feb45.
 
-The upstream is the mpv-player-windows project on SourceForge, whose libmpv folder holds
-the archive. Neither the x86_64 mpv-dev and mpv archives of that build, nor the releases of
-mpv-winbuild-cmake on GitHub, includes a license text or a list of the libraries and versions
-the build holds; the packages folder of mpv-winbuild-cmake has the recipes, not that list.
+The DLL links mpv, FFmpeg and the libraries they need into one file. FFmpeg is configured with
+--enable-gpl and --enable-version3, so the DLL as a whole is under the GNU General Public
+License version 3 or later. This folder holds the license files of mpv itself (Copyright,
+LICENSE.GPL, LICENSE.LGPL); the folders next to it hold those of the other components.
 
-The DLL links mpv, FFmpeg, libplacebo, libass, libbluray, LuaJIT and other libraries into one file.
-The archive says nothing about the license the DLL is distributed under, ships no license
-text and lists no component, and the DLL does not state its FFmpeg license either. This folder
-holds only the files of mpv itself, taken from the mpv commit the DLL reports (Copyright,
-LICENSE.GPL, LICENSE.LGPL); mpv is under the GPL version 2 or later unless built without its
-GPL-only files. The licenses of the other libraries are those of the versions that
-mpv-winbuild-cmake pins for the build of 2026-11-08, found with the sources in its repository.
+Neither the archive nor the releases of mpv-winbuild-cmake list those components. The list was
+made from the recipes of mpv-winbuild-cmake at commit bda10a2816ce (2026-10-30), the last one
+before the build of 2026-11-08: mpv and everything its recipe depends on, including libraries
+that only provide headers. The recipes follow the development branch of most libraries, so each
+version is the last commit of that branch before the build. The versions of mpv, FFmpeg, aom,
+dav1d, libass, libplacebo, libvpx, opus and SDL were checked against those the DLL reports.
+The DLL does not report the versions of the other libraries, of the LLVM and mingw-w64 runtimes
+or of the Rust standard library, whose license files come from their current sources.
+
+The sources of each component are at the address THIRD-PARTY-NOTICES.txt gives.

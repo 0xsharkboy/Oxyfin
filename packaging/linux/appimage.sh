@@ -41,6 +41,7 @@ fetch_tool linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/downl
     c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d
 fetch_tool appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage \
     ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+# packaging/linux/licenses/appimage-runtime names this release and what it links: update both together.
 fetch_tool runtime https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 \
     2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 # The tools are AppImages themselves, and build containers have no FUSE.
@@ -89,10 +90,11 @@ for library in "$appdir"/usr/lib/*; do
     fi
 done
 
-# The licenses of what the package holds: the sources libmpv was built from, and, for each other
-# bundled library, the copyright file of the Debian package it came from.
+# The licenses of what the package holds: the sources libmpv was built from, the AppImage runtime, and,
+# for each other bundled library, the copyright file of the Debian package it came from.
 components=$work/components
 cp -R "$libmpv_prefix/share/licenses" "$components"
+cp -R "$root/packaging/linux/licenses/." "$components/"
 for library in "$appdir"/usr/lib/*; do
     name=${library##*/}
     if [ -d "$library" ] || [ -e "$libmpv_prefix/lib/$name" ]; then

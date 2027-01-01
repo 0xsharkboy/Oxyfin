@@ -277,7 +277,7 @@ jobs:
           if (-not $dir) { throw 'no package downloaded' }
           $expected = $dir.Name -replace '^oxyfin-(.+)-windows-x86_64$', 'oxyfin $1'
           Get-ChildItem $dir.FullName
-          foreach ($file in 'LICENSE.txt', 'licenses\THIRD-PARTY-NOTICES.txt', 'licenses\oxyfin\LICENSE', 'licenses\inter\LICENSE.txt', 'licenses\rust-crates\INDEX.txt', 'licenses\libmpv\NOTICE.txt', 'licenses\libmpv\LICENSE.GPL', 'licenses\libmpv\LICENSE.LGPL', 'licenses\libmpv\Copyright') {
+          foreach ($file in 'LICENSE.txt', 'licenses\THIRD-PARTY-NOTICES.txt', 'licenses\oxyfin\LICENSE', 'licenses\inter\LICENSE.txt', 'licenses\rust-crates\INDEX.txt', 'licenses\libmpv\NOTICE.txt', 'licenses\libmpv\LICENSE.GPL', 'licenses\libmpv\LICENSE.LGPL', 'licenses\libmpv\Copyright', 'licenses\ffmpeg\COPYING.GPLv3', 'licenses\openssl\LICENSE.txt', 'licenses\subrandr\CRATES.txt') {
             if (-not (Test-Path -PathType Leaf (Join-Path $dir.FullName $file))) { throw "the package lacks $file" }
           }
           if (-not (Get-ChildItem (Join-Path $dir.FullName 'licenses\rust-crates\tokio-*\LICENSE*'))) { throw 'the package holds no license text of a Rust crate' }
@@ -635,7 +635,8 @@ jobs:
           licenses=$APPDIR_PATH/usr/share/licenses/oxyfin
           ls "$licenses"
           for file in THIRD-PARTY-NOTICES.txt oxyfin/LICENSE inter/LICENSE.txt rust-crates/INDEX.txt openssl/LICENSE.txt \
-              ffmpeg/COPYING.LGPLv2.1 mpv/LICENSE.GPL dav1d/COPYING libplacebo/LICENSE libva/COPYING libass/COPYING; do
+              ffmpeg/COPYING.LGPLv2.1 mpv/LICENSE.GPL dav1d/COPYING libplacebo/LICENSE libva/COPYING libass/COPYING \
+              appimage-runtime/NOTICE.txt appimage-runtime/libfuse-LGPL2.txt; do
             test -s "$licenses/$file"
           done
           ls "$licenses"/rust-crates/tokio-*/LICENSE*

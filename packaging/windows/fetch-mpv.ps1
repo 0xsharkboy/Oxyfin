@@ -14,6 +14,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# packaging/windows/licenses lists what this build links: update both together (see "License notices" in CONTRIBUTING.md).
 $Name = 'mpv-dev-x86_64-20261108-git-55d3feb45c.7z'
 $Sha256 = '7C147CB7CEABA717414E782EF4398DE728F679DB6E86DAAA8AEB175670CB7994'
 $Url = "https://downloads.sourceforge.net/project/mpv-player-windows/libmpv/$Name"
