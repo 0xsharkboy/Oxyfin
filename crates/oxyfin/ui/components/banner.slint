@@ -12,7 +12,7 @@ component KindTag inherits Rectangle {
 
     border-radius: Theme.radius-xs;
     border-width: Theme.border-thin;
-    border-color: Theme.border-default;
+    border-color: Theme.artwork.border-default;
 
     HorizontalLayout {
         padding-left: Theme.space-sm;
@@ -22,7 +22,7 @@ component KindTag inherits Rectangle {
 
         CaptionText {
             text: root.kind == BannerKind.series ? @tr("Series") : (root.kind == BannerKind.collection ? @tr("Collection") : @tr("Movie"));
-            color: Theme.text-secondary;
+            color: Theme.artwork.text-secondary;
             vertical-alignment: center;
         }
     }
@@ -61,13 +61,19 @@ export component Banner inherits Rectangle {
         image-fit: cover;
     }
     Rectangle {
-        background: Theme.hero-scrim-left;
+        background: Theme.artwork-hero-scrim-left;
     }
-    Rectangle {
+    if Theme.dark: Rectangle {
         background: Theme.hero-scrim-bottom;
     }
+    // The text stays light, so a light fade keeps to the empty space under the buttons.
+    if !Theme.dark: page-fade := Rectangle {
+        y: parent.height - self.height;
+        height: content.padding-bottom;
+        background: Theme.banner-fade;
+    }
 
-    VerticalLayout {
+    content := VerticalLayout {
         padding-left: Theme.space-3xl;
         padding-right: Theme.space-3xl;
         padding-bottom: Theme.space-3xl + Theme.space-2xl;
@@ -76,10 +82,11 @@ export component Banner inherits Rectangle {
 
         LabelText {
             text: root.resuming ? @tr("CONTINUE WATCHING") : @tr("RECENTLY ADDED");
-            color: Theme.accent;
+            color: Theme.artwork.accent;
         }
         DisplayText {
             text: root.title;
+            color: Theme.artwork.text-primary;
             overflow: elide;
         }
         HorizontalLayout {
@@ -91,24 +98,25 @@ export component Banner inherits Rectangle {
             }
             if root.meta != "": LabelText {
                 text: root.meta;
-                color: Theme.text-primary;
+                color: Theme.artwork.text-primary;
                 vertical-alignment: center;
                 overflow: elide;
             }
             if root.remaining != "": LabelText {
                 text: root.remaining;
-                color: Theme.accent;
+                color: Theme.artwork.accent;
                 vertical-alignment: center;
             }
         }
         if root.resuming && root.progress > 0: ProgressBar {
+            on-artwork: true;
             width: 240px;
             value: root.progress;
             label: root.remaining;
         }
         if root.overview != "": BodyText {
             text: root.overview;
-            color: Theme.text-secondary;
+            color: Theme.artwork.text-secondary;
             wrap: word-wrap;
             overflow: elide;
             max-width: 560px;
@@ -122,14 +130,16 @@ export component Banner inherits Rectangle {
             alignment: start;
 
             Button {
+                on-artwork: true;
                 label: !root.resuming ? @tr("Play") : (root.episode-label != "" ? @tr("Resume {}", root.episode-label) : @tr("Resume"));
-                icon: Icons.play-on-accent;
+                icon: Icons.artwork-play;
                 enabled: root.play-enabled;
                 clicked => {
                     root.play();
                 }
             }
             if root.has-detail: Button {
+                on-artwork: true;
                 label: @tr("More info");
                 style: ButtonStyle.secondary;
                 clicked => {

@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { ColorSet, Theme } from "../theme.slint";
 
 // Thin playback or resume progress; `value` goes from 0 to 1.
 export component ProgressBar inherits Rectangle {
@@ -6,6 +6,10 @@ export component ProgressBar inherits Rectangle {
     in property <string> label;
     // Fraction already downloaded, from 0 to 1, drawn under the value.
     in property <float> buffered;
+    // True over artwork, where the colors are dark in every theme.
+    in property <bool> on-artwork;
+
+    property <ColorSet> colors: root.on-artwork ? Theme.artwork : Theme.colors;
 
     accessible-role: progress-indicator;
     accessible-label: label;
@@ -15,7 +19,7 @@ export component ProgressBar inherits Rectangle {
 
     height: 4px;
     border-radius: Theme.radius-full;
-    background: Theme.progress-track;
+    background: root.colors.progress-track;
     clip: true;
 
     if root.buffered > 0: Rectangle {
@@ -31,6 +35,6 @@ export component ProgressBar inherits Rectangle {
         y: 0;
         width: parent.width * clamp(root.value, 0, 1);
         height: parent.height;
-        background: Theme.accent;
+        background: root.colors.accent;
     }
 }

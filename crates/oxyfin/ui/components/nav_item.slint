@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { ColorSet, Theme } from "../theme.slint";
 import { MouseBack } from "mouse_back.slint";
 import { ContextMenu } from "context_menu.slint";
 import { BodyText } from "text.slint";
@@ -8,7 +8,11 @@ export component NavItem inherits Rectangle {
     in property <string> label;
     in property <bool> active;
     in property <bool> enabled: true;
+    // True over artwork, where the colors are dark in every theme.
+    in property <bool> on-artwork;
     callback clicked();
+
+    property <ColorSet> colors: root.on-artwork ? Theme.artwork : Theme.colors;
 
     accessible-role: tab;
     accessible-label: label;
@@ -67,7 +71,7 @@ export component NavItem inherits Rectangle {
             text: root.label;
             horizontal-alignment: center;
             font-weight: root.active ? Theme.body-strong-weight : Theme.body-weight;
-            color: root.active || (touch.has-hover && root.enabled) || focus.has-focus ? Theme.text-primary : Theme.text-secondary;
+            color: root.active || (touch.has-hover && root.enabled) || focus.has-focus ? root.colors.text-primary : root.colors.text-secondary;
         }
         HorizontalLayout {
             alignment: center;
@@ -75,7 +79,7 @@ export component NavItem inherits Rectangle {
                 width: 20px;
                 height: 3px;
                 border-radius: Theme.radius-indicator;
-                background: root.active ? Theme.accent : transparent;
+                background: root.active ? root.colors.accent : transparent;
             }
         }
     }
