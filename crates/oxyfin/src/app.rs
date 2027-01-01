@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use oxyfin_api::{ItemId, Session};
 use oxyfin_core::{
-    Catalog, Config, CoreError, ImageCache, ImagePriority, Paths, SessionManager, SignedIn,
-    ThemeChoice, TokenVault,
+    AccentColor, Catalog, Config, CoreError, ImageCache, ImagePriority, Paths, SessionManager,
+    SignedIn, ThemeChoice, TokenVault,
 };
 use oxyfin_core::{PlayMode, PlaybackCommand, Quality, UserState};
 use slint::winit_030::WinitWindowAccessor;
@@ -1174,15 +1174,18 @@ impl App {
         }
     }
 
-    /// Shows the interface in the theme saved.
+    /// Shows the interface in the theme and the accent color saved.
     fn show_appearance(&self) {
         if let Some(window) = self.window() {
-            window
-                .global::<crate::Appearance>()
-                .set_theme(settings::position_of(
-                    &ThemeChoice::ALL,
-                    self.manager.theme(),
-                ));
+            let appearance = window.global::<crate::Appearance>();
+            appearance.set_theme(settings::position_of(
+                &ThemeChoice::ALL,
+                self.manager.theme(),
+            ));
+            appearance.set_accent(settings::position_of(
+                &AccentColor::ALL,
+                self.manager.accent(),
+            ));
         }
     }
 
@@ -1198,6 +1201,19 @@ impl App {
         }
         self.show_appearance();
         self.match_title_bar();
+    }
+
+    /// Saves the accent color picked at `index` of the settings row; the interface then shows the
+    /// one saved.
+    fn set_accent(&self, index: i32) {
+        if let Err(error) = self
+            .manager
+            .set_accent(settings::pick(&AccentColor::ALL, index))
+        {
+            log::error!("cannot save the accent color: {error}");
+            self.notify(Message::StorageError);
+        }
+        self.show_appearance();
     }
 
     /// Gives the title bar the theme chosen. A change of the desktop theme undoes it on Windows
@@ -1766,6 +1782,14 @@ impl App {
             .on_theme_chosen(move |index| {
                 if let Some(app) = this.upgrade() {
                     app.set_theme(index);
+                }
+            });
+        let this = self.this.clone();
+        window
+            .global::<crate::Appearance>()
+            .on_accent_chosen(move |index| {
+                if let Some(app) = this.upgrade() {
+                    app.set_accent(index);
                 }
             });
         window

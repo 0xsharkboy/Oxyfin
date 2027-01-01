@@ -1,4 +1,5 @@
 import { Appearance, Theme, Messages } from "../theme.slint";
+import { AccentRow } from "../components/accent_row.slint";
 import { MouseBack } from "../components/mouse_back.slint";
 import { Button, ButtonStyle } from "../components/button.slint";
 import { TopBar, TopBarPage } from "../components/top_bar.slint";
@@ -385,6 +386,12 @@ export component SettingsScreen inherits Rectangle {
                         selected: Appearance.theme;
                         chosen(index) => {
                             Appearance.theme-chosen(index);
+                        }
+                    }
+                    AccentRow {
+                        selected: Appearance.accent;
+                        chosen(index) => {
+                            Appearance.accent-chosen(index);
                         }
                     }
                     ChoiceRow {

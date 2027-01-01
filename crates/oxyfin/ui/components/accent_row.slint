@@ -1,0 +1,158 @@
+import { AccentShades, Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { MouseBack } from "mouse_back.slint";
+import { ContextMenu } from "context_menu.slint";
+import { SettingsLayout } from "setting_section.slint";
+import { CaptionText, LabelText } from "text.slint";
+
+// One accent color to pick: a disc in its shade, with a ring and a check when selected.
+component Swatch inherits Rectangle {
+    in property <string> name;
+    in property <AccentShades> shades;
+    in property <bool> selected;
+    callback clicked();
+
+    accessible-role: radio-button;
+    accessible-label: name;
+    accessible-checkable: true;
+    accessible-checked: selected;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    width: Theme.swatch-size;
+    height: self.width;
+    border-radius: self.width / 2;
+    border-width: root.selected ? Theme.border-focus : 0;
+    border-color: Theme.text-primary;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            MouseBack.handle(event);
+        }
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    Rectangle {
+        width: Theme.swatch-disc-size;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.dark ? root.shades.on-dark : root.shades.on-light;
+
+        if root.selected: Image {
+            width: Theme.swatch-check-size;
+            height: self.width;
+            source: Icons.check-on-accent;
+        }
+    }
+}
+
+// The accent colors, named under the label. The swatches take the focus as a whole: Left and Right
+// change the color, Tab leaves them.
+export component AccentRow inherits HorizontalLayout {
+    in property <int> selected;
+    callback chosen(index: int);
+
+    // After a click, the ring and the check of the swatch are enough.
+    property <bool> keyboard;
+
+    spacing: Theme.space-lg;
+
+    // In the order of `Theme.accents`.
+    pure function name(index: int) -> string {
+        index == 0 ? @tr("Cyan")
+            : index == 1 ? @tr("Blue")
+            : index == 2 ? @tr("Lavender")
+            : index == 3 ? @tr("Pink")
+            : index == 4 ? @tr("Peach")
+            : @tr("Turquoise")
+    }
+
+    VerticalLayout {
+        width: SettingsLayout.label-width;
+        alignment: center;
+        spacing: Theme.space-2xs;
+
+        LabelText {
+            text: @tr("Accent color");
+            wrap: word-wrap;
+        }
+        CaptionText {
+            text: root.name(root.selected);
+            wrap: word-wrap;
+        }
+    }
+    HorizontalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+
+        VerticalLayout {
+            alignment: center;
+
+            group := Rectangle {
+                accessible-role: radio-group;
+                accessible-label: @tr("Accent color");
+                // The focus stays here, so the color chosen is read from here.
+                accessible-description: root.name(root.selected);
+                forward-focus: focus;
+                // The ring of the focus goes around the swatches, which start where the chips do.
+                width: swatches.preferred-width;
+                height: swatches.preferred-height;
+
+                focus := FocusScope {
+                    // Clicks go to the swatches, which take the focus themselves.
+                    focus-on-click: false;
+                    focus-gained(reason) => {
+                        root.keyboard = reason == FocusReason.tab-navigation;
+                        ContextMenu.focus-taken();
+                    }
+                    key-pressed(event) => {
+                        if event.text == Key.LeftArrow {
+                            root.keyboard = true;
+                            if root.selected > 0 {
+                                root.chosen(root.selected - 1);
+                            }
+                            return accept;
+                        }
+                        if event.text == Key.RightArrow {
+                            root.keyboard = true;
+                            if root.selected < Theme.accents.length - 1 {
+                                root.chosen(root.selected + 1);
+                            }
+                            return accept;
+                        }
+                        reject
+                    }
+                }
+
+                if focus.has-focus && root.keyboard: ring := Rectangle {
+                    x: -Theme.space-xs;
+                    y: -Theme.space-xs;
+                    width: parent.width + 2 * Theme.space-xs;
+                    height: parent.height + 2 * Theme.space-xs;
+                    border-radius: Theme.radius-full;
+                    border-width: Theme.border-focus;
+                    border-color: Theme.accent;
+                }
+
+                swatches := HorizontalLayout {
+                    spacing: Theme.space-sm;
+
+                    for shades[index] in Theme.accents: Swatch {
+                        name: root.name(index);
+                        shades: shades;
+                        selected: index == root.selected;
+                        clicked => {
+                            focus.focus();
+                            root.keyboard = false;
+                            root.chosen(index);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
