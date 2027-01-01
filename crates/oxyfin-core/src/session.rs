@@ -8,8 +8,8 @@ use oxyfin_api::{ClientInfo, DiscoveredServer, Server, Session, UserId};
 
 use crate::{
     Config, CoreError, Paths, PlaybackPrefs, QUICK_CONNECT_POLL_INTERVAL, Quality, Result,
-    SavedIntegration, SavedSession, SubtitleStyle, TokenStorage, TokenVault, UpdateCheck,
-    account_key,
+    SavedIntegration, SavedSession, SubtitleStyle, ThemeChoice, TokenStorage, TokenVault,
+    UpdateCheck, account_key,
 };
 
 /// How long a discovery waits for servers to answer.
@@ -181,6 +181,16 @@ impl SessionManager {
     /// on failure.
     pub fn set_language(&self, language: Option<&str>) -> Result<()> {
         self.update(|config| config.language = language.map(str::to_owned))
+    }
+
+    /// Returns the theme of the interface, as last saved.
+    pub fn theme(&self) -> ThemeChoice {
+        self.config().theme
+    }
+
+    /// Saves the theme of the interface. The saved choice is unchanged on failure.
+    pub fn set_theme(&self, theme: ThemeChoice) -> Result<()> {
+        self.update(|config| config.theme = theme)
     }
 
     /// Returns whether the window opens fullscreen, as last saved.
