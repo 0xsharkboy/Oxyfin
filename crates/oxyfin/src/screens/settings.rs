@@ -136,14 +136,14 @@ pub fn playback_prefs(choice: &PlaybackChoice, previous: PlaybackPrefs) -> Playb
     }
 }
 
-fn position_of<T: PartialEq>(all: &[T], value: T) -> i32 {
+pub(crate) fn position_of<T: PartialEq>(all: &[T], value: T) -> i32 {
     all.iter()
         .position(|item| *item == value)
         .and_then(|index| i32::try_from(index).ok())
         .unwrap_or_default()
 }
 
-fn pick<T: Copy + Default>(all: &[T], index: i32) -> T {
+pub(crate) fn pick<T: Copy + Default>(all: &[T], index: i32) -> T {
     usize::try_from(index)
         .ok()
         .and_then(|index| all.get(index).copied())

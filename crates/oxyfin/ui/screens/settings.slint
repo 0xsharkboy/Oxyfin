@@ -1,4 +1,4 @@
-import { Theme, Messages } from "../theme.slint";
+import { Appearance, Theme, Messages } from "../theme.slint";
 import { MouseBack } from "../components/mouse_back.slint";
 import { Button, ButtonStyle } from "../components/button.slint";
 import { TopBar, TopBarPage } from "../components/top_bar.slint";
@@ -377,6 +377,14 @@ export component SettingsScreen inherits Rectangle {
                                     root.language-changed(index);
                                 }
                             }
+                        }
+                    }
+                    ChoiceRow {
+                        label: @tr("Theme");
+                        options: [@tr("Dark"), @tr("Light")];
+                        selected: Appearance.theme;
+                        chosen(index) => {
+                            Appearance.theme-chosen(index);
                         }
                     }
                     ChoiceRow {

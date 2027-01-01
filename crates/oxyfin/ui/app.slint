@@ -2,7 +2,8 @@ import "fonts/Inter-Regular.ttf";
 import "fonts/Inter-Medium.ttf";
 import "fonts/Inter-SemiBold.ttf";
 import "fonts/Inter-Bold.ttf";
-import { Theme, CardData, ChapterRow, Message, Messages, NextUp, QualityRow, SeekPreview, SkipKind, Skipped, StatRow, StatSection, TrackRow, TrickplayGrid } from "theme.slint";
+import { Palette } from "std-widgets.slint";
+import { Appearance, Theme, CardData, ChapterRow, Message, Messages, NextUp, QualityRow, SeekPreview, SkipKind, Skipped, StatRow, StatSection, TrackRow, TrickplayGrid } from "theme.slint";
 import { StatsTitles } from "components/stats_panel.slint";
 import { StartingScreen } from "screens/starting.slint";
 import { SignInScreen, FoundServer, ServerState, ServerStatus } from "screens/sign_in.slint";
@@ -347,6 +348,10 @@ export component AppWindow inherits Window {
     preferred-height: 720px;
 
     forward-focus: keys;
+    property <ColorScheme> system-scheme: Palette.color-scheme;
+    changed system-scheme => {
+        Appearance.system-changed();
+    }
     // The screens that take no focus of their own leave it here, where F11 works.
     changed screen => {
         HoverCard.hide();

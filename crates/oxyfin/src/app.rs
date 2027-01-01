@@ -9,9 +9,11 @@ use std::time::Duration;
 use oxyfin_api::{ItemId, Session};
 use oxyfin_core::{
     Catalog, Config, CoreError, ImageCache, ImagePriority, Paths, SessionManager, SignedIn,
-    TokenVault,
+    ThemeChoice, TokenVault,
 };
 use oxyfin_core::{PlayMode, PlaybackCommand, Quality, UserState};
+use slint::winit_030::WinitWindowAccessor;
+use slint::winit_030::winit::window::Theme;
 use slint::{
     CloseRequestResponse, ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel,
 };
@@ -234,6 +236,7 @@ impl App {
             updates: Default::default(),
         });
         app.bind(window);
+        app.show_appearance();
         app.restore();
         Ok(app)
     }
@@ -1171,6 +1174,48 @@ impl App {
         }
     }
 
+    /// Shows the interface in the theme saved.
+    fn show_appearance(&self) {
+        if let Some(window) = self.window() {
+            window
+                .global::<crate::Appearance>()
+                .set_theme(settings::position_of(
+                    &ThemeChoice::ALL,
+                    self.manager.theme(),
+                ));
+        }
+    }
+
+    /// Saves the theme picked at `index` of the settings row; the interface then shows the one
+    /// saved.
+    fn set_theme(&self, index: i32) {
+        if let Err(error) = self
+            .manager
+            .set_theme(settings::pick(&ThemeChoice::ALL, index))
+        {
+            log::error!("cannot save the theme: {error}");
+            self.notify(Message::StorageError);
+        }
+        self.show_appearance();
+        self.match_title_bar();
+    }
+
+    /// Gives the title bar the theme chosen. A change of the desktop theme undoes it on Windows
+    /// and Linux.
+    ///
+    /// Does nothing before the native window exists.
+    pub fn match_title_bar(&self) {
+        let theme = match self.manager.theme() {
+            ThemeChoice::Dark => Theme::Dark,
+            ThemeChoice::Light => Theme::Light,
+        };
+        if let Some(window) = self.window() {
+            window
+                .window()
+                .with_winit_window(|window| window.set_theme(Some(theme)));
+        }
+    }
+
     /// Shows the interface in the language saved, or else in the system one.
     ///
     /// Must be called after the first window is created.
@@ -1716,6 +1761,17 @@ impl App {
             }
         });
         let this = self.this.clone();
+        window
+            .global::<crate::Appearance>()
+            .on_theme_chosen(move |index| {
+                if let Some(app) = this.upgrade() {
+                    app.set_theme(index);
+                }
+            });
+        window
+            .global::<crate::Appearance>()
+            .on_system_changed(with(|app| app.match_title_bar()));
+        let this = self.this.clone();
         window.on_settings_start_fullscreen_changed(move |on| {
             if let Some(app) = this.upgrade() {
                 app.set_start_fullscreen(on);
@@ -2151,6 +2207,9 @@ impl App {
                     }
                     // A page of the same kind keeps the screen, not the card pointed at.
                     window.global::<crate::Pointed>().invoke_reset();
+                    window
+                        .global::<crate::Appearance>()
+                        .set_player_shown(screen == Screen::Player);
                     window.set_screen(slint_screen(&screen));
                 }
                 self.sign_in.shown(self, &screen, &previous);
