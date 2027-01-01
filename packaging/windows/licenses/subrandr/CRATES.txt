@@ -1,0 +1,49 @@
+The Rust crates linked into subrandr: name and version | license | source | texts in this folder.
+
+core_maths 0.1.1 | MIT | https://github.com/robertbastian/core_maths | core_maths-0.1.1-LICENSE
+displaydoc 0.2.5 | MIT OR Apache-2.0 | https://github.com/yaahc/displaydoc | displaydoc-0.2.5-LICENSE-APACHE, displaydoc-0.2.5-LICENSE-MIT
+hashbrown 0.15.2 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown | displaydoc-0.2.5-LICENSE-APACHE, hashbrown-0.15.2-LICENSE-MIT
+icu_collections 2.0.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+icu_locale 2.0.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+icu_locale_core 2.0.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+icu_locale_data 2.0.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+icu_properties 2.0.2 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+icu_properties_data 2.0.1 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+icu_provider 2.0.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+icu_segmenter 2.0.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+icu_segmenter_data 2.0.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+libm 0.2.13 | MIT | https://github.com/rust-lang/compiler-builtins | libm-0.2.13-LICENSE.txt
+litemap 0.8.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+memchr 2.7.4 | Unlicense OR MIT | https://github.com/BurntSushi/memchr | memchr-2.7.4-COPYING, memchr-2.7.4-LICENSE-MIT, memchr-2.7.4-UNLICENSE
+once_cell 1.21.3 | MIT OR Apache-2.0 | https://github.com/matklad/once_cell | displaydoc-0.2.5-LICENSE-APACHE, displaydoc-0.2.5-LICENSE-MIT
+potential_utf 0.1.2 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+proc-macro2 1.0.92 | MIT OR Apache-2.0 | https://github.com/dtolnay/proc-macro2 | proc-macro2-1.0.92-LICENSE-APACHE, displaydoc-0.2.5-LICENSE-MIT
+quick-xml 0.36.2 | MIT | https://github.com/tafia/quick-xml | quick-xml-0.36.2-LICENSE-MIT.md
+quote 1.0.37 | MIT OR Apache-2.0 | https://github.com/dtolnay/quote | proc-macro2-1.0.92-LICENSE-APACHE, displaydoc-0.2.5-LICENSE-MIT
+stable_deref_trait 1.2.0 | MIT/Apache-2.0 | https://github.com/storyyeller/stable_deref_trait | displaydoc-0.2.5-LICENSE-APACHE, stable_deref_trait-1.2.0-LICENSE-MIT
+syn 2.0.91 | MIT OR Apache-2.0 | https://github.com/dtolnay/syn | proc-macro2-1.0.92-LICENSE-APACHE, displaydoc-0.2.5-LICENSE-MIT
+synstructure 0.13.1 | MIT | https://github.com/mystor/synstructure | synstructure-0.13.1-LICENSE
+thiserror 1.0.63 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror | proc-macro2-1.0.92-LICENSE-APACHE, displaydoc-0.2.5-LICENSE-MIT
+thiserror-impl 1.0.63 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror | proc-macro2-1.0.92-LICENSE-APACHE, displaydoc-0.2.5-LICENSE-MIT
+tinystr 0.8.1 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+unicode-bidi 0.3.18 | MIT OR Apache-2.0 | https://github.com/servo/unicode-bidi | unicode-bidi-0.3.18-COPYRIGHT, displaydoc-0.2.5-LICENSE-APACHE, unicode-bidi-0.3.18-LICENSE-MIT
+unicode-ident 1.0.13 | (MIT OR Apache-2.0) AND Unicode-DFS-2016 | https://github.com/dtolnay/unicode-ident | proc-macro2-1.0.92-LICENSE-APACHE, displaydoc-0.2.5-LICENSE-MIT, unicode-ident-1.0.13-LICENSE-UNICODE
+utf8_iter 1.0.4 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf8_iter | utf8_iter-1.0.4-COPYRIGHT, utf8_iter-1.0.4-LICENSE-APACHE, utf8_iter-1.0.4-LICENSE-MIT
+windows 0.61.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | windows-0.61.1-license-apache-2.0, windows-0.61.1-license-mit
+windows-collections 0.2.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | windows-0.61.1-license-apache-2.0, windows-0.61.1-license-mit
+windows-core 0.61.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | windows-0.61.1-license-apache-2.0, windows-0.61.1-license-mit
+windows-future 0.2.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | windows-0.61.1-license-apache-2.0, windows-0.61.1-license-mit
+windows-implement 0.60.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | windows-0.61.1-license-apache-2.0, windows-0.61.1-license-mit
+windows-interface 0.59.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | windows-0.61.1-license-apache-2.0, windows-0.61.1-license-mit
+windows-link 0.1.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | windows-0.61.1-license-apache-2.0, windows-0.61.1-license-mit
+windows-numerics 0.2.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | windows-0.61.1-license-apache-2.0, windows-0.61.1-license-mit
+windows-result 0.3.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | windows-0.61.1-license-apache-2.0, windows-0.61.1-license-mit
+windows-strings 0.4.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs | windows-0.61.1-license-apache-2.0, windows-0.61.1-license-mit
+writeable 0.6.1 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+yoke 0.8.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+yoke-derive 0.8.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+zerofrom 0.1.6 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+zerofrom-derive 0.1.6 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+zerotrie 0.2.2 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+zerovec 0.11.2 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE
+zerovec-derive 0.11.1 | Unicode-3.0 | https://github.com/unicode-org/icu4x | icu_collections-2.0.0-LICENSE

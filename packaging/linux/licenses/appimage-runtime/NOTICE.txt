@@ -1,0 +1,18 @@
+AppImage type 2 runtime
+=======================
+
+The AppImage starts with the runtime of https://github.com/AppImage/type2-runtime, release
+20251108 (commit dd6cebedcbdd), which mounts the image. It is under the MIT license (LICENSE)
+and links these libraries statically:
+
+- libfuse 3.15.0, LGPL-2.1 (libfuse-LICENSE, libfuse-LGPL2.txt): https://github.com/libfuse/libfuse,
+  with the patch in patches/libfuse of the runtime's sources
+- squashfuse 0.5.2, BSD-2-Clause (squashfuse-LICENSE): https://github.com/vasi/squashfuse
+- zstd 1.5.6, BSD-3-Clause (zstd-LICENSE): https://github.com/facebook/zstd
+- zlib, Zlib (zlib-LICENSE): https://zlib.net
+- mimalloc 2.1.7, MIT (mimalloc-LICENSE): https://github.com/microsoft/mimalloc
+- musl 1.2.5, MIT (musl-COPYRIGHT): https://musl.libc.org
+
+To relink the runtime with another libfuse, build it from its sources, which hold the scripts,
+and pass it to appimagetool with --runtime-file, as packaging/linux/appimage.sh of the Oxyfin
+sources does.
