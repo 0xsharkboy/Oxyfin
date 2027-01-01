@@ -1,4 +1,4 @@
-//! The player shortcuts show what they changed over the video.
+//! The player shortcuts show what they changed over the video, and raising the volume unmutes.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -9,7 +9,7 @@ use oxyfin::screens::player;
 use oxyfin::{AppWindow, Screen};
 use oxyfin_core::{Chapter, PlaybackCommand, PlaybackEvent};
 use slint::platform::{Key, WindowEvent};
-use slint::{ComponentHandle, LogicalSize};
+use slint::{ComponentHandle, LogicalPosition, LogicalSize};
 
 type Sent = Rc<RefCell<Vec<PlaybackCommand>>>;
 
@@ -52,6 +52,20 @@ fn press(window: &AppWindow, text: impl Into<slint::SharedString>) {
     window
         .window()
         .dispatch_event(WindowEvent::KeyReleased { text });
+}
+
+fn wheel(window: &AppWindow, delta_y: f32) {
+    let position = LogicalPosition::new(640., 300.);
+    window
+        .window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    window
+        .window()
+        .dispatch_event(WindowEvent::PointerScrolled {
+            position,
+            delta_x: 0.,
+            delta_y,
+        });
 }
 
 /// The feedback over the video with this label.
@@ -148,4 +162,53 @@ fn the_chapter_keys_show_nothing_without_chapters() {
     let (window, _) = player_window();
     press(&window, Key::PageDown);
     assert!(!shown(&window, "Chapter: 0"));
+}
+
+#[test]
+fn raising_the_volume_unmutes_and_lowering_it_does_not() {
+    let (window, sent) = player_window();
+    let raise: [fn(&AppWindow); 2] = [
+        |window| press(window, Key::UpArrow),
+        |window| wheel(window, 60.),
+    ];
+    for raise in raise {
+        player::apply(&window, PlaybackEvent::Volume(50.0));
+        player::apply(&window, PlaybackEvent::Muted(true));
+        sent.borrow_mut().clear();
+        press(&window, Key::DownArrow);
+        wheel(&window, -60.);
+        assert!(window.get_player_muted());
+        raise(&window);
+        assert!(!window.get_player_muted());
+        assert_eq!(
+            *sent.borrow(),
+            [
+                PlaybackCommand::SetVolume(45.0),
+                PlaybackCommand::SetVolume(40.0),
+                PlaybackCommand::SetMuted(false),
+                PlaybackCommand::SetVolume(45.0),
+            ]
+        );
+    }
+}
+
+#[test]
+fn raising_the_volume_slider_unmutes() {
+    let (window, sent) = player_window();
+    player::apply(&window, PlaybackEvent::Muted(true));
+    let slider = ElementHandle::find_by_accessible_label(&window, "Volume")
+        .find(|element| element.accessible_role() == Some(AccessibleRole::Slider))
+        .expect("the volume slider");
+    slider.set_accessible_value("20");
+    assert!(window.get_player_muted());
+    slider.set_accessible_value("80");
+    assert!(!window.get_player_muted());
+    assert_eq!(
+        *sent.borrow(),
+        [
+            PlaybackCommand::SetVolume(20.0),
+            PlaybackCommand::SetMuted(false),
+            PlaybackCommand::SetVolume(80.0),
+        ]
+    );
 }

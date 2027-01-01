@@ -2294,97 +2294,97 @@ msgctxt "PersonScreen"
 msgid "Retry"
 msgstr "Réessayer"
 
-#: crates/oxyfin/ui/screens/player.slint:297
+#: crates/oxyfin/ui/screens/player.slint:305
 msgctxt "PlayerScreen"
 msgid "Player"
 msgstr "Lecteur"
 
-#: crates/oxyfin/ui/screens/player.slint:535
+#: crates/oxyfin/ui/screens/player.slint:543
 msgctxt "PlayerScreen"
 msgid "Retry"
 msgstr "Réessayer"
 
-#: crates/oxyfin/ui/screens/player.slint:564
+#: crates/oxyfin/ui/screens/player.slint:572
 msgctxt "PlayerScreen"
 msgid "Back"
 msgstr "Retour"
 
-#: crates/oxyfin/ui/screens/player.slint:761
+#: crates/oxyfin/ui/screens/player.slint:772
 msgctxt "PlayerScreen"
 msgid "Skip intro"
 msgstr "Passer l'intro"
 
-#: crates/oxyfin/ui/screens/player.slint:761
+#: crates/oxyfin/ui/screens/player.slint:772
 msgctxt "PlayerScreen"
 msgid "Skip recap"
 msgstr "Passer le récap"
 
-#: crates/oxyfin/ui/screens/player.slint:761
+#: crates/oxyfin/ui/screens/player.slint:772
 msgctxt "PlayerScreen"
 msgid "Skip preview"
 msgstr "Passer l'aperçu"
 
-#: crates/oxyfin/ui/screens/player.slint:761
+#: crates/oxyfin/ui/screens/player.slint:772
 msgctxt "PlayerScreen"
 msgid "Skip credits"
 msgstr "Passer le générique"
 
-#: crates/oxyfin/ui/screens/player.slint:796
+#: crates/oxyfin/ui/screens/player.slint:807
 msgctxt "PlayerScreen"
 msgid "Volume"
 msgstr "Volume"
 
-#: crates/oxyfin/ui/screens/player.slint:796
+#: crates/oxyfin/ui/screens/player.slint:807
 msgctxt "PlayerScreen"
 msgid "Speed"
 msgstr "Vitesse"
 
-#: crates/oxyfin/ui/screens/player.slint:796
+#: crates/oxyfin/ui/screens/player.slint:807
 msgctxt "PlayerScreen"
 msgid "Chapter"
 msgstr "Chapitre"
 
-#: crates/oxyfin/ui/screens/player.slint:796
+#: crates/oxyfin/ui/screens/player.slint:807
 msgctxt "PlayerScreen"
 msgid "Audio delay"
 msgstr "Décalage audio"
 
-#: crates/oxyfin/ui/screens/player.slint:796
+#: crates/oxyfin/ui/screens/player.slint:807
 msgctxt "PlayerScreen"
 msgid "Subtitle delay"
 msgstr "Décalage des sous-titres"
 
-#: crates/oxyfin/ui/screens/player.slint:797
+#: crates/oxyfin/ui/screens/player.slint:808
 msgctxt "PlayerScreen"
 msgid "Muted"
 msgstr "Muet"
 
-#: crates/oxyfin/ui/screens/player.slint:797
+#: crates/oxyfin/ui/screens/player.slint:808
 msgctxt "PlayerScreen"
 msgid "{}%"
 msgstr "{} %"
 
-#: crates/oxyfin/ui/screens/player.slint:800
+#: crates/oxyfin/ui/screens/player.slint:811
 msgctxt "PlayerScreen"
 msgid "{}: {}"
 msgstr "{} : {}"
 
-#: crates/oxyfin/ui/screens/player.slint:844
+#: crates/oxyfin/ui/screens/player.slint:855
 msgctxt "PlayerScreen"
 msgid "Paused"
 msgstr "En pause"
 
-#: crates/oxyfin/ui/screens/player.slint:844
+#: crates/oxyfin/ui/screens/player.slint:855
 msgctxt "PlayerScreen"
 msgid "Playing"
 msgstr "Lecture en cours"
 
-#: crates/oxyfin/ui/screens/player.slint:844
+#: crates/oxyfin/ui/screens/player.slint:855
 msgctxt "PlayerScreen"
 msgid "Back 10 seconds"
 msgstr "Reculer de 10 secondes"
 
-#: crates/oxyfin/ui/screens/player.slint:844
+#: crates/oxyfin/ui/screens/player.slint:855
 msgctxt "PlayerScreen"
 msgid "Forward 10 seconds"
 msgstr "Avancer de 10 secondes"
