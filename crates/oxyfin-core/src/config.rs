@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::files::write_atomically;
 use crate::subtitles::lenient;
-use crate::{CoreError, Paths, PlaybackPrefs, Quality, Result, SubtitleStyle, UpdateCheck};
+use crate::{
+    CoreError, Paths, PlaybackPrefs, Quality, Result, SubtitleStyle, ThemeChoice, UpdateCheck,
+};
 
 const FILE_NAME: &str = "config.json";
 
@@ -84,6 +86,9 @@ pub struct Config {
     /// system. Unreadable content follows the system.
     #[serde(default, deserialize_with = "lenient")]
     pub language: Option<String>,
+    /// Theme of the interface. Unreadable content gives the dark one.
+    #[serde(default, deserialize_with = "lenient")]
+    pub theme: ThemeChoice,
     /// Whether the user allowed checking for new releases. Unreadable content counts as
     /// not asked yet.
     #[serde(default, deserialize_with = "lenient")]
@@ -124,6 +129,7 @@ impl Config {
             time_remaining: false,
             volume: None,
             language: None,
+            theme: ThemeChoice::default(),
             update_check: UpdateCheck::default(),
             last_update_check: None,
             dismissed_update: None,
@@ -214,6 +220,7 @@ mod tests {
             time_remaining: true,
             volume: Some(40),
             language: Some("fr".into()),
+            theme: crate::ThemeChoice::Light,
             update_check: UpdateCheck::On,
             last_update_check: Some(1_700_000_000),
             dismissed_update: Some("0.2.3".into()),
@@ -248,6 +255,7 @@ mod tests {
             r#""quality":{"Limited":{"bitrate":"fast"}}"#,
             r#""volume":"loud""#,
             r#""language":7"#,
+            r#""theme":7"#,
             r#""update_check":42"#,
             r#""last_update_check":"soon""#,
             r#""dismissed_update":7"#,
@@ -256,6 +264,14 @@ mod tests {
             let config = load(&format!(r#"{{"device_id":"abc",{setting}}}"#));
             assert_eq!(config, defaults(), "with {setting}");
         }
+    }
+
+    #[test]
+    fn an_unknown_theme_is_dark() {
+        let config = load(r#"{"device_id":"abc","start_fullscreen":true,"theme":"sepia"}"#);
+        assert_eq!(config.theme, crate::ThemeChoice::Dark);
+        assert!(config.start_fullscreen);
+        assert_eq!(config.device_id, "abc");
     }
 
     #[test]

@@ -54,6 +54,7 @@
 //! # }
 //! ```
 
+mod appearance;
 mod catalog;
 mod config;
 mod error;
@@ -72,6 +73,7 @@ mod subtitles;
 mod trickplay;
 mod updates;
 
+pub use appearance::ThemeChoice;
 pub use catalog::{BrowseQuery, BrowseSource, Catalog, ContentKind, SortField, WatchFilter};
 pub use config::{Config, SavedIntegration, SavedSession};
 pub use error::{CoreError, Result};

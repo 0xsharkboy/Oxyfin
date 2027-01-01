@@ -8,8 +8,8 @@ use std::time::Duration;
 use common::{FailingStore, fixture, manager, memory_vault};
 use oxyfin_core::{
     BufferSize, CoreError, MemoryStore, Paths, PlaybackPrefs, QUALITIES, Quality, SecretStore,
-    SessionManager, SignedIn, SubtitleBackground, SubtitleSize, SubtitleStyle, TokenStorage,
-    TokenVault, UpdateCheck, account_key,
+    SessionManager, SignedIn, SubtitleBackground, SubtitleSize, SubtitleStyle, ThemeChoice,
+    TokenStorage, TokenVault, UpdateCheck, account_key,
 };
 use serde_json::json;
 use tempfile::TempDir;
@@ -604,6 +604,19 @@ async fn start_fullscreen_is_saved_across_launches() {
 
     let next = manager(&mock, &dir, memory_vault());
     assert!(next.start_fullscreen());
+}
+
+#[tokio::test]
+async fn theme_is_saved_across_launches() {
+    let mock = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let first = manager(&mock, &dir, memory_vault());
+    assert_eq!(first.theme(), ThemeChoice::Dark);
+    first.set_theme(ThemeChoice::Light).unwrap();
+    assert_eq!(first.theme(), ThemeChoice::Light);
+
+    let next = manager(&mock, &dir, memory_vault());
+    assert_eq!(next.theme(), ThemeChoice::Light);
 }
 
 #[tokio::test]
