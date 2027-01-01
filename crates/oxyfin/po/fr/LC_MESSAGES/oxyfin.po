@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: oxyfin VERSION\n"
-"POT-Creation-Date: 2027-01-01 15:21+0000\n"
+"POT-Creation-Date: 2027-01-01 21:08+0000\n"
 "PO-Revision-Date: 2026-11-15 12:00+0000\n"
 "Last-Translator: Oxyfin contributors\n"
 "Language-Team: French\n"
@@ -725,16 +725,6 @@ msgstr "Paramètres de lecture"
 msgctxt "SpeedMenu"
 msgid "SPEED"
 msgstr "VITESSE"
-
-#: crates/oxyfin/ui/components/speed_menu.slint:22
-msgctxt "SpeedMenu"
-msgid "Normal"
-msgstr "Normale"
-
-#: crates/oxyfin/ui/components/speed_menu.slint:22
-msgctxt "SpeedMenu"
-msgid "{}×"
-msgstr "{}×"
 
 #: crates/oxyfin/ui/components/speed_menu.slint:32
 msgctxt "SpeedMenu"
@@ -2304,82 +2294,97 @@ msgctxt "PersonScreen"
 msgid "Retry"
 msgstr "Réessayer"
 
-#: crates/oxyfin/ui/screens/player.slint:283
+#: crates/oxyfin/ui/screens/player.slint:297
 msgctxt "PlayerScreen"
 msgid "Player"
 msgstr "Lecteur"
 
-#: crates/oxyfin/ui/screens/player.slint:519
+#: crates/oxyfin/ui/screens/player.slint:535
 msgctxt "PlayerScreen"
 msgid "Retry"
 msgstr "Réessayer"
 
-#: crates/oxyfin/ui/screens/player.slint:548
+#: crates/oxyfin/ui/screens/player.slint:564
 msgctxt "PlayerScreen"
 msgid "Back"
 msgstr "Retour"
 
-#: crates/oxyfin/ui/screens/player.slint:745
+#: crates/oxyfin/ui/screens/player.slint:761
 msgctxt "PlayerScreen"
 msgid "Skip intro"
 msgstr "Passer l'intro"
 
-#: crates/oxyfin/ui/screens/player.slint:745
+#: crates/oxyfin/ui/screens/player.slint:761
 msgctxt "PlayerScreen"
 msgid "Skip recap"
 msgstr "Passer le récap"
 
-#: crates/oxyfin/ui/screens/player.slint:745
+#: crates/oxyfin/ui/screens/player.slint:761
 msgctxt "PlayerScreen"
 msgid "Skip preview"
 msgstr "Passer l'aperçu"
 
-#: crates/oxyfin/ui/screens/player.slint:745
+#: crates/oxyfin/ui/screens/player.slint:761
 msgctxt "PlayerScreen"
 msgid "Skip credits"
 msgstr "Passer le générique"
 
-#: crates/oxyfin/ui/screens/player.slint:778
+#: crates/oxyfin/ui/screens/player.slint:796
 msgctxt "PlayerScreen"
 msgid "Volume"
 msgstr "Volume"
 
-#: crates/oxyfin/ui/screens/player.slint:778
+#: crates/oxyfin/ui/screens/player.slint:796
+msgctxt "PlayerScreen"
+msgid "Speed"
+msgstr "Vitesse"
+
+#: crates/oxyfin/ui/screens/player.slint:796
+msgctxt "PlayerScreen"
+msgid "Chapter"
+msgstr "Chapitre"
+
+#: crates/oxyfin/ui/screens/player.slint:796
 msgctxt "PlayerScreen"
 msgid "Audio delay"
 msgstr "Décalage audio"
 
-#: crates/oxyfin/ui/screens/player.slint:778
+#: crates/oxyfin/ui/screens/player.slint:796
 msgctxt "PlayerScreen"
 msgid "Subtitle delay"
 msgstr "Décalage des sous-titres"
 
-#: crates/oxyfin/ui/screens/player.slint:779
+#: crates/oxyfin/ui/screens/player.slint:797
+msgctxt "PlayerScreen"
+msgid "Muted"
+msgstr "Muet"
+
+#: crates/oxyfin/ui/screens/player.slint:797
 msgctxt "PlayerScreen"
 msgid "{}%"
 msgstr "{} %"
 
-#: crates/oxyfin/ui/screens/player.slint:782
+#: crates/oxyfin/ui/screens/player.slint:800
 msgctxt "PlayerScreen"
 msgid "{}: {}"
 msgstr "{} : {}"
 
-#: crates/oxyfin/ui/screens/player.slint:825
+#: crates/oxyfin/ui/screens/player.slint:844
 msgctxt "PlayerScreen"
 msgid "Paused"
 msgstr "En pause"
 
-#: crates/oxyfin/ui/screens/player.slint:825
+#: crates/oxyfin/ui/screens/player.slint:844
 msgctxt "PlayerScreen"
 msgid "Playing"
 msgstr "Lecture en cours"
 
-#: crates/oxyfin/ui/screens/player.slint:825
+#: crates/oxyfin/ui/screens/player.slint:844
 msgctxt "PlayerScreen"
 msgid "Back 10 seconds"
 msgstr "Reculer de 10 secondes"
 
-#: crates/oxyfin/ui/screens/player.slint:825
+#: crates/oxyfin/ui/screens/player.slint:844
 msgctxt "PlayerScreen"
 msgid "Forward 10 seconds"
 msgstr "Avancer de 10 secondes"
@@ -3013,65 +3018,75 @@ msgctxt "Messages"
 msgid "Chapter {}"
 msgstr "Chapitre {}"
 
-#: crates/oxyfin/ui/theme.slint:538
+#: crates/oxyfin/ui/theme.slint:537
+msgctxt "Messages"
+msgid "Normal"
+msgstr "Normale"
+
+#: crates/oxyfin/ui/theme.slint:537
+msgctxt "Messages"
+msgid "{}×"
+msgstr "{}×"
+
+#: crates/oxyfin/ui/theme.slint:542
 msgctxt "Messages"
 msgid "{}{}.{} s"
 msgstr "{}{},{} s"
 
-#: crates/oxyfin/ui/theme.slint:549
+#: crates/oxyfin/ui/theme.slint:553
 msgctxt "Messages"
 msgid "Cannot reach the server. Check the address and your connection."
 msgstr ""
 "Impossible de joindre le serveur. Vérifiez l'adresse et votre connexion."
 
-#: crates/oxyfin/ui/theme.slint:552
+#: crates/oxyfin/ui/theme.slint:556
 msgctxt "Messages"
 msgid "This server address is not valid."
 msgstr "Cette adresse de serveur n'est pas valide."
 
-#: crates/oxyfin/ui/theme.slint:555
+#: crates/oxyfin/ui/theme.slint:559
 msgctxt "Messages"
 msgid "This Jellyfin version is not supported (installed / required: {})."
 msgstr ""
 "Cette version de Jellyfin n'est pas prise en charge (installée / requise : "
 "{})."
 
-#: crates/oxyfin/ui/theme.slint:558
+#: crates/oxyfin/ui/theme.slint:562
 msgctxt "Messages"
 msgid "Incorrect username or password."
 msgstr "Nom d'utilisateur ou mot de passe incorrect."
 
-#: crates/oxyfin/ui/theme.slint:561
+#: crates/oxyfin/ui/theme.slint:565
 msgctxt "Messages"
 msgid "Quick Connect is disabled on this server."
 msgstr "Quick Connect est désactivé sur ce serveur."
 
-#: crates/oxyfin/ui/theme.slint:564
+#: crates/oxyfin/ui/theme.slint:568
 msgctxt "Messages"
 msgid "The Quick Connect code has expired."
 msgstr "Le code Quick Connect a expiré."
 
-#: crates/oxyfin/ui/theme.slint:567
+#: crates/oxyfin/ui/theme.slint:571
 msgctxt "Messages"
 msgid "The server ran into an error. Please try again later."
 msgstr "Le serveur a rencontré une erreur. Réessayez plus tard."
 
-#: crates/oxyfin/ui/theme.slint:570
+#: crates/oxyfin/ui/theme.slint:574
 msgctxt "Messages"
 msgid "The server sent a response Oxyfin does not understand."
 msgstr "Le serveur a envoyé une réponse qu'Oxyfin ne comprend pas."
 
-#: crates/oxyfin/ui/theme.slint:573
+#: crates/oxyfin/ui/theme.slint:577
 msgctxt "Messages"
 msgid "Oxyfin could not read or save its settings."
 msgstr "Oxyfin n'a pas pu lire ou enregistrer ses paramètres."
 
-#: crates/oxyfin/ui/theme.slint:576
+#: crates/oxyfin/ui/theme.slint:580
 msgctxt "Messages"
 msgid "Your session has expired. Please sign in again."
 msgstr "Votre session a expiré. Veuillez vous reconnecter."
 
-#: crates/oxyfin/ui/theme.slint:579
+#: crates/oxyfin/ui/theme.slint:583
 msgctxt "Messages"
 msgid ""
 "The system keyring is unavailable, so your sign-in token is stored in a file "
@@ -3080,55 +3095,55 @@ msgstr ""
 "Le trousseau du système est indisponible : votre jeton de connexion est donc "
 "stocké dans un fichier que vous seul pouvez lire."
 
-#: crates/oxyfin/ui/theme.slint:582
+#: crates/oxyfin/ui/theme.slint:586
 msgctxt "Messages"
 msgid "The server offers no version of this item that Oxyfin can play."
 msgstr ""
 "Le serveur ne propose aucune version de cet élément qu'Oxyfin puisse lire."
 
-#: crates/oxyfin/ui/theme.slint:585
+#: crates/oxyfin/ui/theme.slint:589
 msgctxt "Messages"
 msgid "There is nothing left to play in this series."
 msgstr "Il ne reste rien à lire dans cette série."
 
-#: crates/oxyfin/ui/theme.slint:588
+#: crates/oxyfin/ui/theme.slint:592
 msgctxt "Messages"
 msgid "This item could not be loaded."
 msgstr "Cet élément n'a pas pu être chargé."
 
-#: crates/oxyfin/ui/theme.slint:591
+#: crates/oxyfin/ui/theme.slint:595
 msgctxt "Messages"
 msgid "The server could not convert this video."
 msgstr "Le serveur n'a pas pu convertir cette vidéo."
 
-#: crates/oxyfin/ui/theme.slint:594
+#: crates/oxyfin/ui/theme.slint:598
 msgctxt "Messages"
 msgid "The player could not complete that action."
 msgstr "Le lecteur n'a pas pu effectuer cette action."
 
-#: crates/oxyfin/ui/theme.slint:597
+#: crates/oxyfin/ui/theme.slint:601
 msgctxt "Messages"
 msgid "Playback is not available in this build of Oxyfin."
 msgstr "La lecture n'est pas disponible dans cette version d'Oxyfin."
 
-#: crates/oxyfin/ui/theme.slint:600
+#: crates/oxyfin/ui/theme.slint:604
 msgctxt "Messages"
 msgid "The server did not add this subtitle. Try another one."
 msgstr "Le serveur n'a pas ajouté ce sous-titre. Essayez-en un autre."
 
-#: crates/oxyfin/ui/theme.slint:603
+#: crates/oxyfin/ui/theme.slint:607
 msgctxt "Messages"
 msgid "The original file cannot be played: the server now converts it."
 msgstr "Le fichier d'origine est illisible : le serveur le convertit."
 
-#: crates/oxyfin/ui/theme.slint:606
+#: crates/oxyfin/ui/theme.slint:610
 msgctxt "Messages"
 msgid "Playback keeps stopping to load. A lower quality may play smoothly."
 msgstr ""
 "La lecture s'interrompt souvent pour charger. Une qualité inférieure sera "
 "peut-être plus fluide."
 
-#: crates/oxyfin/ui/theme.slint:609
+#: crates/oxyfin/ui/theme.slint:613
 msgctxt "Messages"
 msgid ""
 "This video cannot be decoded on this computer. The server can convert it."
@@ -3136,7 +3151,7 @@ msgstr ""
 "Cette vidéo ne peut pas être décodée sur cet ordinateur. Le serveur peut la "
 "convertir."
 
-#: crates/oxyfin/ui/theme.slint:612
+#: crates/oxyfin/ui/theme.slint:616
 msgctxt "Messages"
 msgid ""
 "This video cannot be decoded on this computer, even converted by the server."
@@ -3144,12 +3159,12 @@ msgstr ""
 "Cette vidéo ne peut pas être décodée sur cet ordinateur, même convertie par "
 "le serveur."
 
-#: crates/oxyfin/ui/theme.slint:615
+#: crates/oxyfin/ui/theme.slint:619
 msgctxt "Messages"
 msgid "Removed from Continue Watching"
 msgstr "Retiré de Reprendre la lecture"
 
-#: crates/oxyfin/ui/theme.slint:618
+#: crates/oxyfin/ui/theme.slint:622
 msgctxt "Messages"
 msgid ""
 "Check for updates when Oxyfin starts? Oxyfin will ask GitHub once a day for "
@@ -3158,7 +3173,7 @@ msgstr ""
 "Rechercher les mises à jour au démarrage d'Oxyfin ? Oxyfin demandera une "
 "fois par jour la dernière version à GitHub."
 
-#: crates/oxyfin/ui/theme.slint:621
+#: crates/oxyfin/ui/theme.slint:625
 msgctxt "Messages"
 msgid "Oxyfin {} is available."
 msgstr "Oxyfin {} est disponible."

@@ -1,4 +1,4 @@
-import { QualityRow } from "../theme.slint";
+import { Messages, QualityRow } from "../theme.slint";
 import { MenuPanel, MenuHeader, MenuDivider, MenuOption } from "track_menu.slint";
 
 // Playback settings menu of the player: speed and streaming quality.
@@ -19,7 +19,7 @@ export component SpeedMenu inherits MenuPanel {
     }
 
     for value in root.speeds: MenuOption {
-        label: value == 1 ? @tr("Normal") : @tr("{}×", value);
+        label: Messages.speed-text(value);
         selected: abs(value - root.speed) < 0.001;
         chosen => {
             root.select(value);

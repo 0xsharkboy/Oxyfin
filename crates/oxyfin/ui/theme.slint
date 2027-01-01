@@ -533,6 +533,10 @@ export global Messages {
         title
     }
 
+    public pure function speed-text(speed: float) -> string {
+        speed == 1 ? @tr("Normal") : @tr("{}×", speed)
+    }
+
     // An audio or subtitle delay given in milliseconds, in seconds to the tenth, such as "+0.3 s".
     public pure function delay-text(ms: int) -> string {
         @tr("{}{}.{} s", ms < 0 ? "-" : "+", floor(abs(ms) / 1000), mod(floor(abs(ms) / 100), 10))

@@ -16,7 +16,7 @@ import { SubtitleSearch, SubtitleSearchDialog } from "../components/subtitle_sea
 
 export enum PlayerMenu { none, tracks, speed, chapters, subtitles }
 
-enum OsdKind { none, audio-delay, subtitle-delay, volume }
+enum OsdKind { none, audio-delay, subtitle-delay, volume, mute, speed, chapter }
 
 enum IndicatorKind { pause, play, back, forward }
 
@@ -113,7 +113,7 @@ export component PlayerScreen inherits Rectangle {
     property <bool> menu-open: root.menu != PlayerMenu.none || root.stats-visible;
     // The menus cover the skip column, unlike the statistics, which leave room for it.
     property <bool> popup-open: root.menu != PlayerMenu.none;
-    // The delay a shortcut or the volume the wheel changed, shown for a moment over the video.
+    // What a shortcut or the wheel changed, shown for a moment over the video.
     property <OsdKind> osd: OsdKind.none;
     // Speaker of the volume feedback.
     out property <image> osd-image: controls.volume-icon;
@@ -163,8 +163,22 @@ export component PlayerScreen inherits Rectangle {
         } else {
             root.command-step-subtitle-delay(direction);
         }
+        root.show-osd(kind);
+    }
+
+    function show-osd(kind: OsdKind) {
         root.osd = kind;
         osd-timer.restart();
+    }
+
+    function step-speed(direction: int) {
+        root.command-step-speed(direction);
+        root.show-osd(OsdKind.speed);
+    }
+
+    function step-chapter(direction: int) {
+        root.command-step-chapter(direction);
+        root.show-osd(OsdKind.chapter);
     }
 
     function on-video(y: length) -> bool {
@@ -388,8 +402,7 @@ export component PlayerScreen inherits Rectangle {
             if abs(root.wheel-delta) >= root.wheel-notch {
                 root.command-step-volume(root.wheel-delta > 0 ? 1 : -1);
                 root.wheel-delta = 0;
-                root.osd = OsdKind.volume;
-                osd-timer.restart();
+                root.show-osd(OsdKind.volume);
             }
             accept
         }
@@ -443,16 +456,19 @@ export component PlayerScreen inherits Rectangle {
                     root.skip(1);
                 } else if event.text == Key.UpArrow {
                     root.command-step-volume(1);
+                    root.show-osd(OsdKind.volume);
                 } else if event.text == Key.DownArrow {
                     root.command-step-volume(-1);
+                    root.show-osd(OsdKind.volume);
                 } else if event.text == "f" || event.text == "F" {
                     root.toggle-fullscreen();
                 } else if event.text == "m" || event.text == "M" {
                     root.command-set-muted(!root.muted);
+                    root.show-osd(OsdKind.mute);
                 } else if event.text == "[" {
-                    root.command-step-speed(-1);
+                    root.step-speed(-1);
                 } else if event.text == "]" {
-                    root.command-step-speed(1);
+                    root.step-speed(1);
                 } else if event.text == "n" || event.text == "N" {
                     if root.has-next {
                         root.command-next();
@@ -464,9 +480,9 @@ export component PlayerScreen inherits Rectangle {
                 } else if event.text == "i" || event.text == "I" {
                     root.toggle-stats();
                 } else if event.text == Key.PageUp {
-                    root.command-step-chapter(-1);
+                    root.step-chapter(-1);
                 } else if event.text == Key.PageDown {
-                    root.command-step-chapter(1);
+                    root.step-chapter(1);
                 } else if event.text == "z" {
                     root.step-delay(OsdKind.subtitle-delay, -1);
                 } else if event.text == "Z" || event.text == "x" || event.text == "X" {
@@ -774,15 +790,17 @@ export component PlayerScreen inherits Rectangle {
                 }
             }
 
-            if root.osd != OsdKind.none: osd-pill := Rectangle {
-                property <string> name: root.osd == OsdKind.volume ? @tr("Volume") : root.osd == OsdKind.audio-delay ? @tr("Audio delay") : @tr("Subtitle delay");
-                property <string> value: root.osd == OsdKind.volume ? @tr("{}%", round(root.volume)) : Messages.delay-text(root.osd == OsdKind.audio-delay ? root.audio-delay : root.subtitle-delay);
+            if root.osd != OsdKind.none && (root.osd != OsdKind.chapter || root.current-chapter >= 0): osd-pill := Rectangle {
+                property <bool> is-volume: root.osd == OsdKind.volume || root.osd == OsdKind.mute;
+                property <string> chapter: root.chapters[root.current-chapter].title;
+                property <string> name: self.is-volume ? @tr("Volume") : root.osd == OsdKind.speed ? @tr("Speed") : root.osd == OsdKind.chapter ? @tr("Chapter") : root.osd == OsdKind.audio-delay ? @tr("Audio delay") : @tr("Subtitle delay");
+                property <string> value: root.osd == OsdKind.mute && root.muted ? @tr("Muted") : self.is-volume ? @tr("{}%", round(root.volume)) : root.osd == OsdKind.speed ? Messages.speed-text(root.speed) : root.osd == OsdKind.chapter ? (self.chapter.is-empty ? root.current-chapter + 1 : self.chapter) : Messages.delay-text(root.osd == OsdKind.audio-delay ? root.audio-delay : root.subtitle-delay);
 
                 accessible-role: text;
                 accessible-label: @tr("{}: {}", self.name, self.value);
                 x: (parent.width - self.width) / 2;
                 y: 2 * Theme.space-3xl;
-                width: osd-row.preferred-width;
+                width: min(osd-row.preferred-width, parent.width - 2 * Theme.space-2xl);
                 height: osd-row.preferred-height;
                 background: Theme.bg-elevated;
                 border-radius: Theme.radius-full;
@@ -796,7 +814,7 @@ export component PlayerScreen inherits Rectangle {
                     padding-bottom: Theme.space-pill-y;
                     spacing: Theme.space-sm;
 
-                    if root.osd == OsdKind.volume: VerticalLayout {
+                    if osd-pill.is-volume: VerticalLayout {
                         alignment: center;
 
                         osd-icon := Image {
@@ -815,6 +833,7 @@ export component PlayerScreen inherits Rectangle {
                     BodyStrongText {
                         accessible-role: none;
                         text: osd-pill.value;
+                        overflow: elide;
                         vertical-alignment: center;
                     }
                 }
