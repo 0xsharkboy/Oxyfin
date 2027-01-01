@@ -8,7 +8,7 @@ use std::time::Duration;
 use oxyfin::screens::player;
 use oxyfin::{
     AppWindow, CardData, ContextMenu, HomeRow, HomeRowKind, Screen, ShortcutKey, Shortcuts,
-    SkipKind,
+    SkipKind, TopBarPage,
 };
 use oxyfin_core::{Chapter, PlaybackEvent, SEEK_STEP};
 use slint::platform::{Key, WindowEvent};
@@ -117,6 +117,10 @@ fn every_listed_shortcut_has_an_effect() {
     let counter = Rc::clone(&backs);
     window.on_back(move || *counter.borrow_mut() += 1);
 
+    let tabs = Rc::new(RefCell::new(Vec::new()));
+    let recorder = Rc::clone(&tabs);
+    window.on_open_tab(move |page| recorder.borrow_mut().push(page));
+
     let shortcuts = window.global::<Shortcuts>();
     assert_eq!(SEEK_STEP, Duration::from_secs(10), "the list says 10 s");
 
@@ -201,6 +205,11 @@ fn every_listed_shortcut_has_an_effect() {
                 assert_eq!(menu.get_id().as_str(), "id0", "{what}");
                 press(&window, Key::Escape);
                 assert!(!menu.get_open());
+            } else if text == "f" && key.control {
+                window.set_screen(Screen::Home);
+                tabs.borrow_mut().clear();
+                chord(&window, &key);
+                assert_eq!(*tabs.borrow(), vec![TopBarPage::Search], "{what}");
             } else if text == "?" {
                 window.set_screen(Screen::Home);
                 chord(&window, &key);

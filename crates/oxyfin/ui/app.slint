@@ -347,6 +347,25 @@ export component AppWindow inherits Window {
     preferred-width: 1280px;
     preferred-height: 720px;
 
+    // Raised to give the focus back to the field of the search screen already shown.
+    property <int> search-focus-requests;
+
+    // Opens the search from any screen of a session, with its field focused.
+    function open-search() {
+        if root.screen == Screen.starting || root.screen == Screen.sign-in || root.screen == Screen.quick-connect || (root.screen == Screen.request-title && Seerr.dialog-open) {
+            return;
+        }
+        if root.screen == Screen.search {
+            root.search-focus-requests += 1;
+            return;
+        }
+        if root.screen == Screen.player {
+            root.player-command-stop();
+            root.close-player();
+        }
+        root.open-tab(TopBarPage.search);
+    }
+
     forward-focus: keys;
     property <ColorScheme> system-scheme: Palette.color-scheme;
     changed system-scheme => {
@@ -382,6 +401,11 @@ export component AppWindow inherits Window {
             // The menu never takes the focus, so the focused element keeps it once the menu closes.
             if ContextMenu.open {
                 ContextMenu.key(event);
+                return accept;
+            }
+            // Slint reports the Command key of macOS as control.
+            if (event.text == "f" || event.text == "F") && event.modifiers.control && !event.modifiers.shift && !event.modifiers.alt && !event.modifiers.meta {
+                root.open-search();
                 return accept;
             }
             reject
@@ -531,6 +555,7 @@ export component AppWindow inherits Window {
             error: root.search-error;
             more-failed: root.search-more-failed;
             viewport-y <=> root.search-viewport-y;
+            focus-requests: root.search-focus-requests;
             edited(text) => {
                 root.search-edited(text);
             }

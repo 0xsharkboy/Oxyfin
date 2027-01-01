@@ -123,6 +123,7 @@ export global Seerr {
     // Seasons that can still be requested, -1 without a limit.
     out property <int> season-limit: self.seasons-left;
     in-out property <SeerrDialog> dialog;
+    out property <bool> dialog-open: self.dialog != SeerrDialog.none;
     in-out property <length> title-viewport-y;
     callback request();
     callback toggle-season(number: int);

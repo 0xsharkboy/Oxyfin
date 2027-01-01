@@ -41,6 +41,7 @@ export global Shortcuts {
     // Handled by the window, the pages and the cards.
     out property <[Shortcut]> everywhere: [
         { label: @tr("Fullscreen"), keys: [{ text: Key.F11 }] },
+        { label: @tr("Search"), keys: [{ text: "f", control: true }] },
         { label: @tr("Back"), keys: [{ text: Key.Escape }] },
         { label: @tr("Move between items"), keys: [{ text: Key.Tab }] },
         { label: @tr("Move along a row"), keys: [{ text: Key.LeftArrow }, { text: Key.RightArrow }] },
@@ -157,7 +158,7 @@ component ShortcutLine inherits HorizontalLayout {
         if key.control && (index == 0 || !root.shortcut.keys[index - 1].control): VerticalLayout {
             alignment: center;
             Keycap {
-                text: @tr("Ctrl");
+                text: Platform.os == OperatingSystemType.macos ? "⌘" : @tr("Ctrl");
             }
         }
         if key.shift && (index == 0 || !root.shortcut.keys[index - 1].shift): VerticalLayout {
