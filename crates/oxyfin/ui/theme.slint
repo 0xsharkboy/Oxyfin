@@ -4,11 +4,20 @@
 export global Appearance {
     // Index of the choice: dark, light.
     in property <int> theme;
+    // Index of the accent color in `Theme.accents`.
+    in property <int> accent;
     // The player is dark in every theme.
     in property <bool> player-shown;
     callback theme-chosen(index: int);
+    callback accent-chosen(index: int);
     // The desktop switched theme.
     callback system-changed();
+}
+
+// An accent color, in the shade each theme shows.
+export struct AccentShades {
+    on-dark: color,
+    on-light: color,
 }
 
 // The colors a control over artwork takes from `Theme.artwork`, and from `Theme.colors` elsewhere.
@@ -30,6 +39,17 @@ export struct ColorSet {
 export global Theme {
     out property <bool> dark: Appearance.player-shown || Appearance.theme == 0;
 
+    // Cyan, blue, lavender, pink, peach, turquoise.
+    out property <[AccentShades]> accents: [
+        { on-dark: #4cc9f0, on-light: #0574ad },
+        { on-dark: #7cb2ff, on-light: #3b50e0 },
+        { on-dark: #b9a2ff, on-light: #7c3aed },
+        { on-dark: #ff9ecb, on-light: #be185d },
+        { on-dark: #ffab85, on-light: #c2410c },
+        { on-dark: #4fd8c4, on-light: #0f766e },
+    ];
+    property <AccentShades> shades: root.accents[Appearance.accent];
+
     // For what is drawn over artwork, dark in every theme.
     out property <ColorSet> artwork: {
         bg-base: #0b0d12,
@@ -39,7 +59,7 @@ export global Theme {
         text-secondary: #a9b0bf,
         text-muted: #6b7385,
         text-on-accent: #0b0d12,
-        accent: #4cc9f0,
+        accent: root.shades.on-dark,
         watched: #4ade80,
         danger: #f87171,
         warning: #fbbf24,
@@ -53,7 +73,7 @@ export global Theme {
         text-secondary: #434c5e,
         text-muted: #5c6577,
         text-on-accent: #ffffff,
-        accent: #0574ad,
+        accent: root.shades.on-light,
         watched: #15803d,
         danger: #b91c1c,
         warning: #a15c07,

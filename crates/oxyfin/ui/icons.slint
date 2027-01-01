@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Appearance, Theme } from "theme.slint";
 
 // Icons exported from the reference design, 24 px with a 2 px stroke, in the text-primary color or
 // in the color their name ends with. The files hold the colors of the dark theme; `tinted` draws
@@ -9,6 +9,9 @@ export global Icons {
     // The icon `name` of the files, drawn in `color`.
     pure callback tinted(name: string, color: color) -> image;
 
+    // The accent files hold the default accent.
+    property <bool> accent-files: Theme.dark && Appearance.accent == 0;
+
     // For what is drawn over artwork, dark in every theme.
     out property <image> artwork-check: @image-url("icons/check-on-accent.svg");
     out property <image> artwork-play: @image-url("icons/play-on-accent.svg");
@@ -18,7 +21,7 @@ export global Icons {
     out property <image> activity: Theme.dark ? @image-url("icons/activity.svg") : root.tinted("activity", Theme.text-primary);
     out property <image> arrow-left: Theme.dark ? @image-url("icons/arrow-left.svg") : root.tinted("arrow-left", Theme.text-primary);
     out property <image> check: Theme.dark ? @image-url("icons/check.svg") : root.tinted("check", Theme.text-primary);
-    out property <image> check-accent: Theme.dark ? @image-url("icons/check-accent.svg") : root.tinted("check", Theme.accent);
+    out property <image> check-accent: root.accent-files ? @image-url("icons/check-accent.svg") : root.tinted("check", Theme.accent);
     out property <image> check-on-accent: Theme.dark ? @image-url("icons/check-on-accent.svg") : root.tinted("check", Theme.text-on-accent);
     out property <image> check-watched: Theme.dark ? @image-url("icons/check-watched.svg") : root.tinted("check", Theme.watched);
     out property <image> chevron-down: Theme.dark ? @image-url("icons/chevron-down.svg") : root.tinted("chevron-down", Theme.text-primary);
@@ -31,7 +34,7 @@ export global Icons {
     out property <image> fullscreen: Theme.dark ? @image-url("icons/fullscreen.svg") : root.tinted("fullscreen", Theme.text-primary);
     out property <image> heart: Theme.dark ? @image-url("icons/heart.svg") : root.tinted("heart", Theme.text-primary);
     out property <image> heart-filled: Theme.dark ? @image-url("icons/heart-filled.svg") : root.tinted("heart-filled", Theme.text-primary);
-    out property <image> heart-filled-accent: Theme.dark ? @image-url("icons/heart-filled-accent.svg") : root.tinted("heart-filled", Theme.accent);
+    out property <image> heart-filled-accent: root.accent-files ? @image-url("icons/heart-filled-accent.svg") : root.tinted("heart-filled", Theme.accent);
     out property <image> info: Theme.dark ? @image-url("icons/info.svg") : root.tinted("info", Theme.text-primary);
     out property <image> info-secondary: Theme.dark ? @image-url("icons/info-secondary.svg") : root.tinted("info", Theme.text-secondary);
     out property <image> layers: Theme.dark ? @image-url("icons/layers.svg") : root.tinted("layers", Theme.text-primary);
@@ -56,7 +59,7 @@ export global Icons {
     out property <image> skip-next: Theme.dark ? @image-url("icons/skip-next.svg") : root.tinted("skip-next", Theme.text-primary);
     out property <image> skip-prev: Theme.dark ? @image-url("icons/skip-prev.svg") : root.tinted("skip-prev", Theme.text-primary);
     out property <image> star: Theme.dark ? @image-url("icons/star.svg") : root.tinted("star", Theme.text-primary);
-    out property <image> star-accent: Theme.dark ? @image-url("icons/star-accent.svg") : root.tinted("star", Theme.accent);
+    out property <image> star-accent: root.accent-files ? @image-url("icons/star-accent.svg") : root.tinted("star", Theme.accent);
     out property <image> star-secondary: Theme.dark ? @image-url("icons/star-secondary.svg") : root.tinted("star", Theme.text-secondary);
     out property <image> subtitles: Theme.dark ? @image-url("icons/subtitles.svg") : root.tinted("subtitles", Theme.text-primary);
     out property <image> subtitles-secondary: Theme.dark ? @image-url("icons/subtitles-secondary.svg") : root.tinted("subtitles", Theme.text-secondary);
