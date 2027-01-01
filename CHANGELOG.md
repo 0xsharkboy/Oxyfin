@@ -2,6 +2,38 @@
 
 All notable changes to Oxyfin. Generated from the commit messages with [git-cliff](https://git-cliff.org).
 
+## 1.5.0 (2027-01-01)
+
+### Features
+
+- **ui**: give the window the app icon
+- **ui**: show the pause indicator for the space bar and skips
+- **core**: save the theme choice
+- **ui**: add a light palette to the theme
+- **ui**: draw icons in the color of the theme
+- **ui**: keep controls over artwork dark in every theme
+- **ui**: choose a dark or light theme
+- **core**: save the accent color
+- **ui**: add six accent colors to the theme
+- **ui**: choose the accent color
+- **ui**: show what the volume, mute, speed and chapter keys change
+- **ui**: keep the screen awake on Windows and macOS
+- **ui**: open the search from any screen with Ctrl+F
+
+### Bug fixes
+
+- **repo**: bundle libxkbcommon-x11 in the AppImage
+- **api**: sign in at the address the server redirects to
+- **player**: open a file with the wanted tracks
+- **core**: stop waiting for subtitle files when a video opens
+- **core**: tell a locked keyring from a missing token
+- **core**: keep the settings through a power cut
+- **core**: set a damaged track memory aside
+- **core**: match a remembered language in any code form
+- **core**: keep the in-progress filter below the URL limit
+- **core**: list the box sets once and keep them between launches
+- **deps**: update zbus to 5.19.3
+- **ui**: unmute when the volume is raised
 ## 1.4.0 (2026-12-30)
 
 ### Features
