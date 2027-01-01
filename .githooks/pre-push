@@ -1,5 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# True when the commits pushed for a ref change something else than Markdown, or when unsure.
+needs_checks() {
+    local local_sha=$1 remote_sha=$2 base files
+    [[ $local_sha =~ ^0+$ ]] && return 1
+    base=$remote_sha
+    if ! git merge-base --is-ancestor "$base" "$local_sha" 2>/dev/null; then
+        base=$(git merge-base origin/main "$local_sha" 2>/dev/null) || return 0
+    fi
+    files=$(git diff --name-only --no-renames "$base" "$local_sha") || return 0
+    grep -qv '\.md$' <<<"${files:-none.md}"
+}
+
+run=false
+while read -r _ local_sha _ remote_sha; do
+    if needs_checks "$local_sha" "$remote_sha"; then run=true; fi
+done
+
+if ! $run; then
+    echo "pre-push: only Markdown changed, clippy and the tests are skipped."
+    exit 0
+fi
+
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace

@@ -30,7 +30,13 @@ cargo test --workspace
 cargo run -p oxyfin
 ```
 
-Run fmt, clippy and tests before every commit. Do not commit if any of them fails.
+Before a commit, run only what the change needs, and do not commit if it fails:
+
+- Markdown only: nothing, the git hooks are enough.
+- Code: clippy and the tests of the crates you touched (`cargo clippy -p oxyfin-core --all-targets -- -D warnings`, `cargo test -p oxyfin-core`), and of the crates that depend on them when a public API changed.
+- Shared files (`Cargo.toml`, `Cargo.lock`, toolchain): the whole workspace.
+
+The `pre-push` hook runs clippy and the tests of the whole workspace once: do not run them by hand just before a push, and never skip the hook.
 
 To look at the interface yourself, run `scripts/headless-app.sh` in the background and drive it with `scripts/mcp-call.sh` (see "Headless app" in CONTRIBUTING.md): screenshots, element tree, clicks, typing. Use it to check layouts, overflow, translations and HiDPI against the reference design. Keep screenshots in your scratch space, and never commit them, server addresses other than localhost, or credentials.
 

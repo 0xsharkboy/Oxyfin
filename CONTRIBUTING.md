@@ -146,7 +146,7 @@ The hooks in `.githooks/` run the fast checks locally. CI runs the same checks, 
 |---|---|
 | `pre-commit` | `cargo fmt --check`, no em dash in staged files, no staged file under `docs/superpowers/` or `.superpowers/` |
 | `commit-msg` | Conventional Commits format, allowed scope, summary length, no em dash |
-| `pre-push` | `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` |
+| `pre-push` | `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`; skipped when the push changes only Markdown |
 
 ## CI and required checks
 
