@@ -12,7 +12,7 @@ pub mod generation;
 mod hover;
 pub mod icons;
 pub mod images;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 pub mod inhibit;
 mod integrations;
 pub mod launch;

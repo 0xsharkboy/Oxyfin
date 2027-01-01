@@ -135,7 +135,10 @@ pub struct App {
         any(target_os = "linux", target_os = "windows", target_os = "macos")
     ))]
     media: RefCell<Option<Box<dyn crate::media::MediaSession>>>,
-    #[cfg(all(target_os = "linux", feature = "mpv"))]
+    #[cfg(all(
+        feature = "mpv",
+        any(target_os = "linux", target_os = "windows", target_os = "macos")
+    ))]
     inhibitor: RefCell<Option<crate::inhibit::Inhibitor>>,
     folder_opener: RefCell<Rc<FolderOpener>>,
     clipboard: RefCell<Rc<Clipboard>>,
@@ -209,7 +212,10 @@ impl App {
                 any(target_os = "linux", target_os = "windows", target_os = "macos")
             ))]
             media: RefCell::new(None),
-            #[cfg(all(target_os = "linux", feature = "mpv"))]
+            #[cfg(all(
+                feature = "mpv",
+                any(target_os = "linux", target_os = "windows", target_os = "macos")
+            ))]
             inhibitor: RefCell::new(None),
             folder_opener: RefCell::new(Rc::new(crate::logs::open_folder)),
             clipboard: RefCell::new(Rc::new(|window: &AppWindow, text: &str| {
@@ -519,11 +525,18 @@ impl App {
 
     /// Keeps the screen awake while an item plays on the player screen, until
     /// [`App::take_inhibitor`].
-    #[cfg(all(target_os = "linux", feature = "mpv"))]
+    #[cfg(all(
+        feature = "mpv",
+        any(target_os = "linux", target_os = "windows", target_os = "macos")
+    ))]
     pub fn start_inhibitor(&self) {
-        use crate::inhibit::{Inhibitor, Update};
+        use crate::inhibit::{Inhibitor, Screen as Display, Update};
 
-        let inhibitor = Inhibitor::start(&self.runtime, crate::mpris::Bus::Session);
+        #[cfg(target_os = "linux")]
+        let display = Display::new(crate::mpris::Bus::Session);
+        #[cfg(not(target_os = "linux"))]
+        let display = Display;
+        let inhibitor = Inhibitor::start(&self.runtime, display);
         inhibitor.update(Update::Active(
             self.state.borrow().screen() == Screen::Player,
         ));
@@ -531,7 +544,10 @@ impl App {
     }
 
     /// Takes the screen inhibitor, for `main` to release it before exiting.
-    #[cfg(all(target_os = "linux", feature = "mpv"))]
+    #[cfg(all(
+        feature = "mpv",
+        any(target_os = "linux", target_os = "windows", target_os = "macos")
+    ))]
     pub fn take_inhibitor(&self) -> Option<crate::inhibit::Inhibitor> {
         self.inhibitor.borrow_mut().take()
     }
@@ -547,7 +563,10 @@ impl App {
         self.discord.shutdown();
     }
 
-    #[cfg(all(target_os = "linux", feature = "mpv"))]
+    #[cfg(all(
+        feature = "mpv",
+        any(target_os = "linux", target_os = "windows", target_os = "macos")
+    ))]
     fn inhibit_update(&self, update: crate::inhibit::Update) {
         if let Some(inhibitor) = &*self.inhibitor.borrow() {
             inhibitor.update(update);
@@ -847,7 +866,7 @@ impl App {
         }
         #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
         self.show_media(&event);
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
         if crate::inhibit::concerns(&event) {
             self.inhibit_update(crate::inhibit::Update::Event(event.clone()));
         }
@@ -2210,7 +2229,10 @@ impl App {
                         any(target_os = "linux", target_os = "windows", target_os = "macos")
                     ))]
                     self.media_update(crate::media::Update::Active(screen == Screen::Player));
-                    #[cfg(all(target_os = "linux", feature = "mpv"))]
+                    #[cfg(all(
+                        feature = "mpv",
+                        any(target_os = "linux", target_os = "windows", target_os = "macos")
+                    ))]
                     self.inhibit_update(crate::inhibit::Update::Active(screen == Screen::Player));
                     let root = self.state.borrow().stack().first().cloned();
                     window.set_top_bar_page(top_bar_page(root.as_ref()));

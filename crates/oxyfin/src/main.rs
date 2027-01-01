@@ -126,7 +126,10 @@ fn run(paths: Paths) -> Result<(), Box<dyn std::error::Error>> {
             },
         )?;
     }
-    #[cfg(all(target_os = "linux", feature = "mpv"))]
+    #[cfg(all(
+        feature = "mpv",
+        any(target_os = "linux", target_os = "windows", target_os = "macos")
+    ))]
     app.start_inhibitor();
     app.start_integrations();
     #[cfg(feature = "update-check")]
@@ -176,7 +179,10 @@ fn run(paths: Paths) -> Result<(), Box<dyn std::error::Error>> {
     let pending = app.take_pending_ends();
     runtime.block_on(async {
         let deadline = tokio::time::Instant::now() + EXIT_GRACE;
-        #[cfg(all(target_os = "linux", feature = "mpv"))]
+        #[cfg(all(
+            feature = "mpv",
+            any(target_os = "linux", target_os = "windows", target_os = "macos")
+        ))]
         if let Some(inhibitor) = app.take_inhibitor()
             && tokio::time::timeout_at(deadline, inhibitor.release())
                 .await
