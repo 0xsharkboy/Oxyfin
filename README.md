@@ -19,7 +19,7 @@
 Oxyfin browses and plays your Jellyfin movies and shows in a desktop app of its own. The interface is drawn natively with [Slint](https://slint.dev) and video goes through [libmpv](https://mpv.io), with hardware decoding when available: no web view, no Electron, no embedded browser. It follows the keyboard, the media keys and the system media controls of each desktop.
 
 > [!NOTE]
-> Oxyfin covers movies and shows on a single Jellyfin server. Music, a TV mode, offline downloads and SyncPlay are not there yet. See the [roadmap](ROADMAP.md) for what is planned and the known limits.
+> Oxyfin covers movies and shows on a single Jellyfin server. Offline downloads and SyncPlay may come later; music and a TV mode are out of scope. See the [roadmap](ROADMAP.md) for what is planned, what is not and the known limits.
 
 ## Screenshots
 

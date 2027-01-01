@@ -53,15 +53,29 @@ This file is the single source of truth for planned work. An item is checked onl
 - [x] Media keys on Windows (SMTC) and macOS (MPNowPlayingInfoCenter)
 - [x] Direct VAAPI on X11: the window prefers EGL over GLX through a patched copy of glutin-winit in `vendor/` (GLX stays the fallback); tested on AMD under XWayland (4K HEVC 10-bit, hwdec vaapi, no dropped frames). Drop the copy once a Slint release prefers EGL on X11
 - [x] Update notification in the downloadable packages (opt-in at first launch); tested on NixOS with the AppImage, including opening the release page
-- [ ] License notices of the bundled libraries. The macOS disk image, the AppImage and the Windows zip now ship them with the Rust crates and the Inter font; left: the components of the prebuilt Windows libmpv other than mpv (neither its archive nor its releases list them or ship their licenses) and the AppImage runtime
 
-## Milestone 4: New uses
+## Milestone 4: Polish and distribution
 
-- [ ] Gamepad and remote navigation, TV mode
-- [ ] Music, then other media types
-- [ ] Offline downloads
 - [x] Requests through a Seerr server: search, request, follow, cancel, delete media (checked against a simulated server; Quick Connect sign-in needs Seerr 3.4.0 or later)
+- [ ] License notices of the bundled libraries. The macOS disk image, the AppImage and the Windows zip now ship them with the Rust crates and the Inter font; left: the components of the prebuilt Windows libmpv other than mpv (neither its archive nor its releases list them or ship their licenses) and the AppImage runtime
+- [ ] Keep the screen awake during playback on Windows and macOS
+- [ ] Publish on Flathub (manifest ready in `packaging/flathub/`)
+- [ ] Publish `oxyfin-git` on the AUR
+- [ ] Sign and notarize the macOS app (needs the Apple Developer Program)
+
+## Later
+
+- [ ] Offline downloads
 - [ ] SyncPlay
+
+## Out of scope
+
+Oxyfin is a light, native desktop client to watch the movies and shows of one Jellyfin server. These are not planned:
+
+- Music and other media types: a music player is an application of its own (queue, gapless playback, albums, lyrics), and dedicated clients exist.
+- TV mode, gamepad and remote navigation: they need a second interface to design and maintain. Oxyfin is made for the desktop, with a mouse and a keyboard.
+- Multiple servers and users: Oxyfin keeps one remembered session.
+- Remote control from other Jellyfin apps: Oxyfin does not take commands from them.
 
 ## Known limits
 
