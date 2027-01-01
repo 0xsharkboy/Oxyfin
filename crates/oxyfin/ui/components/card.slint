@@ -14,10 +14,10 @@ export component StatusBadge inherits Rectangle {
     in property <string> label;
     in property <BadgeTone> tone;
 
-    property <color> dot-color: root.tone == BadgeTone.waiting ? Theme.warning
-        : root.tone == BadgeTone.active ? Theme.accent
-        : root.tone == BadgeTone.good || root.tone == BadgeTone.partial ? Theme.watched
-        : root.tone == BadgeTone.bad ? Theme.danger : Theme.text-muted;
+    property <color> dot-color: root.tone == BadgeTone.waiting ? Theme.artwork.warning
+        : root.tone == BadgeTone.active ? Theme.artwork.accent
+        : root.tone == BadgeTone.good || root.tone == BadgeTone.partial ? Theme.artwork.watched
+        : root.tone == BadgeTone.bad ? Theme.artwork.danger : Theme.artwork.text-muted;
 
     border-radius: Theme.radius-full;
     background: Theme.badge-background;
@@ -43,7 +43,7 @@ export component StatusBadge inherits Rectangle {
         }
         CaptionText {
             text: root.label;
-            color: Theme.text-primary;
+            color: Theme.artwork.text-primary;
             overflow: elide;
         }
     }
@@ -71,6 +71,7 @@ component CardArtwork inherits Rectangle {
     }
 
     if root.status == CardStatus.in-progress: ProgressBar {
+        on-artwork: true;
         x: Theme.space-sm;
         y: parent.height - Theme.space-sm - self.height;
         width: parent.width - 2 * Theme.space-sm;
@@ -83,12 +84,12 @@ component CardArtwork inherits Rectangle {
         width: 16px + 2 * Theme.space-xs;
         height: self.width;
         border-radius: Theme.radius-full;
-        background: Theme.watched;
+        background: Theme.artwork.watched;
 
         Image {
             width: 16px;
             height: 16px;
-            source: Icons.check-on-accent;
+            source: Icons.artwork-check;
         }
     }
 

@@ -132,6 +132,7 @@ export component EpisodeRow inherits Rectangle {
             }
 
             if root.status == CardStatus.in-progress: ProgressBar {
+                on-artwork: true;
                 x: Theme.space-sm;
                 y: parent.height - Theme.space-sm - self.height;
                 width: parent.width - 2 * Theme.space-sm;
@@ -144,12 +145,12 @@ export component EpisodeRow inherits Rectangle {
                 width: 16px + 2 * Theme.space-xs;
                 height: self.width;
                 border-radius: Theme.radius-full;
-                background: Theme.watched;
+                background: Theme.artwork.watched;
 
                 Image {
                     width: 16px;
                     height: 16px;
-                    source: Icons.check-on-accent;
+                    source: Icons.artwork-check;
                 }
             }
         }

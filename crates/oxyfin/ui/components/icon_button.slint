@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { ColorSet, Theme } from "../theme.slint";
 import { MouseBack } from "mouse_back.slint";
 import { ContextMenu } from "context_menu.slint";
 
@@ -11,7 +11,11 @@ export component IconButton inherits Rectangle {
     in property <bool> focus-on-click: true;
     // Highlighted while what it opens is shown.
     in property <bool> active;
+    // True over artwork, where the colors are dark in every theme.
+    in property <bool> on-artwork;
     callback clicked();
+
+    property <ColorSet> colors: root.on-artwork ? Theme.artwork : Theme.colors;
 
     accessible-role: button;
     accessible-label: label;
@@ -24,9 +28,9 @@ export component IconButton inherits Rectangle {
     width: 24px + 2 * Theme.space-sm;
     height: self.width;
     border-radius: Theme.radius-full;
-    background: (root.active || touch.has-hover || focus.has-focus) && enabled ? Theme.bg-hover : transparent;
+    background: (root.active || touch.has-hover || focus.has-focus) && enabled ? root.colors.bg-hover : transparent;
     border-width: focus.has-focus ? Theme.border-focus : 0;
-    border-color: Theme.accent;
+    border-color: root.colors.accent;
     opacity: enabled ? 1 : Theme.disabled-opacity;
 
     function activate() {

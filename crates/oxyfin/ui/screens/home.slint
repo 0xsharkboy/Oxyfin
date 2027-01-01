@@ -146,6 +146,9 @@ export component HomeScreen inherits Rectangle {
     in property <bool> settled;
     // True during the first load of the screen, until every source has answered.
     in property <bool> loading;
+    // True while the top bar lies over the banner, scrolled by less than about half its height (its
+    // own height would make a binding loop).
+    out property <bool> over-banner: root.banner.has && -flick.content-y < Theme.space-xl;
     callback open-tab(page: TopBarPage);
     callback play(id: string);
     callback open-item(id: string);
@@ -248,6 +251,7 @@ export component HomeScreen inherits Rectangle {
 
     top-bar := TopBar {
         scrolled-by: -flick.content-y;
+        on-artwork: root.over-banner;
         y: 0;
         height: self.preferred-height;
         current: TopBarPage.home;

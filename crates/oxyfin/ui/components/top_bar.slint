@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { ColorSet, Theme } from "../theme.slint";
 import { MouseBack } from "mouse_back.slint";
 import { Icons } from "../icons.slint";
 import { HeadingText } from "text.slint";
@@ -19,6 +19,8 @@ export component TopBar inherits Rectangle {
     in property <bool> settings-active;
     // How far the page has scrolled under the bar; the scrim alone lets content show through the tabs.
     in property <length> scrolled-by;
+    // True over artwork, where the colors are dark in every theme.
+    in property <bool> on-artwork;
     callback home-clicked();
     callback movies-clicked();
     callback shows-clicked();
@@ -26,13 +28,15 @@ export component TopBar inherits Rectangle {
     callback search-clicked();
     callback settings-clicked();
 
+    property <ColorSet> colors: root.on-artwork ? Theme.artwork : Theme.colors;
+
     accessible-role: tab-list;
     accessible-label: @tr("Navigation");
 
-    background: Theme.top-bar-scrim;
+    background: root.on-artwork ? Theme.artwork-top-bar-scrim : Theme.top-bar-scrim;
 
     backing := Rectangle {
-        background: Theme.bg-base;
+        background: root.colors.bg-base;
         opacity: clamp(root.scrolled-by / root.height, 0, 1);
     }
 
@@ -67,11 +71,13 @@ export component TopBar inherits Rectangle {
             HeadingText {
                 // Brand name, not translated.
                 text: "Oxyfin";
+                color: root.colors.text-primary;
                 vertical-alignment: center;
             }
         }
 
         NavItem {
+            on-artwork: root.on-artwork;
             label: @tr("Home");
             active: root.current == TopBarPage.home;
             clicked => {
@@ -79,6 +85,7 @@ export component TopBar inherits Rectangle {
             }
         }
         NavItem {
+            on-artwork: root.on-artwork;
             label: @tr("Movies");
             active: root.current == TopBarPage.movies;
             clicked => {
@@ -86,6 +93,7 @@ export component TopBar inherits Rectangle {
             }
         }
         NavItem {
+            on-artwork: root.on-artwork;
             label: @tr("Shows");
             active: root.current == TopBarPage.shows;
             clicked => {
@@ -93,6 +101,7 @@ export component TopBar inherits Rectangle {
             }
         }
         NavItem {
+            on-artwork: root.on-artwork;
             label: @tr("Favorites");
             active: root.current == TopBarPage.favorites;
             clicked => {
@@ -100,6 +109,7 @@ export component TopBar inherits Rectangle {
             }
         }
         if RequestsTab.shown: NavItem {
+            on-artwork: root.on-artwork;
             label: @tr("Requests");
             active: root.current == TopBarPage.requests;
             clicked => {
@@ -114,7 +124,8 @@ export component TopBar inherits Rectangle {
         VerticalLayout {
             alignment: center;
             IconButton {
-                icon: Icons.search;
+                on-artwork: root.on-artwork;
+                icon: root.on-artwork ? Icons.artwork-search : Icons.search;
                 label: @tr("Search");
                 active: root.current == TopBarPage.search;
                 clicked => {
@@ -125,7 +136,8 @@ export component TopBar inherits Rectangle {
         VerticalLayout {
             alignment: center;
             IconButton {
-                icon: Icons.settings;
+                on-artwork: root.on-artwork;
+                icon: root.on-artwork ? Icons.artwork-settings : Icons.settings;
                 label: @tr("Settings");
                 active: root.settings-active;
                 clicked => {

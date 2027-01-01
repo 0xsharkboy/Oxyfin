@@ -9,34 +9,85 @@ export global Appearance {
     callback theme-chosen(index: int);
 }
 
+// The colors a control over artwork takes from `Theme.artwork`, and from `Theme.colors` elsewhere.
+export struct ColorSet {
+    bg-base: color,
+    bg-hover: color,
+    border-default: color,
+    text-primary: color,
+    text-secondary: color,
+    text-muted: color,
+    text-on-accent: color,
+    accent: color,
+    watched: color,
+    danger: color,
+    warning: color,
+    progress-track: color,
+}
+
 export global Theme {
     out property <bool> dark: Appearance.player-shown || Appearance.theme == 0;
 
-    out property <color> bg-base: root.dark ? #0b0d12 : #f4f6fa;
-    out property <color> bg-hover: root.dark ? #1f2430 : #e2e7f0;
+    // For what is drawn over artwork, dark in every theme.
+    out property <ColorSet> artwork: {
+        bg-base: #0b0d12,
+        bg-hover: #1f2430,
+        border-default: #2b3242,
+        text-primary: #e8ebf1,
+        text-secondary: #a9b0bf,
+        text-muted: #6b7385,
+        text-on-accent: #0b0d12,
+        accent: #4cc9f0,
+        watched: #4ade80,
+        danger: #f87171,
+        warning: #fbbf24,
+        progress-track: #6b7385,
+    };
+    property <ColorSet> light: {
+        bg-base: #f4f6fa,
+        bg-hover: #e2e7f0,
+        border-default: #cfd6e2,
+        text-primary: #12151c,
+        text-secondary: #434c5e,
+        text-muted: #5c6577,
+        text-on-accent: #ffffff,
+        accent: #0574ad,
+        watched: #15803d,
+        danger: #b91c1c,
+        warning: #a15c07,
+        progress-track: #cfd6e2,
+    };
+    out property <ColorSet> colors: root.dark ? root.artwork : root.light;
+
+    out property <color> bg-base: root.colors.bg-base;
+    out property <color> bg-hover: root.colors.bg-hover;
     out property <color> bg-elevated: root.dark ? #181c25 : #ffffff;
-    out property <color> border-default: root.dark ? #2b3242 : #cfd6e2;
-    out property <color> text-primary: root.dark ? #e8ebf1 : #12151c;
-    out property <color> text-secondary: root.dark ? #a9b0bf : #434c5e;
-    out property <color> text-muted: root.dark ? #6b7385 : #5c6577;
-    out property <color> text-on-accent: root.dark ? #0b0d12 : #ffffff;
-    out property <color> accent: root.dark ? #4cc9f0 : #0574ad;
-    out property <color> watched: root.dark ? #4ade80 : #15803d;
-    out property <color> progress-track: root.dark ? #6b7385 : #cfd6e2;
+    out property <color> border-default: root.colors.border-default;
+    out property <color> text-primary: root.colors.text-primary;
+    out property <color> text-secondary: root.colors.text-secondary;
+    out property <color> text-muted: root.colors.text-muted;
+    out property <color> text-on-accent: root.colors.text-on-accent;
+    out property <color> accent: root.colors.accent;
+    out property <color> watched: root.colors.watched;
+    out property <color> progress-track: root.colors.progress-track;
     // Not in the design: the part of the stream already downloaded, on the seek bar.
     out property <color> progress-buffered: #a9b0bf;
-    out property <color> danger: root.dark ? #f87171 : #b91c1c;
-    out property <color> warning: root.dark ? #fbbf24 : #a15c07;
+    out property <color> danger: root.colors.danger;
+    out property <color> warning: root.colors.warning;
 
     // Gradients drawn in the design without a variable.
+    out property <brush> artwork-top-bar-scrim: @linear-gradient(180deg, #0b0d12f2 0%, #0b0d1200 100%);
     out property <brush> top-bar-scrim: root.dark
-        ? @linear-gradient(180deg, #0b0d12f2 0%, #0b0d1200 100%)
+        ? root.artwork-top-bar-scrim
         : @linear-gradient(180deg, #f4f6faf2 0%, #f4f6fa00 100%);
     out property <brush> hero-scrim-bottom: root.dark
         ? @linear-gradient(180deg, #0b0d1200 55%, #0b0d12 100%)
         : @linear-gradient(180deg, #f4f6fa00 55%, #f4f6fa 100%);
+    // From the featured banner into a light page.
+    out property <brush> banner-fade: @linear-gradient(180deg, #f4f6fa00 0%, #f4f6fa 100%);
+    out property <brush> artwork-hero-scrim-left: @linear-gradient(90deg, #0b0d12f2 0%, #0b0d1200 60%);
     out property <brush> hero-scrim-left: root.dark
-        ? @linear-gradient(90deg, #0b0d12f2 0%, #0b0d1200 60%)
+        ? root.artwork-hero-scrim-left
         : @linear-gradient(90deg, #f4f6faf2 0%, #f4f6fa00 60%);
     out property <brush> detail-scrim: root.dark ? #0b0d12b8 : #f4f6fab8;
     out property <brush> hero-placeholder: @linear-gradient(154deg, #1f4761 7%, #141f33 46%, #331a38 79%);

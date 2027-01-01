@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { ColorSet, Theme } from "../theme.slint";
 import { MouseBack } from "mouse_back.slint";
 import { ContextMenu } from "context_menu.slint";
 import { Pointed } from "pointed.slint";
@@ -14,11 +14,15 @@ export component Button inherits Rectangle {
     in property <bool> enabled: true;
     // False where a click must leave the keyboard focus where it is.
     in property <bool> focus-on-click: true;
+    // True over artwork, where the colors are dark in every theme.
+    in property <bool> on-artwork;
     // Whether the focus ring shows.
     out property <bool> ring: focus.has-focus && root.enabled;
     callback clicked();
 
-    property <color> foreground: style == ButtonStyle.primary || style == ButtonStyle.danger ? Theme.text-on-accent : Theme.text-primary;
+    property <ColorSet> colors: root.on-artwork ? Theme.artwork : Theme.colors;
+
+    property <color> foreground: style == ButtonStyle.primary || style == ButtonStyle.danger ? root.colors.text-on-accent : root.colors.text-primary;
 
     accessible-role: button;
     accessible-label: label;
@@ -39,9 +43,9 @@ export component Button inherits Rectangle {
     }
 
     border-radius: Theme.radius-md;
-    background: style == ButtonStyle.primary ? Theme.accent : style == ButtonStyle.danger ? Theme.danger : style == ButtonStyle.secondary ? Theme.bg-hover : (touch.has-hover && enabled ? Theme.bg-hover : transparent);
+    background: style == ButtonStyle.primary ? root.colors.accent : style == ButtonStyle.danger ? root.colors.danger : style == ButtonStyle.secondary ? root.colors.bg-hover : (touch.has-hover && enabled ? root.colors.bg-hover : transparent);
     border-width: root.ring ? Theme.border-focus : style == ButtonStyle.ghost ? Theme.border-thin : 0;
-    border-color: root.ring ? (style == ButtonStyle.primary || style == ButtonStyle.danger ? Theme.text-primary : Theme.accent) : Theme.border-default;
+    border-color: root.ring ? (style == ButtonStyle.primary || style == ButtonStyle.danger ? root.colors.text-primary : root.colors.accent) : root.colors.border-default;
     opacity: enabled ? 1 : Theme.disabled-opacity;
 
     function activate() {
