@@ -62,8 +62,13 @@ pub fn bind(window: &AppWindow, send: Rc<dyn Fn(PlaybackCommand)>) {
 
     let to = Rc::clone(&send);
     window.on_player_command_set_paused(move |paused| to(PlaybackCommand::SetPaused(paused)));
-    let to = Rc::clone(&send);
-    window.on_player_command_set_muted(move |muted| to(PlaybackCommand::SetMuted(muted)));
+    let (to, weak) = (Rc::clone(&send), window.as_weak());
+    window.on_player_command_set_muted(move |muted| {
+        if let Some(window) = weak.upgrade() {
+            window.set_player_muted(muted);
+        }
+        to(PlaybackCommand::SetMuted(muted));
+    });
     let to = Rc::clone(&send);
     window.on_player_command_set_speed(move |speed| to(PlaybackCommand::SetSpeed(speed.into())));
     let to = Rc::clone(&send);
@@ -125,6 +130,8 @@ pub fn bind(window: &AppWindow, send: Rc<dyn Fn(PlaybackCommand)>) {
     window.on_player_command_step_speed(move |direction| {
         let Some(window) = weak.upgrade() else { return };
         if let Some(speed) = step_speed(window.get_player_speed().into(), direction) {
+            // Shown at once, like the volume, so that the next step starts from it.
+            window.set_player_speed(speed as f32);
             to(PlaybackCommand::SetSpeed(speed));
         }
     });
