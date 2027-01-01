@@ -1682,6 +1682,9 @@ impl App {
     }
 
     fn bind(&self, window: &AppWindow) {
+        window
+            .global::<crate::Icons>()
+            .on_tinted(|name, color| crate::icons::tinted(&name, color));
         let this = self.this.clone();
         let with = move |action: fn(&Rc<App>)| {
             let this = this.clone();

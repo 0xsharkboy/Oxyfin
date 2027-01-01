@@ -1,59 +1,71 @@
+import { Theme } from "theme.slint";
+
 // Icons exported from the reference design, 24 px with a 2 px stroke, in the text-primary color or
-// in the color their name ends with. Never `colorize` one: it is drawn to a texture of its own
-// first, and icons with holes were only ever seen among those; the cause is unknown.
+// in the color their name ends with. The files hold the colors of the dark theme; `tinted` draws
+// the base shape in any other. Never `colorize` one: it is drawn to a texture of its own first, and
+// icons with holes were only ever seen among those; the cause is unknown.
 
 export global Icons {
-    out property <image> activity: @image-url("icons/activity.svg");
-    out property <image> arrow-left: @image-url("icons/arrow-left.svg");
-    out property <image> check: @image-url("icons/check.svg");
-    out property <image> check-accent: @image-url("icons/check-accent.svg");
-    out property <image> check-on-accent: @image-url("icons/check-on-accent.svg");
-    out property <image> check-watched: @image-url("icons/check-watched.svg");
-    out property <image> chevron-down: @image-url("icons/chevron-down.svg");
-    out property <image> chevron-down-secondary: @image-url("icons/chevron-down-secondary.svg");
-    out property <image> chevron-left: @image-url("icons/chevron-left.svg");
-    out property <image> chevron-right: @image-url("icons/chevron-right.svg");
-    out property <image> eye: @image-url("icons/eye.svg");
-    out property <image> filter: @image-url("icons/filter.svg");
-    out property <image> forward-10: @image-url("icons/forward-10.svg");
-    out property <image> fullscreen: @image-url("icons/fullscreen.svg");
-    out property <image> heart: @image-url("icons/heart.svg");
-    out property <image> heart-filled: @image-url("icons/heart-filled.svg");
-    out property <image> heart-filled-accent: @image-url("icons/heart-filled-accent.svg");
-    out property <image> info: @image-url("icons/info.svg");
-    out property <image> info-secondary: @image-url("icons/info-secondary.svg");
-    out property <image> layers: @image-url("icons/layers.svg");
-    out property <image> layers-secondary: @image-url("icons/layers-secondary.svg");
-    out property <image> list: @image-url("icons/list.svg");
+    // The icon `name` of the files, drawn in `color`.
+    pure callback tinted(name: string, color: color) -> image;
+
+    // For what is drawn over artwork, dark in every theme.
+    out property <image> artwork-check: @image-url("icons/check-on-accent.svg");
+    out property <image> artwork-play: @image-url("icons/play-on-accent.svg");
+    out property <image> artwork-search: @image-url("icons/search.svg");
+    out property <image> artwork-settings: @image-url("icons/settings.svg");
+
+    out property <image> activity: Theme.dark ? @image-url("icons/activity.svg") : root.tinted("activity", Theme.text-primary);
+    out property <image> arrow-left: Theme.dark ? @image-url("icons/arrow-left.svg") : root.tinted("arrow-left", Theme.text-primary);
+    out property <image> check: Theme.dark ? @image-url("icons/check.svg") : root.tinted("check", Theme.text-primary);
+    out property <image> check-accent: Theme.dark ? @image-url("icons/check-accent.svg") : root.tinted("check", Theme.accent);
+    out property <image> check-on-accent: Theme.dark ? @image-url("icons/check-on-accent.svg") : root.tinted("check", Theme.text-on-accent);
+    out property <image> check-watched: Theme.dark ? @image-url("icons/check-watched.svg") : root.tinted("check", Theme.watched);
+    out property <image> chevron-down: Theme.dark ? @image-url("icons/chevron-down.svg") : root.tinted("chevron-down", Theme.text-primary);
+    out property <image> chevron-down-secondary: Theme.dark ? @image-url("icons/chevron-down-secondary.svg") : root.tinted("chevron-down", Theme.text-secondary);
+    out property <image> chevron-left: Theme.dark ? @image-url("icons/chevron-left.svg") : root.tinted("chevron-left", Theme.text-primary);
+    out property <image> chevron-right: Theme.dark ? @image-url("icons/chevron-right.svg") : root.tinted("chevron-right", Theme.text-primary);
+    out property <image> eye: Theme.dark ? @image-url("icons/eye.svg") : root.tinted("eye", Theme.text-primary);
+    out property <image> filter: Theme.dark ? @image-url("icons/filter.svg") : root.tinted("filter", Theme.text-primary);
+    out property <image> forward-10: Theme.dark ? @image-url("icons/forward-10.svg") : root.tinted("forward-10", Theme.text-primary);
+    out property <image> fullscreen: Theme.dark ? @image-url("icons/fullscreen.svg") : root.tinted("fullscreen", Theme.text-primary);
+    out property <image> heart: Theme.dark ? @image-url("icons/heart.svg") : root.tinted("heart", Theme.text-primary);
+    out property <image> heart-filled: Theme.dark ? @image-url("icons/heart-filled.svg") : root.tinted("heart-filled", Theme.text-primary);
+    out property <image> heart-filled-accent: Theme.dark ? @image-url("icons/heart-filled-accent.svg") : root.tinted("heart-filled", Theme.accent);
+    out property <image> info: Theme.dark ? @image-url("icons/info.svg") : root.tinted("info", Theme.text-primary);
+    out property <image> info-secondary: Theme.dark ? @image-url("icons/info-secondary.svg") : root.tinted("info", Theme.text-secondary);
+    out property <image> layers: Theme.dark ? @image-url("icons/layers.svg") : root.tinted("layers", Theme.text-primary);
+    out property <image> layers-secondary: Theme.dark ? @image-url("icons/layers-secondary.svg") : root.tinted("layers", Theme.text-secondary);
+    out property <image> list: Theme.dark ? @image-url("icons/list.svg") : root.tinted("list", Theme.text-primary);
     out property <image> logo: @image-url("icons/logo.svg");
-    out property <image> minus: @image-url("icons/minus.svg");
-    out property <image> monitor: @image-url("icons/monitor.svg");
-    out property <image> monitor-secondary: @image-url("icons/monitor-secondary.svg");
-    out property <image> pause: @image-url("icons/pause.svg");
-    out property <image> play: @image-url("icons/play.svg");
-    out property <image> play-on-accent: @image-url("icons/play-on-accent.svg");
-    out property <image> play-secondary: @image-url("icons/play-secondary.svg");
-    out property <image> plus: @image-url("icons/plus.svg");
-    out property <image> plus-on-accent: @image-url("icons/plus-on-accent.svg");
-    out property <image> rewind-10: @image-url("icons/rewind-10.svg");
-    out property <image> rotate-ccw: @image-url("icons/rotate-ccw.svg");
-    out property <image> search: @image-url("icons/search.svg");
-    out property <image> search-secondary: @image-url("icons/search-secondary.svg");
-    out property <image> server: @image-url("icons/server.svg");
-    out property <image> settings: @image-url("icons/settings.svg");
-    out property <image> skip-next: @image-url("icons/skip-next.svg");
-    out property <image> skip-prev: @image-url("icons/skip-prev.svg");
-    out property <image> star: @image-url("icons/star.svg");
-    out property <image> star-accent: @image-url("icons/star-accent.svg");
-    out property <image> star-secondary: @image-url("icons/star-secondary.svg");
-    out property <image> subtitles: @image-url("icons/subtitles.svg");
-    out property <image> subtitles-secondary: @image-url("icons/subtitles-secondary.svg");
-    out property <image> user: @image-url("icons/user.svg");
-    out property <image> user-secondary: @image-url("icons/user-secondary.svg");
-    out property <image> volume: @image-url("icons/volume.svg");
-    out property <image> volume-muted: @image-url("icons/volume-muted.svg");
-    out property <image> wifi: @image-url("icons/wifi.svg");
-    out property <image> wifi-muted: @image-url("icons/wifi-muted.svg");
-    out property <image> x: @image-url("icons/x.svg");
-    out property <image> x-secondary: @image-url("icons/x-secondary.svg");
+    out property <image> minus: Theme.dark ? @image-url("icons/minus.svg") : root.tinted("minus", Theme.text-primary);
+    out property <image> monitor: Theme.dark ? @image-url("icons/monitor.svg") : root.tinted("monitor", Theme.text-primary);
+    out property <image> monitor-secondary: Theme.dark ? @image-url("icons/monitor-secondary.svg") : root.tinted("monitor", Theme.text-secondary);
+    out property <image> pause: Theme.dark ? @image-url("icons/pause.svg") : root.tinted("pause", Theme.text-primary);
+    out property <image> play: Theme.dark ? @image-url("icons/play.svg") : root.tinted("play", Theme.text-primary);
+    out property <image> play-on-accent: Theme.dark ? @image-url("icons/play-on-accent.svg") : root.tinted("play", Theme.text-on-accent);
+    out property <image> play-secondary: Theme.dark ? @image-url("icons/play-secondary.svg") : root.tinted("play", Theme.text-secondary);
+    out property <image> plus: Theme.dark ? @image-url("icons/plus.svg") : root.tinted("plus", Theme.text-primary);
+    out property <image> plus-on-accent: Theme.dark ? @image-url("icons/plus-on-accent.svg") : root.tinted("plus", Theme.text-on-accent);
+    out property <image> rewind-10: Theme.dark ? @image-url("icons/rewind-10.svg") : root.tinted("rewind-10", Theme.text-primary);
+    out property <image> rotate-ccw: Theme.dark ? @image-url("icons/rotate-ccw.svg") : root.tinted("rotate-ccw", Theme.text-primary);
+    out property <image> search: Theme.dark ? @image-url("icons/search.svg") : root.tinted("search", Theme.text-primary);
+    out property <image> search-secondary: Theme.dark ? @image-url("icons/search-secondary.svg") : root.tinted("search", Theme.text-secondary);
+    out property <image> server: Theme.dark ? @image-url("icons/server.svg") : root.tinted("server", Theme.text-primary);
+    out property <image> settings: Theme.dark ? @image-url("icons/settings.svg") : root.tinted("settings", Theme.text-primary);
+    out property <image> skip-next: Theme.dark ? @image-url("icons/skip-next.svg") : root.tinted("skip-next", Theme.text-primary);
+    out property <image> skip-prev: Theme.dark ? @image-url("icons/skip-prev.svg") : root.tinted("skip-prev", Theme.text-primary);
+    out property <image> star: Theme.dark ? @image-url("icons/star.svg") : root.tinted("star", Theme.text-primary);
+    out property <image> star-accent: Theme.dark ? @image-url("icons/star-accent.svg") : root.tinted("star", Theme.accent);
+    out property <image> star-secondary: Theme.dark ? @image-url("icons/star-secondary.svg") : root.tinted("star", Theme.text-secondary);
+    out property <image> subtitles: Theme.dark ? @image-url("icons/subtitles.svg") : root.tinted("subtitles", Theme.text-primary);
+    out property <image> subtitles-secondary: Theme.dark ? @image-url("icons/subtitles-secondary.svg") : root.tinted("subtitles", Theme.text-secondary);
+    out property <image> user: Theme.dark ? @image-url("icons/user.svg") : root.tinted("user", Theme.text-primary);
+    out property <image> user-secondary: Theme.dark ? @image-url("icons/user-secondary.svg") : root.tinted("user", Theme.text-secondary);
+    out property <image> volume: Theme.dark ? @image-url("icons/volume.svg") : root.tinted("volume", Theme.text-primary);
+    out property <image> volume-muted: Theme.dark ? @image-url("icons/volume-muted.svg") : root.tinted("volume-muted", Theme.text-primary);
+    out property <image> wifi: Theme.dark ? @image-url("icons/wifi.svg") : root.tinted("wifi", Theme.text-primary);
+    out property <image> wifi-muted: Theme.dark ? @image-url("icons/wifi-muted.svg") : root.tinted("wifi", Theme.text-muted);
+    out property <image> x: Theme.dark ? @image-url("icons/x.svg") : root.tinted("x", Theme.text-primary);
+    out property <image> x-secondary: Theme.dark ? @image-url("icons/x-secondary.svg") : root.tinted("x", Theme.text-secondary);
 }

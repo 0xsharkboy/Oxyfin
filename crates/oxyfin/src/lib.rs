@@ -10,6 +10,7 @@ mod back_cache;
 pub mod fonts;
 pub mod generation;
 mod hover;
+pub mod icons;
 pub mod images;
 #[cfg(target_os = "linux")]
 pub mod inhibit;
