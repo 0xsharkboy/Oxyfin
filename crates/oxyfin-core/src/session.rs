@@ -7,8 +7,8 @@ use std::time::Duration;
 use oxyfin_api::{ClientInfo, DiscoveredServer, Server, Session, UserId};
 
 use crate::{
-    Config, CoreError, Paths, PlaybackPrefs, QUICK_CONNECT_POLL_INTERVAL, Quality, Result,
-    SavedIntegration, SavedSession, SubtitleStyle, ThemeChoice, TokenStorage, TokenVault,
+    AccentColor, Config, CoreError, Paths, PlaybackPrefs, QUICK_CONNECT_POLL_INTERVAL, Quality,
+    Result, SavedIntegration, SavedSession, SubtitleStyle, ThemeChoice, TokenStorage, TokenVault,
     UpdateCheck, account_key,
 };
 
@@ -191,6 +191,16 @@ impl SessionManager {
     /// Saves the theme of the interface. The saved choice is unchanged on failure.
     pub fn set_theme(&self, theme: ThemeChoice) -> Result<()> {
         self.update(|config| config.theme = theme)
+    }
+
+    /// Returns the accent color of the interface, as last saved.
+    pub fn accent(&self) -> AccentColor {
+        self.config().accent
+    }
+
+    /// Saves the accent color of the interface. The saved choice is unchanged on failure.
+    pub fn set_accent(&self, accent: AccentColor) -> Result<()> {
+        self.update(|config| config.accent = accent)
     }
 
     /// Returns whether the window opens fullscreen, as last saved.

@@ -9,7 +9,8 @@ use serde::{Deserialize, Serialize};
 use crate::files::write_atomically;
 use crate::subtitles::lenient;
 use crate::{
-    CoreError, Paths, PlaybackPrefs, Quality, Result, SubtitleStyle, ThemeChoice, UpdateCheck,
+    AccentColor, CoreError, Paths, PlaybackPrefs, Quality, Result, SubtitleStyle, ThemeChoice,
+    UpdateCheck,
 };
 
 const FILE_NAME: &str = "config.json";
@@ -89,6 +90,9 @@ pub struct Config {
     /// Theme of the interface. Unreadable content gives the dark one.
     #[serde(default, deserialize_with = "lenient")]
     pub theme: ThemeChoice,
+    /// Accent color of the interface. Unreadable content gives the default color.
+    #[serde(default, deserialize_with = "lenient")]
+    pub accent: AccentColor,
     /// Whether the user allowed checking for new releases. Unreadable content counts as
     /// not asked yet.
     #[serde(default, deserialize_with = "lenient")]
@@ -130,6 +134,7 @@ impl Config {
             volume: None,
             language: None,
             theme: ThemeChoice::default(),
+            accent: AccentColor::default(),
             update_check: UpdateCheck::default(),
             last_update_check: None,
             dismissed_update: None,
@@ -221,6 +226,7 @@ mod tests {
             volume: Some(40),
             language: Some("fr".into()),
             theme: crate::ThemeChoice::Light,
+            accent: crate::AccentColor::Peach,
             update_check: UpdateCheck::On,
             last_update_check: Some(1_700_000_000),
             dismissed_update: Some("0.2.3".into()),
@@ -256,6 +262,7 @@ mod tests {
             r#""volume":"loud""#,
             r#""language":7"#,
             r#""theme":7"#,
+            r#""accent":7"#,
             r#""update_check":42"#,
             r#""last_update_check":"soon""#,
             r#""dismissed_update":7"#,
@@ -272,6 +279,13 @@ mod tests {
         assert_eq!(config.theme, crate::ThemeChoice::Dark);
         assert!(config.start_fullscreen);
         assert_eq!(config.device_id, "abc");
+    }
+
+    #[test]
+    fn an_unknown_accent_is_cyan() {
+        let config = load(r#"{"device_id":"abc","theme":"light","accent":"gold"}"#);
+        assert_eq!(config.accent, crate::AccentColor::Cyan);
+        assert_eq!(config.theme, crate::ThemeChoice::Light);
     }
 
     #[test]
