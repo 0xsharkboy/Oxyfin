@@ -92,6 +92,24 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.5.0" date="2027-01-01">
+      <description>
+        <p>
+          Oxyfin 1.5.0 brings a light theme and a choice of accent colors, shows what the keys of the
+          player change, and makes playback, sign-in and the saved settings more reliable.
+        </p>
+        <ul>
+          <li>The settings offer a dark and a light theme, and six accent colors</li>
+          <li>In the player, the volume, mute, speed and chapter keys show what they change, and raising the volume unmutes</li>
+          <li>Ctrl+F, or Cmd+F on macOS, opens the search from any screen</li>
+          <li>On Windows and macOS, the screen stays awake while a video plays, as it already did on Linux</li>
+          <li>Videos no longer freeze now and then on their first picture, and a server slow to send the subtitle files no longer holds the player</li>
+          <li>Signing in works when the server redirects its address, such as from http to https</li>
+          <li>The settings survive a power cut, and a locked keyring is no longer taken for a signed-out session</li>
+        </ul>
+      </description>
+      <url type="details">https://github.com/0xsharkboy/Oxyfin/releases/tag/v1.5.0</url>
+    </release>
     <release version="1.4.0" date="2026-12-30">
       <description>
         <p>
