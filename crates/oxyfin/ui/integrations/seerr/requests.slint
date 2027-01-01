@@ -168,6 +168,15 @@ export component SeerrRequestsScreen inherits Rectangle {
     accessible-label: @tr("Requests");
     background: Theme.bg-base;
 
+    // No search field takes the focus then, and the shortcuts of the window need it somewhere.
+    if !root.connected: FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        init => {
+            self.focus();
+        }
+    }
+
     VerticalLayout {
         Rectangle {
             height: top-bar.height;

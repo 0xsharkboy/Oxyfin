@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: oxyfin VERSION\n"
-"POT-Creation-Date: 2027-01-01 21:08+0000\n"
+"POT-Creation-Date: 2027-01-01 21:41+0000\n"
 "PO-Revision-Date: 2026-11-15 12:00+0000\n"
 "Last-Translator: Oxyfin contributors\n"
 "Language-Team: French\n"
@@ -578,120 +578,125 @@ msgstr "Statistiques de lecture"
 
 #: crates/oxyfin/ui/components/shortcuts_overlay.slint:44
 msgctxt "Shortcuts"
+msgid "Search"
+msgstr "Rechercher"
+
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:45
+msgctxt "Shortcuts"
 msgid "Back"
 msgstr "Retour"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:45
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:46
 msgctxt "Shortcuts"
 msgid "Move between items"
 msgstr "Passer d'un élément à l'autre"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:46
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:47
 msgctxt "Shortcuts"
 msgid "Move along a row"
 msgstr "Parcourir une rangée"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:47
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:48
 msgctxt "Shortcuts"
 msgid "Open the focused item"
 msgstr "Ouvrir l'élément sélectionné"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:48
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:49
 msgctxt "Shortcuts"
 msgid "Item actions"
 msgstr "Actions sur l'élément"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:49
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:50
 msgctxt "Shortcuts"
 msgid "This help"
 msgstr "Cette aide"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:54
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:55
 msgctxt "Shortcuts"
 msgid "Play or pause the video"
 msgstr "Lecture ou pause de la vidéo"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:54
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:55
 msgctxt "Shortcuts"
 msgid "Click"
 msgstr "Clic"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:55
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:56
 msgctxt "Shortcuts"
 msgid "Double click"
 msgstr "Double clic"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:56
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:57
 msgctxt "Shortcuts"
 msgid "Wheel"
 msgstr "Molette"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:57
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:58
 msgctxt "Shortcuts"
 msgid "Scroll a row"
 msgstr "Faire défiler une rangée"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:76
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:77
 msgctxt "Shortcuts"
 msgid "Space"
 msgstr "Espace"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:91
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:92
 msgctxt "Shortcuts"
 msgid "PgUp"
 msgstr "Pg préc"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:94
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:95
 msgctxt "Shortcuts"
 msgid "PgDn"
 msgstr "Pg suiv"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:97
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:98
 msgctxt "Shortcuts"
 msgid "Esc"
 msgstr "Échap"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:100
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:101
 msgctxt "Shortcuts"
 msgid "Tab"
 msgstr "Tab"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:103
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:104
 msgctxt "Shortcuts"
 msgid "Enter"
 msgstr "Entrée"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:160
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:161
 msgctxt "ShortcutLine"
 msgid "Ctrl"
 msgstr "Ctrl"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:166
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:167
 msgctxt "ShortcutLine"
 msgid "Shift"
 msgstr "Maj"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:218
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:219
 msgctxt "ShortcutsOverlay"
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:255
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:256
 msgctxt "ShortcutsOverlay"
 msgid "Esc to close"
 msgstr "Échap pour fermer"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:271
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:272
 msgctxt "ShortcutsOverlay"
 msgid "Player"
 msgstr "Lecteur"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:283
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:284
 msgctxt "ShortcutsOverlay"
 msgid "Everywhere"
 msgstr "Partout"
 
-#: crates/oxyfin/ui/components/shortcuts_overlay.slint:287
+#: crates/oxyfin/ui/components/shortcuts_overlay.slint:288
 msgctxt "ShortcutsOverlay"
 msgid "Mouse"
 msgstr "Souris"
@@ -1750,153 +1755,153 @@ msgctxt "SeerrSettings"
 msgid "Disconnect"
 msgstr "Déconnecter"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:139
+#: crates/oxyfin/ui/integrations/seerr/state.slint:140
 msgctxt "SeerrTexts"
 msgid "Pending"
 msgstr "En attente"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:142
+#: crates/oxyfin/ui/integrations/seerr/state.slint:143
 msgctxt "SeerrTexts"
 msgid "Processing"
 msgstr "En cours"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:145
+#: crates/oxyfin/ui/integrations/seerr/state.slint:146
 msgctxt "SeerrTexts"
 msgid "Partially available"
 msgstr "En partie disponible"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:148
+#: crates/oxyfin/ui/integrations/seerr/state.slint:149
 msgctxt "SeerrTexts"
 msgid "Available"
 msgstr "Disponible"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:151
+#: crates/oxyfin/ui/integrations/seerr/state.slint:152
 msgctxt "SeerrTexts"
 msgid "Declined"
 msgstr "Refusée"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:154
+#: crates/oxyfin/ui/integrations/seerr/state.slint:155
 msgctxt "SeerrTexts"
 msgid "Failed"
 msgstr "Échec"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:157
+#: crates/oxyfin/ui/integrations/seerr/state.slint:158
 msgctxt "SeerrTexts"
 msgid "Not available for request"
 msgstr "Ne peut pas être demandé"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:160
+#: crates/oxyfin/ui/integrations/seerr/state.slint:161
 msgctxt "SeerrTexts"
 msgid "Deleted"
 msgstr "Supprimé"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:163
+#: crates/oxyfin/ui/integrations/seerr/state.slint:164
 msgctxt "SeerrTexts"
 msgid "Unknown"
 msgstr "Inconnu"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:170
+#: crates/oxyfin/ui/integrations/seerr/state.slint:171
 msgctxt "SeerrTexts"
 msgid "Unknown title"
 msgstr "Titre inconnu"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:174
+#: crates/oxyfin/ui/integrations/seerr/state.slint:175
 msgctxt "SeerrTexts"
 msgid "No results for “{}”"
 msgstr "Aucun résultat pour « {} »"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:179
+#: crates/oxyfin/ui/integrations/seerr/state.slint:180
 msgctxt "SeerrTexts"
 msgid "{n} movie request left"
 msgid_plural "{n} movie requests left"
 msgstr[0] "{n} demande de film restante"
 msgstr[1] "{n} demandes de films restantes"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:180
+#: crates/oxyfin/ui/integrations/seerr/state.slint:181
 msgctxt "SeerrTexts"
 msgid "{n} season request left"
 msgid_plural "{n} season requests left"
 msgstr[0] "{n} demande de saison restante"
 msgstr[1] "{n} demandes de saisons restantes"
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:186
+#: crates/oxyfin/ui/integrations/seerr/state.slint:187
 msgctxt "SeerrTexts"
 msgid "This server address is not valid."
 msgstr "Cette adresse de serveur n'est pas valide."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:189
+#: crates/oxyfin/ui/integrations/seerr/state.slint:190
 msgctxt "SeerrTexts"
 msgid "Cannot reach the Seerr server. Check the address and your connection."
 msgstr ""
 "Impossible de joindre le serveur Seerr. Vérifiez l'adresse et votre "
 "connexion."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:192
+#: crates/oxyfin/ui/integrations/seerr/state.slint:193
 msgctxt "SeerrTexts"
 msgid "There is no Seerr server at this address."
 msgstr "Il n'y a pas de serveur Seerr à cette adresse."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:195
+#: crates/oxyfin/ui/integrations/seerr/state.slint:196
 msgctxt "SeerrTexts"
 msgid "This Seerr server does not work with Jellyfin."
 msgstr "Ce serveur Seerr ne fonctionne pas avec Jellyfin."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:198
+#: crates/oxyfin/ui/integrations/seerr/state.slint:199
 msgctxt "SeerrTexts"
 msgid "This Seerr server is not set up yet."
 msgstr "Ce serveur Seerr n'est pas encore configuré."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:201
+#: crates/oxyfin/ui/integrations/seerr/state.slint:202
 msgctxt "SeerrTexts"
 msgid "Wrong password."
 msgstr "Mot de passe incorrect."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:204
+#: crates/oxyfin/ui/integrations/seerr/state.slint:205
 msgctxt "SeerrTexts"
 msgid "This account has no access to Seerr."
 msgstr "Ce compte n'a pas accès à Seerr."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:207
+#: crates/oxyfin/ui/integrations/seerr/state.slint:208
 msgctxt "SeerrTexts"
 msgid "Seerr uses another Jellyfin server or account."
 msgstr "Seerr utilise un autre serveur ou compte Jellyfin."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:210
+#: crates/oxyfin/ui/integrations/seerr/state.slint:211
 msgctxt "SeerrTexts"
 msgid "Seerr does not allow this for your account."
 msgstr "Seerr ne le permet pas à votre compte."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:213
+#: crates/oxyfin/ui/integrations/seerr/state.slint:214
 msgctxt "SeerrTexts"
 msgid "You have no requests left for now."
 msgstr "Vous n'avez plus de demandes pour le moment."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:216
+#: crates/oxyfin/ui/integrations/seerr/state.slint:217
 msgctxt "SeerrTexts"
 msgid "Seerr did not answer: the deletion could not be confirmed."
 msgstr "Seerr n'a pas répondu : la suppression n'a pas pu être confirmée."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:222
+#: crates/oxyfin/ui/integrations/seerr/state.slint:223
 msgctxt "SeerrTexts"
 msgid "This title was already requested."
 msgstr "Ce titre a déjà été demandé."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:225
+#: crates/oxyfin/ui/integrations/seerr/state.slint:226
 msgctxt "SeerrTexts"
 msgid "There is nothing left to request."
 msgstr "Il ne reste rien à demander."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:228
+#: crates/oxyfin/ui/integrations/seerr/state.slint:229
 msgctxt "SeerrTexts"
 msgid "This title could not be opened in the library."
 msgstr "Ce titre n'a pas pu être ouvert dans la médiathèque."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:231
+#: crates/oxyfin/ui/integrations/seerr/state.slint:232
 msgctxt "SeerrTexts"
 msgid "Oxyfin could not save the connection."
 msgstr "Oxyfin n'a pas pu enregistrer la connexion."
 
-#: crates/oxyfin/ui/integrations/seerr/state.slint:234
+#: crates/oxyfin/ui/integrations/seerr/state.slint:235
 msgctxt "SeerrTexts"
 msgid "The Seerr server ran into an error. Please try again later."
 msgstr "Le serveur Seerr a rencontré une erreur. Réessayez plus tard."
@@ -2428,39 +2433,39 @@ msgctxt "SearchTitles"
 msgid "No results for “{}”"
 msgstr "Aucun résultat pour « {} »"
 
-#: crates/oxyfin/ui/screens/search.slint:43
+#: crates/oxyfin/ui/screens/search.slint:48
 msgctxt "SearchScreen"
 msgid "Search"
 msgstr "Recherche"
 
-#: crates/oxyfin/ui/screens/search.slint:75
+#: crates/oxyfin/ui/screens/search.slint:80
 msgctxt "SearchScreen"
 msgid "Search titles"
 msgstr "Rechercher des titres"
 
-#: crates/oxyfin/ui/screens/search.slint:77
+#: crates/oxyfin/ui/screens/search.slint:82
 msgctxt "SearchScreen"
 msgid "Type a title"
 msgstr "Saisissez un titre"
 
-#: crates/oxyfin/ui/screens/search.slint:87
+#: crates/oxyfin/ui/screens/search.slint:92
 msgctxt "SearchScreen"
 msgid "{n} title"
 msgid_plural "{n} titles"
 msgstr[0] "{n} titre"
 msgstr[1] "{n} titres"
 
-#: crates/oxyfin/ui/screens/search.slint:127
+#: crates/oxyfin/ui/screens/search.slint:132
 msgctxt "SearchScreen"
 msgid "Cannot load more titles"
 msgstr "Impossible de charger d'autres titres"
 
-#: crates/oxyfin/ui/screens/search.slint:132
+#: crates/oxyfin/ui/screens/search.slint:137
 msgctxt "SearchScreen"
 msgid "Retry"
 msgstr "Réessayer"
 
-#: crates/oxyfin/ui/screens/search.slint:147
+#: crates/oxyfin/ui/screens/search.slint:152
 msgctxt "SearchScreen"
 msgid "Search movies and shows"
 msgstr "Rechercher des films et des séries"

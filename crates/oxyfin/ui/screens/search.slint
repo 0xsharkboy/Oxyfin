@@ -27,6 +27,11 @@ export component SearchScreen inherits Rectangle {
     in property <bool> more-failed;
     // Scroll position of the results; the window keeps it while the page is not shown.
     in-out property <length> viewport-y <=> grid.viewport-y;
+    // Changes when the field must take the focus again.
+    in property <int> focus-requests;
+    changed focus-requests => {
+        field.focus();
+    }
     callback edited(text: string);
     callback accepted(text: string);
     callback open(id: string);
