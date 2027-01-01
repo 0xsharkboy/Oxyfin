@@ -42,6 +42,8 @@ This file is the single source of truth for planned work. An item is checked onl
 - [x] Authorize another device (Quick Connect code entry)
 - [x] Fullscreen launch option
 - [x] Discord Rich Presence (opt-in, never sends the server address)
+- [x] Dark and light themes
+- [x] Accent color
 - [x] AUR package (`oxyfin-git`): PKGBUILD in `packaging/aur/`, not published on the AUR yet
 
 ## Milestone 3: Robustness and reach
