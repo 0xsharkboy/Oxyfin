@@ -54,7 +54,7 @@ The `.zsync` file on the release page is read by AppImage update tools; it is no
 
 **Windows.** The build is not signed: if SmartScreen warns, choose "More info", then "Run anyway".
 
-**macOS.** The app is signed ad hoc but not notarized, so Gatekeeper blocks the first launch. Right-click (or Control-click) Oxyfin in Applications and choose Open, then Open again in the dialog. If no Open button shows, go to System Settings › Privacy & Security and choose "Open Anyway". This is needed once.
+**macOS.** The app is signed ad hoc but not notarized, so Gatekeeper blocks the first launch. Open Oxyfin once and close the warning, then go to System Settings › Privacy & Security and choose "Open Anyway". On macOS 14 or earlier, you can instead right-click (or Control-click) Oxyfin in Applications and choose Open, then Open again. This is needed once. [Donations](#support-the-project) go first to the Apple Developer Program, which removes this step.
 
 **Linux Flatpak.** The bundle needs [Flatpak](https://flatpak.org/setup/); the first install also downloads the freedesktop runtime from Flathub. Start Oxyfin from the applications menu or with `flatpak run io.github._0xsharkboy.Oxyfin`. The bundle does not update itself: install the one of each new release.
 
@@ -107,7 +107,8 @@ At runtime the window also loads the Wayland or X11 and OpenGL libraries. The de
 
 **Desktop integration**
 - Media keys and system media controls: MPRIS on Linux, the media flyout on Windows, Now Playing and the Control Center on macOS.
-- Keeps the screen awake during playback (Linux).
+- Keeps the screen awake during playback.
+- Dark and light themes, with six accent colors.
 - Fullscreen launch option (`--fullscreen`), keyboard navigation and a shortcuts overlay (`?`).
 - Authorize another device by typing its Quick Connect code.
 - Optional Discord Rich Presence, off by default, with the title in your status, the poster from TMDB and a button to the Oxyfin page.
@@ -127,7 +128,7 @@ At runtime the window also loads the Wayland or X11 and OpenGL libraries. The de
 | **Windows** | Windows 10 or later, x86_64. Built, tested and smoke-tested in CI on every change. |
 | **macOS** | macOS 11 or later, Apple Silicon and Intel, in one universal app. Tested on macOS 15 only; macOS 11 to 14 are untested. |
 
-Oxyfin is developed and used mostly on Linux; the Windows and macOS builds are newer and less tried. Keeping the screen awake during playback is Linux only for now.
+Oxyfin is developed and used mostly on Linux; the Windows and macOS builds are newer and less tried.
 
 ## Usage
 
@@ -148,6 +149,9 @@ Press `?` anywhere to show every shortcut. The most useful ones:
 | `PgUp` `PgDn` | Previous or next chapter | `Z` `X` | Subtitle delay |
 | `Ctrl -` `Ctrl +` | Audio delay | `I` | Playback statistics |
 | `Esc` | Back | `Shift F10` | Item actions |
+| `Ctrl F` | Search | | |
+
+On macOS, `Cmd` replaces `Ctrl`.
 
 ### Files
 

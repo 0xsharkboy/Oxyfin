@@ -59,9 +59,10 @@ This file is the single source of truth for planned work. An item is checked onl
 ## Milestone 4: Polish and distribution
 
 - [x] Requests through a Seerr server: search, request, follow, cancel, delete media (checked against a real server; Quick Connect sign-in needs Seerr 3.4.0 or later)
-- [ ] License notices of the bundled libraries. The macOS disk image, the AppImage and the Windows zip now ship them with the Rust crates and the Inter font; left: the components of the prebuilt Windows libmpv other than mpv (neither its archive nor its releases list them or ship their licenses) and the AppImage runtime
-- [ ] Keep the screen awake during playback on Windows and macOS
-- [ ] Open the search from any screen with Ctrl+F (Cmd+F on macOS)
+- [x] License notices of the bundled libraries, in the macOS disk image, the AppImage and the Windows zip, with the Rust crates and the Inter font. The prebuilt Windows libmpv lists no component: its list was rebuilt from the recipes of its build and checked against the versions the DLL reports
+- [x] Keep the screen awake during playback on macOS (checked with `pmset`)
+- [ ] Keep the screen awake during playback on Windows: implemented with a power request, left to check on a real Windows
+- [x] Open the search from any screen with Ctrl+F (Cmd+F on macOS)
 - [ ] Publish on Flathub: its policy forbids AI-generated or AI-assisted content in the manifest, so the one in `packaging/flathub/` has to be written by hand first, and asks to disclose such content in the app, which reviewers may refuse
 - [ ] Publish `oxyfin-git` on the AUR (waiting for AUR registrations to reopen)
 - [ ] Sign and notarize the macOS app (needs the Apple Developer Program)
