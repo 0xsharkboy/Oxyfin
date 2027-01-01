@@ -7,9 +7,9 @@ use std::time::Duration;
 
 use common::{FailingStore, fixture, manager, memory_vault};
 use oxyfin_core::{
-    BufferSize, CoreError, MemoryStore, Paths, PlaybackPrefs, QUALITIES, Quality, SecretStore,
-    SessionManager, SignedIn, SubtitleBackground, SubtitleSize, SubtitleStyle, ThemeChoice,
-    TokenStorage, TokenVault, UpdateCheck, account_key,
+    AccentColor, BufferSize, CoreError, MemoryStore, Paths, PlaybackPrefs, QUALITIES, Quality,
+    SecretStore, SessionManager, SignedIn, SubtitleBackground, SubtitleSize, SubtitleStyle,
+    ThemeChoice, TokenStorage, TokenVault, UpdateCheck, account_key,
 };
 use serde_json::json;
 use tempfile::TempDir;
@@ -617,6 +617,19 @@ async fn theme_is_saved_across_launches() {
 
     let next = manager(&mock, &dir, memory_vault());
     assert_eq!(next.theme(), ThemeChoice::Light);
+}
+
+#[tokio::test]
+async fn accent_is_saved_across_launches() {
+    let mock = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let first = manager(&mock, &dir, memory_vault());
+    assert_eq!(first.accent(), AccentColor::Cyan);
+    first.set_accent(AccentColor::Peach).unwrap();
+    assert_eq!(first.accent(), AccentColor::Peach);
+
+    let next = manager(&mock, &dir, memory_vault());
+    assert_eq!(next.accent(), AccentColor::Peach);
 }
 
 #[tokio::test]
