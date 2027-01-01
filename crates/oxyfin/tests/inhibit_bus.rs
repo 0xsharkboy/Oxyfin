@@ -10,7 +10,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use oxyfin::inhibit::{
-    IDLE, Inhibitor, PORTAL_NAME, PORTAL_PATH, REASON, SCREEN_SAVER, SCREEN_SAVER_PATH, Update,
+    IDLE, Inhibitor, PORTAL_NAME, PORTAL_PATH, REASON, SCREEN_SAVER, SCREEN_SAVER_PATH, Screen,
+    Update,
 };
 use oxyfin::mpris::Bus;
 use oxyfin_core::PlaybackEvent;
@@ -210,7 +211,7 @@ async fn the_portal_keeps_the_screen_awake_while_playing() {
     .await;
     let inhibitor = Inhibitor::start(
         &tokio::runtime::Handle::current(),
-        Bus::Address(address.clone()),
+        Screen::new(Bus::Address(address.clone())),
     );
 
     inhibitor.update(Update::Active(true));
@@ -255,7 +256,7 @@ async fn the_screen_saver_service_is_the_fallback_without_a_portal() {
     .await;
     let inhibitor = Inhibitor::start(
         &tokio::runtime::Handle::current(),
-        Bus::Address(address.clone()),
+        Screen::new(Bus::Address(address.clone())),
     );
 
     inhibitor.update(Update::Active(true));
@@ -328,7 +329,7 @@ async fn a_portal_grant_after_the_timeout_is_released() {
     .await;
     let inhibitor = Inhibitor::start(
         &tokio::runtime::Handle::current(),
-        Bus::Address(address.clone()),
+        Screen::new(Bus::Address(address.clone())),
     );
 
     inhibitor.update(Update::Active(true));
@@ -381,7 +382,7 @@ async fn a_refused_inhibition_is_asked_again_only_on_the_next_player() {
     .await;
     let inhibitor = Inhibitor::start(
         &tokio::runtime::Handle::current(),
-        Bus::Address(address.clone()),
+        Screen::new(Bus::Address(address.clone())),
     );
 
     inhibitor.update(Update::Active(true));

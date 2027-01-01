@@ -5,6 +5,9 @@ pub mod ca_bundle;
 mod error;
 #[cfg(feature = "mpv")]
 mod events;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[allow(unsafe_code)]
+pub mod keep_awake;
 pub mod media_controls;
 #[cfg(feature = "mpv")]
 mod mpv_log;
