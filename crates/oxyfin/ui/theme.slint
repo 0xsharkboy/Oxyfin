@@ -1,35 +1,58 @@
 // Design tokens of the reference design, named after the Figma variables in kebab-case.
 
+// What the person chose for the look of the interface.
+export global Appearance {
+    // Index of the choice: dark, light.
+    in property <int> theme;
+    // The player is dark in every theme.
+    in property <bool> player-shown;
+    callback theme-chosen(index: int);
+}
+
 export global Theme {
-    out property <color> bg-base: #0b0d12;
-    out property <color> bg-hover: #1f2430;
-    out property <color> bg-elevated: #181c25;
-    out property <color> border-default: #2b3242;
-    out property <color> text-primary: #e8ebf1;
-    out property <color> text-secondary: #a9b0bf;
-    out property <color> text-muted: #6b7385;
-    out property <color> text-on-accent: #0b0d12;
-    out property <color> accent: #4cc9f0;
-    out property <color> watched: #4ade80;
-    out property <color> progress-track: #6b7385;
+    out property <bool> dark: Appearance.player-shown || Appearance.theme == 0;
+
+    out property <color> bg-base: root.dark ? #0b0d12 : #f4f6fa;
+    out property <color> bg-hover: root.dark ? #1f2430 : #e2e7f0;
+    out property <color> bg-elevated: root.dark ? #181c25 : #ffffff;
+    out property <color> border-default: root.dark ? #2b3242 : #cfd6e2;
+    out property <color> text-primary: root.dark ? #e8ebf1 : #12151c;
+    out property <color> text-secondary: root.dark ? #a9b0bf : #434c5e;
+    out property <color> text-muted: root.dark ? #6b7385 : #5c6577;
+    out property <color> text-on-accent: root.dark ? #0b0d12 : #ffffff;
+    out property <color> accent: root.dark ? #4cc9f0 : #0574ad;
+    out property <color> watched: root.dark ? #4ade80 : #15803d;
+    out property <color> progress-track: root.dark ? #6b7385 : #cfd6e2;
     // Not in the design: the part of the stream already downloaded, on the seek bar.
     out property <color> progress-buffered: #a9b0bf;
-    out property <color> danger: #f87171;
-    out property <color> warning: #fbbf24;
+    out property <color> danger: root.dark ? #f87171 : #b91c1c;
+    out property <color> warning: root.dark ? #fbbf24 : #a15c07;
 
     // Gradients drawn in the design without a variable.
-    out property <brush> top-bar-scrim: @linear-gradient(180deg, #0b0d12f2 0%, #0b0d1200 100%);
-    out property <brush> hero-scrim-bottom: @linear-gradient(180deg, #0b0d1200 55%, #0b0d12 100%);
-    out property <brush> hero-scrim-left: @linear-gradient(90deg, #0b0d12f2 0%, #0b0d1200 60%);
-    out property <brush> detail-scrim: #0b0d12b8;
+    out property <brush> top-bar-scrim: root.dark
+        ? @linear-gradient(180deg, #0b0d12f2 0%, #0b0d1200 100%)
+        : @linear-gradient(180deg, #f4f6faf2 0%, #f4f6fa00 100%);
+    out property <brush> hero-scrim-bottom: root.dark
+        ? @linear-gradient(180deg, #0b0d1200 55%, #0b0d12 100%)
+        : @linear-gradient(180deg, #f4f6fa00 55%, #f4f6fa 100%);
+    out property <brush> hero-scrim-left: root.dark
+        ? @linear-gradient(90deg, #0b0d12f2 0%, #0b0d1200 60%)
+        : @linear-gradient(90deg, #f4f6faf2 0%, #f4f6fa00 60%);
+    out property <brush> detail-scrim: root.dark ? #0b0d12b8 : #f4f6fab8;
     out property <brush> hero-placeholder: @linear-gradient(154deg, #1f4761 7%, #141f33 46%, #331a38 79%);
     out property <brush> poster-placeholder: @linear-gradient(132deg, #384573 14%, #141a29 86%);
     out property <brush> landscape-placeholder: @linear-gradient(157deg, #59384d 14%, #1a1424 86%);
-    out property <brush> sign-in-glow: @radial-gradient(circle, #12404f99 0%, #0b0d1200 70%);
-    out property <color> card-shadow: #00000066;
+    out property <brush> sign-in-glow: root.dark
+        ? @radial-gradient(circle, #12404f99 0%, #0b0d1200 70%)
+        : @radial-gradient(circle, #bfe6f399 0%, #f4f6fa00 70%);
+    out property <color> card-shadow: root.dark ? #00000066 : #0b0d1226;
     // Fades the edges of a row under its scroll arrows.
-    out property <brush> row-scrim-left: @linear-gradient(90deg, #0b0d12f2 0%, #0b0d1200 100%);
-    out property <brush> row-scrim-right: @linear-gradient(90deg, #0b0d1200 0%, #0b0d12f2 100%);
+    out property <brush> row-scrim-left: root.dark
+        ? @linear-gradient(90deg, #0b0d12f2 0%, #0b0d1200 100%)
+        : @linear-gradient(90deg, #f4f6faf2 0%, #f4f6fa00 100%);
+    out property <brush> row-scrim-right: root.dark
+        ? @linear-gradient(90deg, #0b0d1200 0%, #0b0d12f2 100%)
+        : @linear-gradient(90deg, #f4f6fa00 0%, #f4f6faf2 100%);
     // Behind the video until its first frame.
     out property <color> video-backdrop: #000000;
     // Player overlays, readable over any video.
@@ -37,7 +60,7 @@ export global Theme {
     out property <brush> player-scrim-bottom: @linear-gradient(180deg, #00000000 0%, #000000d9 100%);
     out property <color> pause-indicator-background: #0000008c;
     out property <brush> next-up-placeholder: @linear-gradient(157deg, #335966 14%, #0f1a1f 86%);
-    out property <color> menu-shadow: #00000080;
+    out property <color> menu-shadow: root.dark ? #00000080 : #0b0d1233;
     // Covers the player behind a dialog.
     out property <color> dialog-scrim: #0000008c;
     // Subtitle preview, matching what mpv draws.
@@ -98,7 +121,9 @@ export global Theme {
     // Wait for data before the player shows its spinner.
     out property <duration> buffering-delay: 500ms;
     out property <duration> skeleton-sweep: 1800ms;
-    out property <brush> skeleton-shimmer: @linear-gradient(105deg, #ffffff00 35%, #ffffff0d 50%, #ffffff00 65%);
+    out property <brush> skeleton-shimmer: root.dark
+        ? @linear-gradient(105deg, #ffffff00 35%, #ffffff0d 50%, #ffffff00 65%)
+        : @linear-gradient(105deg, #0b0d1200 35%, #0b0d120d 50%, #0b0d1200 65%);
     // Results of a previous search dim while the new ones load.
     out property <float> stale-opacity: 0.5;
     out property <duration> stale-fade: 200ms;
