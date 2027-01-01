@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: oxyfin VERSION\n"
-"POT-Creation-Date: 2027-01-01 16:27+0000\n"
+"POT-Creation-Date: 2027-01-01 15:21+0000\n"
 "PO-Revision-Date: 2026-11-15 12:00+0000\n"
 "Last-Translator: Oxyfin contributors\n"
 "Language-Team: French\n"
@@ -11,6 +11,41 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: crates/oxyfin/ui/components/accent_row.slint:66
+msgctxt "AccentRow"
+msgid "Cyan"
+msgstr "Cyan"
+
+#: crates/oxyfin/ui/components/accent_row.slint:67
+msgctxt "AccentRow"
+msgid "Blue"
+msgstr "Bleu"
+
+#: crates/oxyfin/ui/components/accent_row.slint:68
+msgctxt "AccentRow"
+msgid "Lavender"
+msgstr "Lavande"
+
+#: crates/oxyfin/ui/components/accent_row.slint:69
+msgctxt "AccentRow"
+msgid "Pink"
+msgstr "Rose"
+
+#: crates/oxyfin/ui/components/accent_row.slint:70
+msgctxt "AccentRow"
+msgid "Peach"
+msgstr "Pêche"
+
+#: crates/oxyfin/ui/components/accent_row.slint:71
+msgctxt "AccentRow"
+msgid "Turquoise"
+msgstr "Turquoise"
+
+#: crates/oxyfin/ui/components/accent_row.slint:80
+msgctxt "AccentRow"
+msgid "Accent color"
+msgstr "Couleur d'accent"
 
 #: crates/oxyfin/ui/components/banner.slint:24
 msgctxt "KindTag"
@@ -2460,78 +2495,78 @@ msgctxt "SeriesScreen"
 msgid "Back"
 msgstr "Retour"
 
-#: crates/oxyfin/ui/screens/settings.slint:18
+#: crates/oxyfin/ui/screens/settings.slint:19
 msgctxt "SettingsTitles"
 msgid "System default ({})"
 msgstr "Langue du système ({})"
 
-#: crates/oxyfin/ui/screens/settings.slint:72
+#: crates/oxyfin/ui/screens/settings.slint:73
 msgctxt "SubtitlePreview"
 msgid "The quick brown fox jumps over the lazy dog"
 msgstr "Portez ce vieux whisky au juge blond qui fume"
 
 #. Another language starts from its own width.
-#: crates/oxyfin/ui/screens/settings.slint:217
+#: crates/oxyfin/ui/screens/settings.slint:218
 msgctxt "SettingsScreen"
 msgid "Copy logs"
 msgstr "Copier les journaux"
 
-#: crates/oxyfin/ui/screens/settings.slint:231
+#: crates/oxyfin/ui/screens/settings.slint:232
 msgctxt "SettingsScreen"
 msgid "Settings"
 msgstr "Paramètres"
 
-#: crates/oxyfin/ui/screens/settings.slint:276
+#: crates/oxyfin/ui/screens/settings.slint:277
 msgctxt "SettingsScreen"
 msgid "Account"
 msgstr "Compte"
 
-#: crates/oxyfin/ui/screens/settings.slint:279
+#: crates/oxyfin/ui/screens/settings.slint:280
 msgctxt "SettingsScreen"
 msgid "Server"
 msgstr "Serveur"
 
-#: crates/oxyfin/ui/screens/settings.slint:280
+#: crates/oxyfin/ui/screens/settings.slint:281
 msgctxt "SettingsScreen"
 msgid "{} ({})"
 msgstr "{} ({})"
 
-#: crates/oxyfin/ui/screens/settings.slint:283
+#: crates/oxyfin/ui/screens/settings.slint:284
 msgctxt "SettingsScreen"
 msgid "Signed in as"
 msgstr "Connecté en tant que"
 
-#: crates/oxyfin/ui/screens/settings.slint:287
+#: crates/oxyfin/ui/screens/settings.slint:288
 msgctxt "SettingsScreen"
 msgid "Sign-in token"
 msgstr "Jeton de connexion"
 
-#: crates/oxyfin/ui/screens/settings.slint:288
+#: crates/oxyfin/ui/screens/settings.slint:289
 msgctxt "SettingsScreen"
 msgid "Stored in a private file"
 msgstr "Stocké dans un fichier privé"
 
-#: crates/oxyfin/ui/screens/settings.slint:289
+#: crates/oxyfin/ui/screens/settings.slint:290
 msgctxt "SettingsScreen"
 msgid "Kept in memory for this session"
 msgstr "Conservé en mémoire pour cette session"
 
-#: crates/oxyfin/ui/screens/settings.slint:290
+#: crates/oxyfin/ui/screens/settings.slint:291
 msgctxt "SettingsScreen"
 msgid "Stored in the system keyring"
 msgstr "Stocké dans le trousseau du système"
 
-#: crates/oxyfin/ui/screens/settings.slint:297
+#: crates/oxyfin/ui/screens/settings.slint:298
 msgctxt "SettingsScreen"
 msgid "Sign out"
 msgstr "Se déconnecter"
 
-#: crates/oxyfin/ui/screens/settings.slint:307
+#: crates/oxyfin/ui/screens/settings.slint:308
 msgctxt "SettingsScreen"
 msgid "Devices"
 msgstr "Appareils"
 
-#: crates/oxyfin/ui/screens/settings.slint:310
+#: crates/oxyfin/ui/screens/settings.slint:311
 msgctxt "SettingsScreen"
 msgid ""
 "Sign in another device: open Quick Connect on it, then type the code it "
@@ -2540,182 +2575,182 @@ msgstr ""
 "Connectez un autre appareil : ouvrez Quick Connect dessus, puis saisissez le "
 "code qu'il affiche."
 
-#: crates/oxyfin/ui/screens/settings.slint:318
+#: crates/oxyfin/ui/screens/settings.slint:319
 msgctxt "SettingsScreen"
 msgid "Quick Connect code"
 msgstr "Code Quick Connect"
 
-#: crates/oxyfin/ui/screens/settings.slint:334
+#: crates/oxyfin/ui/screens/settings.slint:335
 msgctxt "SettingsScreen"
 msgid "Authorize"
 msgstr "Autoriser"
 
-#: crates/oxyfin/ui/screens/settings.slint:344
+#: crates/oxyfin/ui/screens/settings.slint:345
 msgctxt "SettingsScreen"
 msgid "Device authorized"
 msgstr "Appareil autorisé"
 
-#: crates/oxyfin/ui/screens/settings.slint:345
+#: crates/oxyfin/ui/screens/settings.slint:346
 msgctxt "SettingsScreen"
 msgid "This code is wrong or expired"
 msgstr "Ce code est erroné ou a expiré"
 
-#: crates/oxyfin/ui/screens/settings.slint:346
+#: crates/oxyfin/ui/screens/settings.slint:347
 msgctxt "SettingsScreen"
 msgid "Quick Connect is turned off on this server"
 msgstr "Quick Connect est désactivé sur ce serveur"
 
-#: crates/oxyfin/ui/screens/settings.slint:347
+#: crates/oxyfin/ui/screens/settings.slint:348
 msgctxt "SettingsScreen"
 msgid "The device could not be authorized."
 msgstr "L'appareil n'a pas pu être autorisé."
 
-#: crates/oxyfin/ui/screens/settings.slint:354
+#: crates/oxyfin/ui/screens/settings.slint:355
 msgctxt "SettingsScreen"
 msgid "Interface"
 msgstr "Interface"
 
-#: crates/oxyfin/ui/screens/settings.slint:363
+#: crates/oxyfin/ui/screens/settings.slint:364
 msgctxt "SettingsScreen"
 msgid "Language"
 msgstr "Langue"
 
-#: crates/oxyfin/ui/screens/settings.slint:383
+#: crates/oxyfin/ui/screens/settings.slint:384
 msgctxt "SettingsScreen"
 msgid "Theme"
 msgstr "Thème"
 
-#: crates/oxyfin/ui/screens/settings.slint:384
+#: crates/oxyfin/ui/screens/settings.slint:385
 msgctxt "SettingsScreen"
 msgid "Dark"
 msgstr "Sombre"
 
-#: crates/oxyfin/ui/screens/settings.slint:384
+#: crates/oxyfin/ui/screens/settings.slint:385
 msgctxt "SettingsScreen"
 msgid "Light"
 msgstr "Clair"
 
-#: crates/oxyfin/ui/screens/settings.slint:391
+#: crates/oxyfin/ui/screens/settings.slint:398
 msgctxt "SettingsScreen"
 msgid "Start in fullscreen"
 msgstr "Démarrer en plein écran"
 
-#: crates/oxyfin/ui/screens/settings.slint:392
+#: crates/oxyfin/ui/screens/settings.slint:399
 msgctxt "SettingsScreen"
 msgid "Also with --fullscreen"
 msgstr "Aussi avec --fullscreen"
 
-#: crates/oxyfin/ui/screens/settings.slint:393
+#: crates/oxyfin/ui/screens/settings.slint:400
 msgctxt "SettingsScreen"
 msgid "Off"
 msgstr "Désactivé"
 
-#: crates/oxyfin/ui/screens/settings.slint:393
+#: crates/oxyfin/ui/screens/settings.slint:400
 msgctxt "SettingsScreen"
 msgid "On"
 msgstr "Activé"
 
-#: crates/oxyfin/ui/screens/settings.slint:400
+#: crates/oxyfin/ui/screens/settings.slint:407
 msgctxt "SettingsScreen"
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
 
-#: crates/oxyfin/ui/screens/settings.slint:401
+#: crates/oxyfin/ui/screens/settings.slint:408
 msgctxt "SettingsScreen"
 msgid "Also with the ? key"
 msgstr "Aussi avec la touche ?"
 
-#: crates/oxyfin/ui/screens/settings.slint:404
+#: crates/oxyfin/ui/screens/settings.slint:411
 msgctxt "SettingsScreen"
 msgid "Show"
 msgstr "Afficher"
 
-#: crates/oxyfin/ui/screens/settings.slint:414
+#: crates/oxyfin/ui/screens/settings.slint:421
 msgctxt "SettingsScreen"
 msgid "Series"
 msgstr "Séries"
 
-#: crates/oxyfin/ui/screens/settings.slint:417
+#: crates/oxyfin/ui/screens/settings.slint:424
 msgctxt "SettingsScreen"
 msgid "Play the next episode"
 msgstr "Lire l'épisode suivant"
 
-#: crates/oxyfin/ui/screens/settings.slint:418
+#: crates/oxyfin/ui/screens/settings.slint:425
 msgctxt "SettingsScreen"
 msgid "Ask"
 msgstr "Demander"
 
-#: crates/oxyfin/ui/screens/settings.slint:418
+#: crates/oxyfin/ui/screens/settings.slint:425
 msgctxt "SettingsScreen"
 msgid "Automatically"
 msgstr "Automatiquement"
 
-#: crates/oxyfin/ui/screens/settings.slint:432
+#: crates/oxyfin/ui/screens/settings.slint:439
 msgctxt "SettingsScreen"
 msgid "Countdown"
 msgstr "Compte à rebours"
 
-#: crates/oxyfin/ui/screens/settings.slint:433
+#: crates/oxyfin/ui/screens/settings.slint:440
 msgctxt "SettingsScreen"
 msgid "Before the next episode starts"
 msgstr "Avant le début de l'épisode suivant"
 
-#: crates/oxyfin/ui/screens/settings.slint:434
+#: crates/oxyfin/ui/screens/settings.slint:441
 msgctxt "SettingsScreen"
 msgid "{} s"
 msgstr "{} s"
 
-#: crates/oxyfin/ui/screens/settings.slint:449
+#: crates/oxyfin/ui/screens/settings.slint:456
 msgctxt "SettingsScreen"
 msgid "Intros"
 msgstr "Intros"
 
-#: crates/oxyfin/ui/screens/settings.slint:450
+#: crates/oxyfin/ui/screens/settings.slint:457
 msgctxt "SettingsScreen"
 msgid "Show a skip button"
 msgstr "Bouton pour passer"
 
-#: crates/oxyfin/ui/screens/settings.slint:450
+#: crates/oxyfin/ui/screens/settings.slint:457
 msgctxt "SettingsScreen"
 msgid "Skip automatically"
 msgstr "Passer automatiquement"
 
-#: crates/oxyfin/ui/screens/settings.slint:464
+#: crates/oxyfin/ui/screens/settings.slint:471
 msgctxt "SettingsScreen"
 msgid "Recaps and previews"
 msgstr "Récaps et aperçus"
 
-#: crates/oxyfin/ui/screens/settings.slint:479
+#: crates/oxyfin/ui/screens/settings.slint:486
 msgctxt "SettingsScreen"
 msgid "Audio and subtitles"
 msgstr "Audio et sous-titres"
 
-#: crates/oxyfin/ui/screens/settings.slint:480
+#: crates/oxyfin/ui/screens/settings.slint:487
 msgctxt "SettingsScreen"
 msgid "Keeps the language you pick for the rest of the series"
 msgstr "Garde la langue choisie pour le reste de la série"
 
-#: crates/oxyfin/ui/screens/settings.slint:481
+#: crates/oxyfin/ui/screens/settings.slint:488
 msgctxt "SettingsScreen"
 msgid "Server defaults"
 msgstr "Choix du serveur"
 
-#: crates/oxyfin/ui/screens/settings.slint:481
+#: crates/oxyfin/ui/screens/settings.slint:488
 msgctxt "SettingsScreen"
 msgid "Remember per series"
 msgstr "Retenir par série"
 
-#: crates/oxyfin/ui/screens/settings.slint:497
+#: crates/oxyfin/ui/screens/settings.slint:504
 msgctxt "SettingsScreen"
 msgid "Streaming"
 msgstr "Diffusion"
 
-#: crates/oxyfin/ui/screens/settings.slint:500
+#: crates/oxyfin/ui/screens/settings.slint:507
 msgctxt "SettingsScreen"
 msgid "Buffer"
 msgstr "Tampon"
 
-#: crates/oxyfin/ui/screens/settings.slint:501
+#: crates/oxyfin/ui/screens/settings.slint:508
 msgctxt "SettingsScreen"
 msgid ""
 "Memory kept for smooth playback on unstable connections. Applies to the next "
@@ -2724,152 +2759,152 @@ msgstr ""
 "Mémoire réservée pour une lecture fluide sur les connexions instables. "
 "S'applique à la prochaine vidéo."
 
-#: crates/oxyfin/ui/screens/settings.slint:502
+#: crates/oxyfin/ui/screens/settings.slint:509
 msgctxt "SettingsScreen"
 msgid "{} MiB"
 msgstr "{} Mo"
 
-#: crates/oxyfin/ui/screens/settings.slint:502
+#: crates/oxyfin/ui/screens/settings.slint:509
 msgctxt "SettingsScreen"
 msgid "{} GiB"
 msgstr "{} Go"
 
-#: crates/oxyfin/ui/screens/settings.slint:518
+#: crates/oxyfin/ui/screens/settings.slint:525
 msgctxt "SettingsScreen"
 msgid "Subtitles"
 msgstr "Sous-titres"
 
-#: crates/oxyfin/ui/screens/settings.slint:524
+#: crates/oxyfin/ui/screens/settings.slint:531
 msgctxt "SettingsScreen"
 msgid "Size"
 msgstr "Taille"
 
-#: crates/oxyfin/ui/screens/settings.slint:525
+#: crates/oxyfin/ui/screens/settings.slint:532
 msgctxt "SettingsScreen"
 msgid "Small"
 msgstr "Petite"
 
-#: crates/oxyfin/ui/screens/settings.slint:525
+#: crates/oxyfin/ui/screens/settings.slint:532
 msgctxt "SettingsScreen"
 msgid "Normal"
 msgstr "Normale"
 
-#: crates/oxyfin/ui/screens/settings.slint:525
+#: crates/oxyfin/ui/screens/settings.slint:532
 msgctxt "SettingsScreen"
 msgid "Large"
 msgstr "Grande"
 
-#: crates/oxyfin/ui/screens/settings.slint:525
+#: crates/oxyfin/ui/screens/settings.slint:532
 msgctxt "SettingsScreen"
 msgid "Extra large"
 msgstr "Très grande"
 
-#: crates/oxyfin/ui/screens/settings.slint:537
+#: crates/oxyfin/ui/screens/settings.slint:544
 msgctxt "SettingsScreen"
 msgid "Color"
 msgstr "Couleur"
 
-#: crates/oxyfin/ui/screens/settings.slint:538
+#: crates/oxyfin/ui/screens/settings.slint:545
 msgctxt "SettingsScreen"
 msgid "White"
 msgstr "Blanc"
 
-#: crates/oxyfin/ui/screens/settings.slint:538
+#: crates/oxyfin/ui/screens/settings.slint:545
 msgctxt "SettingsScreen"
 msgid "Yellow"
 msgstr "Jaune"
 
-#: crates/oxyfin/ui/screens/settings.slint:550
+#: crates/oxyfin/ui/screens/settings.slint:557
 msgctxt "SettingsScreen"
 msgid "Background"
 msgstr "Fond"
 
-#: crates/oxyfin/ui/screens/settings.slint:551
+#: crates/oxyfin/ui/screens/settings.slint:558
 msgctxt "SettingsScreen"
 msgid "Outline"
 msgstr "Contour"
 
-#: crates/oxyfin/ui/screens/settings.slint:551
+#: crates/oxyfin/ui/screens/settings.slint:558
 msgctxt "SettingsScreen"
 msgid "Box"
 msgstr "Encadré"
 
-#: crates/oxyfin/ui/screens/settings.slint:563
+#: crates/oxyfin/ui/screens/settings.slint:570
 msgctxt "SettingsScreen"
 msgid "Position"
 msgstr "Position"
 
-#: crates/oxyfin/ui/screens/settings.slint:564
+#: crates/oxyfin/ui/screens/settings.slint:571
 msgctxt "SettingsScreen"
 msgid "Bottom"
 msgstr "En bas"
 
-#: crates/oxyfin/ui/screens/settings.slint:564
+#: crates/oxyfin/ui/screens/settings.slint:571
 msgctxt "SettingsScreen"
 msgid "Raised"
 msgstr "Surélevée"
 
-#: crates/oxyfin/ui/screens/settings.slint:586
+#: crates/oxyfin/ui/screens/settings.slint:593
 msgctxt "SettingsScreen"
 msgid "About"
 msgstr "À propos"
 
-#: crates/oxyfin/ui/screens/settings.slint:589
+#: crates/oxyfin/ui/screens/settings.slint:596
 msgctxt "SettingsScreen"
 msgid "Version"
 msgstr "Version"
 
-#: crates/oxyfin/ui/screens/settings.slint:594
+#: crates/oxyfin/ui/screens/settings.slint:601
 msgctxt "SettingsScreen"
 msgid "Check for updates"
 msgstr "Rechercher les mises à jour"
 
-#: crates/oxyfin/ui/screens/settings.slint:605
+#: crates/oxyfin/ui/screens/settings.slint:612
 msgctxt "SettingsScreen"
 msgid "Diagnostics"
 msgstr "Diagnostic"
 
-#: crates/oxyfin/ui/screens/settings.slint:608
+#: crates/oxyfin/ui/screens/settings.slint:615
 msgctxt "SettingsScreen"
 msgid "Image cache"
 msgstr "Cache des images"
 
-#: crates/oxyfin/ui/screens/settings.slint:609
+#: crates/oxyfin/ui/screens/settings.slint:616
 msgctxt "SettingsScreen"
 msgid "{} KB"
 msgstr "{} Ko"
 
-#: crates/oxyfin/ui/screens/settings.slint:609
+#: crates/oxyfin/ui/screens/settings.slint:616
 msgctxt "SettingsScreen"
 msgid "{} MB"
 msgstr "{} Mo"
 
-#: crates/oxyfin/ui/screens/settings.slint:612
+#: crates/oxyfin/ui/screens/settings.slint:619
 msgctxt "SettingsScreen"
 msgid "Clear cache"
 msgstr "Vider le cache"
 
-#: crates/oxyfin/ui/screens/settings.slint:621
+#: crates/oxyfin/ui/screens/settings.slint:628
 msgctxt "SettingsScreen"
 msgid "Logs"
 msgstr "Journaux"
 
-#: crates/oxyfin/ui/screens/settings.slint:622
+#: crates/oxyfin/ui/screens/settings.slint:629
 msgctxt "SettingsScreen"
 msgid "For bug reports"
 msgstr "Pour signaler un bug"
 
-#: crates/oxyfin/ui/screens/settings.slint:625
+#: crates/oxyfin/ui/screens/settings.slint:632
 msgctxt "SettingsScreen"
 msgid "Copied"
 msgstr "Copiés"
 
-#: crates/oxyfin/ui/screens/settings.slint:635
+#: crates/oxyfin/ui/screens/settings.slint:642
 msgctxt "SettingsScreen"
 msgid "Open folder"
 msgstr "Ouvrir le dossier"
 
-#: crates/oxyfin/ui/screens/settings.slint:644
+#: crates/oxyfin/ui/screens/settings.slint:651
 msgctxt "SettingsScreen"
 msgid ""
 "The clipboard cannot be reached. Open the folder and attach oxyfin.log to "
@@ -2878,7 +2913,7 @@ msgstr ""
 "Le presse-papiers est inaccessible. Ouvrez le dossier et joignez oxyfin.log "
 "au signalement."
 
-#: crates/oxyfin/ui/screens/settings.slint:674
+#: crates/oxyfin/ui/screens/settings.slint:681
 msgctxt "SettingsScreen"
 msgid "Category"
 msgstr "Catégorie"
@@ -2933,110 +2968,110 @@ msgctxt "StartingScreen"
 msgid "Starting"
 msgstr "Démarrage"
 
-#: crates/oxyfin/ui/theme.slint:467
+#: crates/oxyfin/ui/theme.slint:491
 msgctxt "Messages"
 msgid "{} h {} min"
 msgstr "{} h {} min"
 
-#: crates/oxyfin/ui/theme.slint:467
+#: crates/oxyfin/ui/theme.slint:491
 msgctxt "Messages"
 msgid "{} min"
 msgstr "{} min"
 
-#: crates/oxyfin/ui/theme.slint:472
+#: crates/oxyfin/ui/theme.slint:496
 msgctxt "Messages"
 msgid "{} left"
 msgstr "il reste {}"
 
-#: crates/oxyfin/ui/theme.slint:489
+#: crates/oxyfin/ui/theme.slint:513
 msgctxt "Messages"
 msgid "Up to date"
 msgstr "À jour"
 
-#: crates/oxyfin/ui/theme.slint:489
+#: crates/oxyfin/ui/theme.slint:513
 msgctxt "Messages"
 msgid "{} available"
 msgstr "{} disponible"
 
-#: crates/oxyfin/ui/theme.slint:494
+#: crates/oxyfin/ui/theme.slint:518
 msgctxt "Messages"
 msgid "Series"
 msgstr "Série"
 
-#: crates/oxyfin/ui/theme.slint:499
+#: crates/oxyfin/ui/theme.slint:523
 msgctxt "Messages"
 msgid "Server found (Jellyfin {})"
 msgstr "Serveur trouvé (Jellyfin {})"
 
-#: crates/oxyfin/ui/theme.slint:501
+#: crates/oxyfin/ui/theme.slint:525
 msgctxt "Messages"
 msgid "Server found: {} (Jellyfin {})"
 msgstr "Serveur trouvé : {} (Jellyfin {})"
 
-#: crates/oxyfin/ui/theme.slint:507
+#: crates/oxyfin/ui/theme.slint:531
 msgctxt "Messages"
 msgid "Chapter {}"
 msgstr "Chapitre {}"
 
-#: crates/oxyfin/ui/theme.slint:514
+#: crates/oxyfin/ui/theme.slint:538
 msgctxt "Messages"
 msgid "{}{}.{} s"
 msgstr "{}{},{} s"
 
-#: crates/oxyfin/ui/theme.slint:525
+#: crates/oxyfin/ui/theme.slint:549
 msgctxt "Messages"
 msgid "Cannot reach the server. Check the address and your connection."
 msgstr ""
 "Impossible de joindre le serveur. Vérifiez l'adresse et votre connexion."
 
-#: crates/oxyfin/ui/theme.slint:528
+#: crates/oxyfin/ui/theme.slint:552
 msgctxt "Messages"
 msgid "This server address is not valid."
 msgstr "Cette adresse de serveur n'est pas valide."
 
-#: crates/oxyfin/ui/theme.slint:531
+#: crates/oxyfin/ui/theme.slint:555
 msgctxt "Messages"
 msgid "This Jellyfin version is not supported (installed / required: {})."
 msgstr ""
 "Cette version de Jellyfin n'est pas prise en charge (installée / requise : "
 "{})."
 
-#: crates/oxyfin/ui/theme.slint:534
+#: crates/oxyfin/ui/theme.slint:558
 msgctxt "Messages"
 msgid "Incorrect username or password."
 msgstr "Nom d'utilisateur ou mot de passe incorrect."
 
-#: crates/oxyfin/ui/theme.slint:537
+#: crates/oxyfin/ui/theme.slint:561
 msgctxt "Messages"
 msgid "Quick Connect is disabled on this server."
 msgstr "Quick Connect est désactivé sur ce serveur."
 
-#: crates/oxyfin/ui/theme.slint:540
+#: crates/oxyfin/ui/theme.slint:564
 msgctxt "Messages"
 msgid "The Quick Connect code has expired."
 msgstr "Le code Quick Connect a expiré."
 
-#: crates/oxyfin/ui/theme.slint:543
+#: crates/oxyfin/ui/theme.slint:567
 msgctxt "Messages"
 msgid "The server ran into an error. Please try again later."
 msgstr "Le serveur a rencontré une erreur. Réessayez plus tard."
 
-#: crates/oxyfin/ui/theme.slint:546
+#: crates/oxyfin/ui/theme.slint:570
 msgctxt "Messages"
 msgid "The server sent a response Oxyfin does not understand."
 msgstr "Le serveur a envoyé une réponse qu'Oxyfin ne comprend pas."
 
-#: crates/oxyfin/ui/theme.slint:549
+#: crates/oxyfin/ui/theme.slint:573
 msgctxt "Messages"
 msgid "Oxyfin could not read or save its settings."
 msgstr "Oxyfin n'a pas pu lire ou enregistrer ses paramètres."
 
-#: crates/oxyfin/ui/theme.slint:552
+#: crates/oxyfin/ui/theme.slint:576
 msgctxt "Messages"
 msgid "Your session has expired. Please sign in again."
 msgstr "Votre session a expiré. Veuillez vous reconnecter."
 
-#: crates/oxyfin/ui/theme.slint:555
+#: crates/oxyfin/ui/theme.slint:579
 msgctxt "Messages"
 msgid ""
 "The system keyring is unavailable, so your sign-in token is stored in a file "
@@ -3045,55 +3080,55 @@ msgstr ""
 "Le trousseau du système est indisponible : votre jeton de connexion est donc "
 "stocké dans un fichier que vous seul pouvez lire."
 
-#: crates/oxyfin/ui/theme.slint:558
+#: crates/oxyfin/ui/theme.slint:582
 msgctxt "Messages"
 msgid "The server offers no version of this item that Oxyfin can play."
 msgstr ""
 "Le serveur ne propose aucune version de cet élément qu'Oxyfin puisse lire."
 
-#: crates/oxyfin/ui/theme.slint:561
+#: crates/oxyfin/ui/theme.slint:585
 msgctxt "Messages"
 msgid "There is nothing left to play in this series."
 msgstr "Il ne reste rien à lire dans cette série."
 
-#: crates/oxyfin/ui/theme.slint:564
+#: crates/oxyfin/ui/theme.slint:588
 msgctxt "Messages"
 msgid "This item could not be loaded."
 msgstr "Cet élément n'a pas pu être chargé."
 
-#: crates/oxyfin/ui/theme.slint:567
+#: crates/oxyfin/ui/theme.slint:591
 msgctxt "Messages"
 msgid "The server could not convert this video."
 msgstr "Le serveur n'a pas pu convertir cette vidéo."
 
-#: crates/oxyfin/ui/theme.slint:570
+#: crates/oxyfin/ui/theme.slint:594
 msgctxt "Messages"
 msgid "The player could not complete that action."
 msgstr "Le lecteur n'a pas pu effectuer cette action."
 
-#: crates/oxyfin/ui/theme.slint:573
+#: crates/oxyfin/ui/theme.slint:597
 msgctxt "Messages"
 msgid "Playback is not available in this build of Oxyfin."
 msgstr "La lecture n'est pas disponible dans cette version d'Oxyfin."
 
-#: crates/oxyfin/ui/theme.slint:576
+#: crates/oxyfin/ui/theme.slint:600
 msgctxt "Messages"
 msgid "The server did not add this subtitle. Try another one."
 msgstr "Le serveur n'a pas ajouté ce sous-titre. Essayez-en un autre."
 
-#: crates/oxyfin/ui/theme.slint:579
+#: crates/oxyfin/ui/theme.slint:603
 msgctxt "Messages"
 msgid "The original file cannot be played: the server now converts it."
 msgstr "Le fichier d'origine est illisible : le serveur le convertit."
 
-#: crates/oxyfin/ui/theme.slint:582
+#: crates/oxyfin/ui/theme.slint:606
 msgctxt "Messages"
 msgid "Playback keeps stopping to load. A lower quality may play smoothly."
 msgstr ""
 "La lecture s'interrompt souvent pour charger. Une qualité inférieure sera "
 "peut-être plus fluide."
 
-#: crates/oxyfin/ui/theme.slint:585
+#: crates/oxyfin/ui/theme.slint:609
 msgctxt "Messages"
 msgid ""
 "This video cannot be decoded on this computer. The server can convert it."
@@ -3101,7 +3136,7 @@ msgstr ""
 "Cette vidéo ne peut pas être décodée sur cet ordinateur. Le serveur peut la "
 "convertir."
 
-#: crates/oxyfin/ui/theme.slint:588
+#: crates/oxyfin/ui/theme.slint:612
 msgctxt "Messages"
 msgid ""
 "This video cannot be decoded on this computer, even converted by the server."
@@ -3109,12 +3144,12 @@ msgstr ""
 "Cette vidéo ne peut pas être décodée sur cet ordinateur, même convertie par "
 "le serveur."
 
-#: crates/oxyfin/ui/theme.slint:591
+#: crates/oxyfin/ui/theme.slint:615
 msgctxt "Messages"
 msgid "Removed from Continue Watching"
 msgstr "Retiré de Reprendre la lecture"
 
-#: crates/oxyfin/ui/theme.slint:594
+#: crates/oxyfin/ui/theme.slint:618
 msgctxt "Messages"
 msgid ""
 "Check for updates when Oxyfin starts? Oxyfin will ask GitHub once a day for "
@@ -3123,7 +3158,7 @@ msgstr ""
 "Rechercher les mises à jour au démarrage d'Oxyfin ? Oxyfin demandera une "
 "fois par jour la dernière version à GitHub."
 
-#: crates/oxyfin/ui/theme.slint:597
+#: crates/oxyfin/ui/theme.slint:621
 msgctxt "Messages"
 msgid "Oxyfin {} is available."
 msgstr "Oxyfin {} est disponible."
