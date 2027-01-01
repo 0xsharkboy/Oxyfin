@@ -99,6 +99,7 @@ gen_media() {
 }
 
 # Rebuilds the player item from its backdrop, with two audio languages and subtitles.
+# The picture has the ratio of a 1272x812 window, so that the player shows no black bars.
 rebuild_player_item() {
   local backdrop=$1 folder=$PLAYER_ITEM minutes entry dir
   for entry in "${MOVIES[@]}"; do
@@ -111,7 +112,7 @@ rebuild_player_item() {
   ffm -loop 1 -framerate 1 -i "$backdrop" -f lavfi -i "anullsrc=r=16000:cl=stereo" \
     -f lavfi -i "anullsrc=r=16000:cl=stereo" -i "$dir/subs.srt" -t "$seconds" \
     -map 0:v -map 1:a -map 2:a -map 3:s \
-    -vf "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,format=yuv420p" \
+    -vf "scale=1920:1226:force_original_aspect_ratio=increase,crop=1920:1226,format=yuv420p" \
     -c:v libx264 -preset ultrafast -tune stillimage -crf 30 -g 600 -r 1 \
     -c:a aac -b:a 16k -c:s srt \
     -metadata:s:a:0 language=eng -metadata:s:a:1 language=fre -metadata:s:s:0 language=eng \
@@ -299,7 +300,7 @@ up() {
   local dune2 backdrop
   dune2=$(item_id Movie "Dune: Part Two")
   backdrop=$(mktemp --suffix=.jpg)
-  api GET "/Items/$dune2/Images/Backdrop/0?maxWidth=1920&quality=95" -o "$backdrop"
+  api GET "/Items/$dune2/Images/Backdrop/0?maxWidth=2180&quality=95" -o "$backdrop"
   rebuild_player_item "$backdrop"
   rm -f "$backdrop"
   api POST "/Items/$dune2/Refresh?metadataRefreshMode=FullRefresh&imageRefreshMode=Default&replaceAllMetadata=false&replaceAllImages=false" >/dev/null
