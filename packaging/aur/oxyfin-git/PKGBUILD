@@ -2,7 +2,7 @@
 
 pkgname=oxyfin-git
 _appid=io.github._0xsharkboy.Oxyfin
-pkgver=1.4.0.r0.g3a12e91
+pkgver=1.5.0.r0.g54f65c8
 pkgrel=1
 pkgdesc='Native client for Jellyfin media servers'
 arch=('x86_64' 'aarch64')
