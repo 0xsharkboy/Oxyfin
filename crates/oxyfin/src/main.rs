@@ -8,6 +8,7 @@ use oxyfin::launch;
 use oxyfin::{App, AppWindow};
 use oxyfin_core::{Paths, TokenVault};
 use slint::platform::WindowEvent;
+use slint::winit_030::WinitWindowAccessor;
 use slint::{BackendSelector, ComponentHandle, LogicalSize, PhysicalSize};
 
 /// How long the exit waits for the sessions still shutting down.
@@ -147,6 +148,16 @@ fn run(paths: Paths) -> Result<(), Box<dyn std::error::Error>> {
         any(target_os = "linux", target_os = "windows", target_os = "macos")
     ))]
     app.start_media_session();
+    let weak = std::rc::Rc::downgrade(&app);
+    let shown = window.clone_strong();
+    slint::spawn_local(async move {
+        // The native window is created once the event loop runs, after its first timers.
+        if shown.window().winit_window().await.is_ok()
+            && let Some(app) = weak.upgrade()
+        {
+            app.match_title_bar();
+        }
+    })?;
     if fullscreen {
         // Asked again once the event loop runs: the first configure of a Wayland window can undo it.
         let weak = window.as_weak();

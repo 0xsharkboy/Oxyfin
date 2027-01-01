@@ -7,6 +7,8 @@ export global Appearance {
     // The player is dark in every theme.
     in property <bool> player-shown;
     callback theme-chosen(index: int);
+    // The desktop switched theme.
+    callback system-changed();
 }
 
 // The colors a control over artwork takes from `Theme.artwork`, and from `Theme.colors` elsewhere.
