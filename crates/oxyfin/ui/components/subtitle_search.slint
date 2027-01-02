@@ -240,7 +240,8 @@ export component SubtitleSearchDialog inherits Rectangle {
     drop-shadow-offset-y: Theme.dialog-shadow-offset-y;
     drop-shadow-blur: Theme.dialog-shadow-blur;
     drop-shadow-color: Theme.menu-shadow;
-    clip: true;
+    // The list of other languages may open past the bottom edge.
+    clip: !root.other-open;
 
     // Clicks inside the dialog never reach the player behind it.
     TouchArea {
@@ -398,7 +399,8 @@ export component SubtitleSearchDialog inherits Rectangle {
     if root.other-open: MenuPanel {
         x: language-row.x + other-chip.x;
         y: language-row.y + language-row.height + Theme.space-xs;
-        limit: max(Theme.space-3xl, root.height - self.y - Theme.space-lg);
+        // The dialog is centered in the height it may take: the list may go down to its end.
+        limit: max(Theme.space-3xl, (root.limit + root.height) / 2 - self.y);
         accessible-role: list;
         accessible-label: @tr("Other languages");
 
