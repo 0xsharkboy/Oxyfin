@@ -134,6 +134,30 @@ fn close_menus(window: &AppWindow) {
     }
 }
 
+/// Without results the dialog is short: the other languages open past its bottom edge.
+async fn other_languages_outgrow_a_short_dialog(window: &AppWindow) -> Result<(), String> {
+    click(
+        window,
+        &wait_role(window, "Other…", AccessibleRole::Button).await?,
+    );
+    let list = wait_role(window, "Other languages", AccessibleRole::List).await?;
+    if list.size().height < 300. {
+        return Err(format!("the languages get only {}", list.size().height));
+    }
+    if list.absolute_position().y + list.size().height > 800. {
+        return Err("the languages leave the window".into());
+    }
+    let dialog = wait_role(window, "Find subtitles", AccessibleRole::Groupbox).await?;
+    let bottom = dialog.absolute_position().y + dialog.size().height;
+    let portuguese = wait_role(window, "Portuguese", AccessibleRole::ListItem).await?;
+    if portuguese.absolute_position().y < bottom {
+        return Err("the option clicked is not past the dialog".into());
+    }
+    click(window, &portuguese);
+    wait_role(window, "Portuguese", AccessibleRole::Button).await?;
+    Ok(())
+}
+
 /// The row of the result named `name`.
 fn row(window: &AppWindow, name: &str) -> Option<ElementHandle> {
     find(window, name, AccessibleRole::ListItem)
@@ -281,6 +305,7 @@ async fn dialog_errors_inline(window: &AppWindow, sent: &Sent) -> Result<(), Str
     if row(window, FIRST).is_some() {
         return Err("the French results stay after a failed search".into());
     }
+    other_languages_outgrow_a_short_dialog(window).await?;
     if !shown(window, "Find subtitles") || window.get_player_has_error() {
         return Err("the error left the dialog or reached the player".into());
     }
